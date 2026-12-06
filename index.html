@@ -1,243 +1,60 @@
-<!doctype html>
-<html lang="ar" dir="rtl">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>حمّل وِرد — تطبيق الصلاة والقرآن والأذكار</title>
-<meta name="description" content="وِرد: مواقيت الصلاة والأذان، المصحف، الأذكار، القبلة، الحلقات، وألعاب الأطفال. نزّل آخر نسخة APK مباشرة، والتطبيق بيشتغل من غير نت.">
-<meta property="og:title" content="حمّل وِرد — تطبيق الصلاة والقرآن والأذكار">
-<meta property="og:description" content="آخر نسخة من وِرد للتحميل المباشر. مواقيت الصلاة والأذان والمصحف والأذكار كلها جوه التطبيق، وبيشتغل من غير نت.">
-<meta property="og:image" content="https://abdoalaa2025.github.io/wird-releases/wird-logo.png">
-<meta property="og:type" content="website">
-<meta property="og:url" content="https://abdoalaa2025.github.io/wird-releases/">
-<link rel="icon" href="wird-logo.png">
+<!doctype html><html lang="ar" dir="rtl"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <style>
-  :root{
-    --gold:#9c7b2e; --gold-dark:#7f6323; --ink:#1f1b16; --sub:#6b6259;
-    --bg:#f7f3ea; --card:#fffdf8; --line:#e7dfcd; --green:#1f4d3a; --green-soft:#eaf1ec;
-  }
-  *{box-sizing:border-box}
-  html{scroll-behavior:smooth}
-  body{margin:0;background:var(--bg);color:var(--ink);line-height:1.75;
-    font-family:system-ui,-apple-system,"Segoe UI",Tahoma,Arial,"Noto Naskh Arabic",sans-serif;
-    -webkit-font-smoothing:antialiased}
-  .wrap{max-width:760px;margin:0 auto;padding:26px 18px 48px}
-  a{color:var(--gold-dark)}
-  .hero{text-align:center;padding:14px 0 6px}
-  .hero img.logo{width:104px;height:104px;border-radius:24px;box-shadow:0 8px 24px rgba(31,27,22,.12)}
-  .hero h1{font-size:34px;margin:14px 0 4px;letter-spacing:.5px}
-  .hero .lead{color:var(--sub);margin:0 auto 18px;max-width:520px;font-size:16px}
-  .chips{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-bottom:18px}
-  .chip{background:#fff;border:1px solid var(--line);border-radius:999px;padding:5px 12px;font-size:13px;color:var(--sub)}
-  .chip b{color:var(--ink)}
-  .card{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:18px;margin-bottom:16px}
-  a.btn{display:flex;align-items:center;justify-content:center;gap:10px;text-align:center;background:var(--gold);color:#fff;
-    text-decoration:none;font-weight:800;font-size:19px;padding:16px 18px;border-radius:16px;
-    box-shadow:0 6px 18px rgba(156,123,46,.25);transition:transform .08s ease,background .15s ease}
-  a.btn:hover{background:var(--gold-dark)}
-  a.btn:active{transform:translateY(1px)}
-  a.btn.secondary{background:#fff;color:var(--gold-dark);border:2px solid var(--gold);box-shadow:none;font-size:16px;padding:12px;margin-top:10px}
-  .under{font-size:13px;color:var(--sub);text-align:center;margin:10px 0 0}
-  h2{font-size:21px;margin:26px 0 12px;display:flex;align-items:center;gap:8px}
-  h2 .dot{width:8px;height:8px;border-radius:50%;background:var(--gold);display:inline-block}
-  .grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
-  @media(max-width:560px){.grid{grid-template-columns:1fr}}
-  .feat{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:14px 16px}
-  .feat .t{font-weight:800;margin-bottom:2px;display:flex;align-items:center;gap:8px}
-  .feat .t svg{flex:none}
-  .feat .d{color:var(--sub);font-size:14px;margin:0}
-  ul.notes{margin:0;padding-inline-start:18px}
-  ul.notes li{margin:8px 0}
-  ol.steps{margin:0;padding-inline-start:22px}
-  ol.steps li{margin:10px 0}
-  ol.steps b{color:var(--ink)}
-  .row{display:flex;justify-content:space-between;gap:12px;padding:8px 0;border-bottom:1px dashed #eee4cf;font-size:15px}
-  .row:last-child{border-bottom:0}
-  .row .k{color:var(--sub)}
-  .row .v{font-weight:700;word-break:break-all;text-align:left;direction:ltr}
-  details summary{cursor:pointer;font-weight:700;color:var(--gold-dark);font-size:15px}
-  details p{color:var(--sub);font-size:14px;margin:8px 0 0}
-  .qr{display:flex;gap:16px;align-items:center;flex-wrap:wrap}
-  .qr img{width:132px;height:132px;border-radius:12px;border:1px solid var(--line);background:#fff}
-  .qr .txt{flex:1;min-width:180px;color:var(--sub);font-size:14px}
-  footer{text-align:center;color:var(--sub);font-size:13px;padding-top:10px;border-top:1px solid var(--line);margin-top:26px}
-  footer .own{color:var(--ink);font-weight:700}
-  .err{color:#a33;font-size:14px;text-align:center;margin-top:10px}
-  .hidden{display:none}
+@import url('https://fonts.googleapis.com/css2?family=Cairo:wght@600;800;900&display=swap');
+*{box-sizing:border-box;margin:0}
+body{font-family:Cairo,'Noto Sans Arabic',sans-serif;background:#fff6e0;color:#1b2a4a;min-height:100vh;overflow:hidden;position:relative}
+.top{position:absolute;top:0;left:0;right:0;display:flex;justify-content:space-between;padding:16px 18px;direction:ltr;z-index:3}
+.logo{border:3px solid #1b2a4a;border-radius:16px;background:#fff;box-shadow:3px 3px 0 #1b2a4a;display:flex;align-items:center;justify-content:center;text-align:center;font-weight:800;line-height:1.1}
+
+
+.main{min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:110px 20px 60px;text-align:center;position:relative;z-index:2}
+h1{font-size:34px;font-weight:900;margin-bottom:6px}
+p.s{font-size:15px;margin-bottom:18px;font-weight:600}
+.btn{background:#ffd23f;border:4px solid #1b2a4a;border-radius:18px;box-shadow:5px 5px 0 #1b2a4a;padding:12px 34px;font:900 22px Cairo;color:#1b2a4a}
+.scan{margin:20px 0 8px;font-weight:800;font-size:17px}
+.qr{width:170px;height:170px;background:#fff;border:4px solid #1b2a4a;border-radius:18px;box-shadow:5px 5px 0 #1b2a4a;padding:12px}
+.qr canvas{width:100%;height:100%}
+.ver{font-size:13px;margin-top:14px;font-weight:600}
+.f{position:absolute;bottom:12px;width:100%;text-align:center;font-size:12px;font-weight:700;z-index:2}
+.fl{position:absolute;z-index:1;border:3px solid #1b2a4a;border-radius:14px;box-shadow:3px 3px 0 #1b2a4a;padding:6px 12px;font-weight:800;font-size:18px;white-space:nowrap}
+.fl.c{border:none;box-shadow:none;font-size:46px;padding:0}
+@media(max-width:600px){.fl.d{display:none}}
+.lg{object-fit:contain;display:block}.lg.co{width:110px;height:74px}.lg.app{width:84px;height:74px}@media(min-width:700px){.lg.co{width:150px;height:100px}.lg.app{width:120px;height:100px}}
+.how{position:relative;z-index:2;margin-top:104px;padding:0 14px;text-align:center}
+.how h2{font-size:26px;font-weight:900;margin-bottom:12px}
+.row{display:flex;gap:12px;overflow-x:auto;scroll-snap-type:x mandatory;padding:4px 4px 14px;justify-content:flex-start;-webkit-overflow-scrolling:touch}
+.st{flex:0 0 150px;scroll-snap-align:start;background:#fff;border:3px solid #1b2a4a;border-radius:18px;box-shadow:4px 4px 0 #1b2a4a;padding:12px 8px 12px;position:relative}
+.st .n{position:absolute;top:-12px;right:-6px;width:30px;height:30px;border-radius:50%;background:#ffd23f;border:3px solid #1b2a4a;font-weight:900;line-height:24px}
+.il{width:100%;height:100px}.st p{font-size:13px;font-weight:800;line-height:1.5;margin-top:6px}
+@media(min-width:900px){.row{justify-content:center}.st{flex:0 0 180px}.st p{font-size:15px}}
+.main{min-height:auto!important;padding-top:34px!important}body{overflow-y:auto!important;overflow-x:hidden}html{overflow-x:hidden}
 </style>
-</head>
-<body>
-<div class="wrap">
-
-  <div class="hero">
-    <img class="logo" src="wird-logo.png" alt="وِرد">
-    <h1>وِرد</h1>
-    <p class="lead">رفيقك في الصلاة والقرآن والأذكار. بيتنزّل من هنا مباشرة، وبيشتغل من غير نت.</p>
-    <div class="chips">
-      <span class="chip">النسخة <b id="ver">0.47.44</b></span>
-      <span class="chip">بناء <b id="build">487</b></span>
-      <span class="chip">الحجم <b id="size">193.6 ميجا</b></span>
-      <span class="chip">أندرويد <b>8.0 وأحدث</b></span>
-    </div>
-  </div>
-
-  <div class="card">
-    <a class="btn" id="dl" href="https://github.com/AbdoAlaa2025/wird-releases/releases/download/v0.47.44-vc487/wird-0.47.44-vc487.apk">
-      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12"/><path d="M7 11l5 5 5-5"/><path d="M4 20h16"/></svg>
-      نزّل وِرد
-    </a>
-    <a class="btn secondary" id="dl2" href="https://github.com/AbdoAlaa2025/wird-releases/releases">كل النسخ على جيت هاب</a>
-    <p class="under" id="under">الملف بيتركّب فوق نسختك القديمة وبياناتك تفضل زي ما هي.</p>
-    <p class="err hidden" id="err"></p>
-  </div>
-
-  <h2><span class="dot"></span>إيه اللي في وِرد</h2>
-  <div class="grid">
-    <div class="feat">
-      <div class="t"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="var(--gold)" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg> مواقيت الصلاة والأذان</div>
-      <p class="d">مواقيت على موقعك، وأذان كامل بصوت تختاره، وتنبيه قبل الصلاة.</p>
-    </div>
-    <div class="feat">
-      <div class="t"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="var(--gold)" stroke-width="2"><path d="M4 5h7v14H4z"/><path d="M13 5h7v14h-7z"/></svg> المصحف</div>
-      <p class="d">نص المصحف كامل جوه التطبيق، وعلامة على آخر آية وقفت عندها.</p>
-    </div>
-    <div class="feat">
-      <div class="t"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="var(--gold)" stroke-width="2"><path d="M12 4v16"/><path d="M6 8h12"/><circle cx="12" cy="12" r="9"/></svg> الأذكار</div>
-      <p class="d">أذكار الصباح والمساء واليوم كله بعدّاد يتابع معاك.</p>
-    </div>
-    <div class="feat">
-      <div class="t"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="var(--gold)" stroke-width="2"><path d="M12 3l7 18-7-4-7 4z"/></svg> القبلة</div>
-      <p class="d">بوصلة القبلة على موبايلك، من غير نت.</p>
-    </div>
-    <div class="feat">
-      <div class="t"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="var(--gold)" stroke-width="2"><path d="M4 19V6l8 4 8-4v13l-8-4z"/></svg> الحلقات والورد</div>
-      <p class="d">حلقة ذكر يومية وورد قرآن، بتتابع تقدمك يوم بيوم.</p>
-    </div>
-    <div class="feat">
-      <div class="t"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="var(--gold)" stroke-width="2"><rect x="4" y="4" width="16" height="16" rx="3"/><path d="M9 12l2 2 4-4"/></svg> حصن طفلك</div>
-      <p class="d">ألعاب للأطفال من ٣ لـ١٢ سنة، آمنة وكلها جوه التطبيق.</p>
-    </div>
-    <div class="feat">
-      <div class="t"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="var(--gold)" stroke-width="2"><path d="M8 4h8l-1 5 3 11H6l3-11z"/></svg> التحديات</div>
-      <p class="d">ألعاب معرفة ودين بمراحل صعوبة بتزيد معاك.</p>
-    </div>
-    <div class="feat">
-      <div class="t"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="var(--gold)" stroke-width="2"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="M10 9l5 3-5 3z"/></svg> شاشة الأذان والاستماع</div>
-      <p class="d">خلفيات ثابتة ومتحركة، وكل أصوات التطبيق تسمعها في مكان واحد.</p>
-    </div>
-  </div>
-
-  <h2><span class="dot"></span>الجديد في آخر نسخة</h2>
-  <div class="card">
-    <ul class="notes" id="notes">
-      <li>كروت المشاركة والـQR بقوا يودّوا على صفحة التحميل دي بدل صفحة قديمة كانت بتقع.</li>
-      <li>أصوات الأذان: الأربعة اللي اعتمدتها بمستوى صوت واحد وواضح، وستة أصوات اتشالت.</li>
-      <li>صوتين جداد: أذان بصوت صباح فخري، وأذان مسجد الشاه في أصفهان.</li>
-    </ul>
-  </div>
-
-  <h2><span class="dot"></span>إزاي تنزّل وتثبّت</h2>
-  <div class="card">
-    <ol class="steps">
-      <li><b>نزّل الملف</b> من الزرار اللي فوق.</li>
-      <li><b>افتح الملف</b>. لو الموبايل سألك، اسمح بالتثبيت من المصدر ده.</li>
-      <li><b>ثبّت</b>. لو عندك نسخة قديمة، هتتركّب فوقها وبياناتك تفضل مكانها.</li>
-    </ol>
-    <p class="under">بيشتغل على أندرويد ٨ وأحدث.</p>
-  </div>
-
-  <h2><span class="dot"></span>بيانات النسخة</h2>
-  <div class="card">
-    <div class="row"><span class="k">النسخة</span><span class="v" id="d_ver">0.47.44</span></div>
-    <div class="row"><span class="k">رقم البناء</span><span class="v" id="d_build">487</span></div>
-    <div class="row"><span class="k">الحجم</span><span class="v" id="d_size">202,962,231 بايت</span></div>
-    <div class="row"><span class="k">بصمة الملف (sha256)</span><span class="v" id="d_sha">4c80b5f5fa93c6014bd10c46324ab3644afe64543aca22a5266139d790eab4b5</span></div>
-    <div class="row"><span class="k">أقل إصدار أندرويد</span><span class="v">8.0</span></div>
-  </div>
-
-  <div class="card">
-    <details>
-      <summary>بياناتي بتتمسح لو حدّثت؟</summary>
-      <p>لأ. النسخة بتركّب فوق اللي قبلها بنفس مفتاح التوقيع، فالورد والعلامات والإعدادات بتفضل مكانها.</p>
-    </details>
-    <details>
-      <summary>محتاج نت بعد التنزيل؟</summary>
-      <p>لأ. القرآن والأذكار والأصوات والمشاهد كلها جوه التطبيق.</p>
-    </details>
-    <details>
-      <summary>إزاي أعرف إن فيه نسخة أحدث؟</summary>
-      <p>التطبيق نفسه بيقولك، وبيحمّل الفرق الصغير بس بدل الملف كله.</p>
-    </details>
-    <details>
-      <summary>الملف كبير ليه؟</summary>
-      <p>فيه صوتيات القرآن والأذان جوه التطبيق، عشان يشتغل من غير نت خالص.</p>
-    </details>
-  </div>
-
-  <div class="card qr">
-    <img src="qr.png" alt="كود الصفحة">
-    <div class="txt">
-      <b style="color:var(--ink)">افتح الصفحة من موبايلك</b><br>
-      امسح الكود بكاميرا الموبايل، أو افتح اللينك ده:<br>
-      <span style="direction:ltr;display:inline-block">abdoalaa2025.github.io/wird-releases</span>
-    </div>
-  </div>
-
-  <footer>
-    <p class="own">«وِرد» من مصنفات شركة علاء الدين للدعاية والإعلان والبرمجة. كل الحقوق محفوظة.</p>
-    <p>الأصوات والصور المستخدمة بتراخيصها، والتفاصيل في صفحة المصادر جوه التطبيق.</p>
-  </footer>
-</div>
-
+<script src="qrcode.js"></script>
+<div class="top"><img class="lg co" src="company-logo.png" alt="علاء الدين للدعاية والتسويق والإعلان"><img class="lg app" src="wird-logo.png" alt="ورد"></div>
+<section class="how"><h2>طريقة التحميل</h2><div class="row"><div class="st"><div class="n">1</div><svg viewBox="0 0 120 110" class="il"><rect x="34" y="6" width="52" height="98" rx="10" fill="#fff" stroke="#1b2a4a" stroke-width="3"/><rect x="52" y="10" width="16" height="4" rx="2" fill="#1b2a4a"/><rect x="44" y="36" width="32" height="32" rx="4" fill="#fff" stroke="#1b2a4a" stroke-width="2"/><path d="M48 40h8v8h-8zM64 40h8v8h-8zM48 56h8v8h-8zM60 52h4v4h-4zM66 58h6v6h-6z" fill="#1b2a4a"/><path d="M44 28h8M68 28h8M44 76h8M68 76h8" stroke="#25b8c9" stroke-width="3" stroke-linecap="round"/></svg><p>افتح الصفحة أو امسح الباركود</p></div><div class="st"><div class="n">2</div><svg viewBox="0 0 120 110" class="il"><rect x="34" y="6" width="52" height="98" rx="10" fill="#fff" stroke="#1b2a4a" stroke-width="3"/><rect x="52" y="10" width="16" height="4" rx="2" fill="#1b2a4a"/><rect x="40" y="62" width="40" height="18" rx="9" fill="#ffd23f" stroke="#1b2a4a" stroke-width="2.5"/><path d="M50 71h20" stroke="#1b2a4a" stroke-width="2.5" stroke-linecap="round"/><path d="M92 90c-6-10-4-18 2-20s8 2 8 6l2 14c0 6-6 10-12 0z" fill="#ffd9b0" stroke="#1b2a4a" stroke-width="2.5" transform="translate(-14 -6)"/></svg><p>دوس على «حمّل التطبيق»</p></div><div class="st"><div class="n">3</div><svg viewBox="0 0 120 110" class="il"><rect x="34" y="6" width="52" height="98" rx="10" fill="#fff" stroke="#1b2a4a" stroke-width="3"/><rect x="52" y="10" width="16" height="4" rx="2" fill="#1b2a4a"/><circle cx="60" cy="50" r="15" fill="#c7f0d8" stroke="#1b2a4a" stroke-width="2.5"/><path d="M60 42v14M54 51l6 6 6-6" fill="none" stroke="#1b2a4a" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/><rect x="42" y="78" width="36" height="7" rx="3.5" fill="#e6e6e6" stroke="#1b2a4a" stroke-width="2"/><rect x="42" y="78" width="24" height="7" rx="3.5" fill="#25b8c9"/></svg><p>التحميل بيبدأ على طول</p></div><div class="st"><div class="n">4</div><svg viewBox="0 0 120 110" class="il"><rect x="14" y="16" width="92" height="78" rx="12" fill="#fff" stroke="#1b2a4a" stroke-width="3"/><path d="M60 26l12 20H48z" fill="#ffd23f" stroke="#1b2a4a" stroke-width="2.5" stroke-linejoin="round"/><path d="M60 33v7" stroke="#1b2a4a" stroke-width="2.5" stroke-linecap="round"/><rect x="22" y="54" width="76" height="9" rx="4" fill="#e6e6e6"/><rect x="26" y="70" width="68" height="18" rx="9" fill="#ffb4a2" stroke="#1b2a4a" stroke-width="2.5"/><path d="M40 79h40" stroke="#1b2a4a" stroke-width="3" stroke-linecap="round"/></svg><p>لو ظهر تحذير، دوس «تنزيل على أي حال»</p></div><div class="st"><div class="n">5</div><svg viewBox="0 0 120 110" class="il"><rect x="34" y="6" width="52" height="98" rx="10" fill="#fff" stroke="#1b2a4a" stroke-width="3"/><rect x="52" y="10" width="16" height="4" rx="2" fill="#1b2a4a"/><rect x="40" y="26" width="40" height="30" rx="6" fill="#e3d1ff" stroke="#1b2a4a" stroke-width="2"/><rect x="46" y="34" width="20" height="10" rx="5" fill="#25b8c9"/><circle cx="61" cy="39" r="4" fill="#fff"/><rect x="42" y="68" width="36" height="16" rx="8" fill="#c7f0d8" stroke="#1b2a4a" stroke-width="2.5"/><path d="M50 76l5 5 10-10" fill="none" stroke="#1b2a4a" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg><p>افتح الملف، اسمح بالتثبيت مرة واحدة، ودوس «تثبيت»</p></div></div></section>
+<div class="main"><h1>حمّل وِرد وابدأ ورد يومك</h1><p class="s">أذان، مصحف، أذكار، وورد يومي، كله في تطبيق واحد.</p>
+<a class="btn" id="dl" href="#" style="text-decoration:none;display:inline-block">حمّل التطبيق</a><div class="scan">امسح الباركود للتحميل</div>
+<div class="qr" id="qr"></div>
+<div class="ver" id="ver">آخر نسخة: ... · بتتحدّث لوحدها</div></div>
+<div class="f">علاء الدين للدعاية والإعلان والبرمجيات</div>
 <script>
-const LOCAL = 'version.json';
-const LATEST = 'https://github.com/AbdoAlaa2025/wird-releases/releases/latest/download/version.json';
-
-function mb(bytes){ return (Math.round(bytes / 1048576 * 10) / 10) + ' ميجا'; }
-
-function render(d){
-  const vc = d.versionCode || d.build || '';
-  const size = d.size || (d.size_mb ? d.size_mb * 1048576 : 0);
-  const apk = d.apkUrl || d.apk_url || '';
-  const set = (id, txt) => { const el = document.getElementById(id); if (el && txt) el.textContent = txt; };
-  set('ver', d.versionName || d.version);
-  set('build', vc);
-  set('d_ver', d.versionName || d.version);
-  set('d_build', vc);
-  if (size){ set('size', mb(size)); set('d_size', size.toLocaleString('en-US') + ' بايت'); }
-  if (d.sha256){ set('d_sha', d.sha256); }
-  if (apk){ document.getElementById('dl').href = apk; }
-  if (Array.isArray(d.notes_ar) && d.notes_ar.length){
-    document.getElementById('notes').innerHTML = d.notes_ar.map(n => '<li>' + String(n).replace(/^•\s*/, '') + '</li>').join('');
-  } else if (typeof d.notes_ar === 'string' && d.notes_ar.trim()){
-    document.getElementById('notes').innerHTML = d.notes_ar.split('\n').filter(Boolean)
-      .map(n => '<li>' + n.replace(/^•\s*/, '') + '</li>').join('');
-  }
-  if (vc) document.title = 'حمّل وِرد ' + (d.versionName || d.version || '') + ' — بناء ' + vc;
-}
-
-async function load(url){
-  const r = await fetch(url, { cache: 'no-store' });
-  if (!r.ok) throw new Error('HTTP ' + r.status);
-  return await r.json();
-}
-
-(async () => {
-  let d = null;
-  try { d = await load(LOCAL); } catch (e) {}
-  if (d) render(d);
-  try {
-    const latest = await load(LATEST);
-    if (latest && latest.versionCode && (!d || String(latest.versionCode) !== String(d.versionCode || d.build))) {
-      render(latest); d = latest;
-    }
-  } catch (e) {}
-  if (!d) {
-    const err = document.getElementById('err');
-    err.textContent = 'مش قادرين نقرا بيانات النسخة دلوقتي. الزرار تحت لسه شغال، أو نزّل من صفحة الإصدارات.';
-    err.classList.remove('hidden');
-  }
-})();
-</script>
-</body>
-</html>
+const FALLBACK={version:"0.00.0",apk_url:"",page_url:""};
+function draw(url){const q=qrcode(0,'M');q.addData(url);q.make();document.getElementById('qr').innerHTML=q.createSvgTag({cellSize:4,margin:0,scalable:true});const sv=document.querySelector('#qr svg');sv.style.width='100%';sv.style.height='100%'}
+function apply(v){const dl=document.getElementById('dl');const apk=v.apk_url?new URL(v.apk_url,location.href).href:'';
+ if(apk){dl.href=v.apk_url;dl.style.opacity=1}else{dl.removeAttribute('href');dl.style.opacity=.5}
+ document.getElementById('ver').textContent='آخر نسخة: '+v.version+(v.build?' — build '+v.build:'')+' · بتتحدّث لوحدها';draw(apk||v.page_url||location.href.split('#')[0])}
+apply(FALLBACK);
+fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(r=>r.json()).then(v=>{localStorage.setItem('wv',JSON.stringify(v));apply(Object.assign({},FALLBACK,v))}).catch(()=>{try{apply(Object.assign({},FALLBACK,JSON.parse(localStorage.getItem('wv')||'{}')))}catch(e){}});
+const S={
+moon:'<svg width="46" height="46" viewBox="0 0 46 46"><path d="M30 5a19 19 0 1 0 11 30A16 16 0 0 1 30 5z" fill="#ffd23f" stroke="#1b2a4a" stroke-width="3" stroke-linejoin="round"/></svg>',
+star:'<svg width="40" height="40" viewBox="0 0 40 40"><path d="M20 3l5 11 12 1-9 8 3 12-11-6-11 6 3-12-9-8 12-1z" fill="#ff8a65" stroke="#1b2a4a" stroke-width="3" stroke-linejoin="round"/></svg>',
+beads:'<svg width="56" height="56" viewBox="0 0 56 56"><g fill="#8be0ea" stroke="#1b2a4a" stroke-width="3"><circle cx="12" cy="20" r="6"/><circle cx="20" cy="9" r="6"/><circle cx="34" cy="8" r="6"/><circle cx="46" cy="18" r="6"/><circle cx="46" cy="33" r="6"/><circle cx="36" cy="44" r="6"/></g><path d="M28 50v6" stroke="#1b2a4a" stroke-width="3"/><circle cx="28" cy="48" r="5" fill="#ffd23f" stroke="#1b2a4a" stroke-width="3"/></svg>',
+mosque:'<svg width="60" height="56" viewBox="0 0 60 56"><path d="M12 52V30h36v22zM18 30a12 12 0 0 1 24 0z" fill="#c7f0d8" stroke="#1b2a4a" stroke-width="3" stroke-linejoin="round"/><path d="M30 18V8M6 52V16l4-8 4 8v36" fill="#fff" stroke="#1b2a4a" stroke-width="3" stroke-linejoin="round"/></svg>',
+puzzle:'<svg width="48" height="48" viewBox="0 0 48 48"><path d="M6 12h14a6 6 0 1 1 12 0h10v12a6 6 0 1 1 0 12v10H6z" fill="#e3d1ff" stroke="#1b2a4a" stroke-width="3" stroke-linejoin="round"/></svg>',
+cup:'<svg width="48" height="52" viewBox="0 0 48 52"><path d="M10 6h28v14a14 14 0 0 1-28 0zM10 10H3v4a8 8 0 0 0 8 8M38 10h7v4a8 8 0 0 1-8 8M24 34v8M14 46h20" fill="#ffd23f" stroke="#1b2a4a" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>'};
+// [content,isSvg,side,top,rot,bg,desktopOnly]
+const L=[[S.moon,1,'5%','60%',-8],['﴿ سبحان الله ﴾',0,'3%','72%',-6,'#8be0ea',1],[S.beads,1,'6%','84%',10],['الحمد لله',0,'2%','66%',7,'#ffb4a2'],[S.mosque,1,'4%','46%',-5,0,1],['الفجر 4:52',0,'16%','55%',6,'#fff',1],[S.star,1,'7%','36%',12,0,1]];
+const R=[[S.star,1,'6%','62%',12],['لا إله إلا الله',0,'3%','78%',8,'#ffd23f',1],[S.puzzle,1,'5%','86%',-10],['﴿ وَرَتِّلِ ﴾',0,'2%','68%',-7,'#c7f0d8'],[S.cup,1,'4%','46%',8,0,1],['تحدّي',0,'16%','55%',-6,'#e3d1ff',1],[S.moon,1,'7%','36%',-10,0,1]];
+function add(a,side){for(const it of a){const d=document.createElement('div');d.className='fl'+(it[1]?' c':'')+(it[6]?' d':'');if(it[1])d.innerHTML=it[0];else d.textContent=it[0];d.style[side]=it[2];d.style.top=it[3];d.style.transform='rotate('+it[4]+'deg)';if(it[5])d.style.background=it[5];document.body.appendChild(d)}}
+add(L,'left');add(R,'right');
+</script></html>
