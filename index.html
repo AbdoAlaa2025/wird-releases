@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>حمّل وِرد — صفحة احتياطية</title>
+<style>
+  :root { --gold:#9c7b2e; --ink:#1f1b16; --sub:#6b6259; --bg:#f7f3ea; --card:#fffdf8; }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--bg); color:var(--ink); font-family:system-ui,-apple-system,"Segoe UI",Tahoma,Arial,sans-serif; line-height:1.7; }
+  .wrap { max-width:640px; margin:0 auto; padding:28px 18px 56px; }
+  .head { text-align:center; }
+  .head img { width:96px; height:96px; border-radius:22px; }
+  h1 { font-size:26px; margin:14px 0 6px; }
+  .lead { color:var(--sub); margin:0 0 22px; }
+  .card { background:var(--card); border:1px solid #e7dfcd; border-radius:18px; padding:18px; margin-bottom:16px; }
+  .row { display:flex; justify-content:space-between; gap:12px; padding:7px 0; border-bottom:1px dashed #eee4cf; font-size:15px; }
+  .row:last-child { border-bottom:0; }
+  .k { color:var(--sub); }
+  .v { font-weight:700; word-break:break-all; text-align:left; direction:ltr; }
+  a.btn { display:block; text-align:center; background:var(--gold); color:#fff; text-decoration:none; font-weight:800; font-size:18px; padding:15px 18px; border-radius:16px; margin-top:6px; }
+  a.btn.secondary { background:#fff; color:var(--gold); border:2px solid var(--gold); font-size:16px; padding:12px; }
+  .note { font-size:13px; color:var(--sub); margin-top:10px; }
+  .err { color:#a33; font-size:14px; }
+  .hidden { display:none; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="head">
+    <img src="wird-logo.png" alt="وِرد">
+    <h1>حمّل وِرد</h1>
+    <p class="lead">صفحة تنزيل احتياطية — بتقرا آخر نسخة منشورة وبتنزّل الـAPK على طول.</p>
+  </div>
+
+  <div class="card" id="card">
+    <div class="row"><span class="k">النسخة</span><span class="v" id="ver">…</span></div>
+    <div class="row"><span class="k">رقم البناء</span><span class="v" id="build">…</span></div>
+    <div class="row"><span class="k">الحجم</span><span class="v" id="size">…</span></div>
+    <div class="row"><span class="k">بصمة الملف (sha256)</span><span class="v" id="sha">…</span></div>
+  </div>
+
+  <div class="card">
+    <a class="btn" id="dl" href="#">نزّل وِرد</a>
+    <p class="note" id="dlnote">لو الزرار ما اشتغلش، جرّب اللينك التاني تحت.</p>
+    <a class="btn secondary" id="dl2" href="#">لينك تنزيل مباشر تاني</a>
+  </div>
+
+  <div class="card">
+    <div class="row"><span class="k">الصفحة الأساسية</span><span class="v"><a href="https://wird-download.pages.dev/">wird-download.pages.dev</a></span></div>
+    <div class="row"><span class="k">كل النسخ</span><span class="v"><a href="https://github.com/AbdoAlaa2025/wird-releases/releases">releases</a></span></div>
+  </div>
+
+  <p class="note err hidden" id="err"></p>
+  <p class="note">الصفحة دي احتياطية بس: بتعرض نفس النسخة اللي على الصفحة الأساسية، والتنزيل نفسه من GitHub مباشرة.</p>
+</div>
+
+<script>
+const LOCAL = 'version.json';
+const LATEST = 'https://github.com/AbdoAlaa2025/wird-releases/releases/latest/download/version.json';
+
+function render(d) {
+  const vc = d.versionCode || d.build || '';
+  const size = d.size || (d.size_mb ? d.size_mb * 1024 * 1024 : 0);
+  const apk = d.apkUrl || d.apk_url || '';
+  document.getElementById('ver').textContent = d.versionName || d.version || '—';
+  document.getElementById('build').textContent = vc || '—';
+  document.getElementById('size').textContent = size ? (Math.round(size / 1048576 * 10) / 10) + ' ميجا' : '—';
+  document.getElementById('sha').textContent = (d.sha256 || '').slice(0, 24) + '…';
+  const a1 = document.getElementById('dl'), a2 = document.getElementById('dl2');
+  if (apk) { a1.href = apk; a2.href = apk; }
+  if (d.versionCode && vc) document.title = 'حمّل وِرد ' + vc + ' — صفحة احتياطية';
+}
+
+async function load(url) {
+  const r = await fetch(url, { cache: 'no-store' });
+  if (!r.ok) throw new Error('HTTP ' + r.status);
+  return await r.json();
+}
+
+(async () => {
+  let d = null;
+  try { d = await load(LOCAL); } catch (e) {}
+  if (d) render(d);
+  try {
+    const latest = await load(LATEST);
+    if (latest && latest.versionCode) {
+      if (!d || String(latest.versionCode) !== String(d.versionCode || d.build)) render(latest);
+      d = latest;
+    }
+  } catch (e) {}
+  if (!d) {
+    const err = document.getElementById('err');
+    err.textContent = 'مش قادرين نقرا بيانات النسخة دلوقتي. جرّب تحديث الصفحة، أو نزّل من صفحة الإصدارات.';
+    err.classList.remove('hidden');
+  }
+})();
+</script>
+</body>
+</html>
