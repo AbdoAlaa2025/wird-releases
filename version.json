@@ -1,22 +1,22 @@
 {
  "version": "0.47.44",
- "build": "486",
- "apk_url": "/wird-486.apk",
+ "build": "487",
+ "apk_url": "/wird-487.apk",
  "page_url": "",
- "size_mb": 196,
- "sha256": "7733b86d8f2fe81acb6aef4d249fb2a91edaaeb0a8a58d4131eacbe8a4c54eb1",
- "versionCode": 486,
+ "size_mb": 194,
+ "sha256": "4c80b5f5fa93c6014bd10c46324ab3644afe64543aca22a5266139d790eab4b5",
+ "versionCode": 487,
  "versionName": "0.47.44",
- "apkUrl": "https://github.com/AbdoAlaa2025/wird-releases/releases/download/v0.47.44-vc486/wird-0.47.44-vc486.apk",
- "size": 205944343,
- "notes_ar": "• صفحة «حول التطبيق» بقى فيها سطر صريح إن وِرد ملك «شركة علاء الدين للدعاية والإعلان والبرمجة»، جنب صفحة حقوق الملكية اللي فيها نفس السطر.\n• سبع ألعاب بقت صعوبتها تزيد مع المراحل بدل ما تفضل زي ما هي: ٢٠٤٨، ربط المربعات، رتّب الأحداث، ثعبان الحروف، جِد الفرق، المطابقة الثلاثية، والكلمة السرية — والنجوم على حسب الأداء (الوقت، الغلطات، القلوب، الدوسات، المحاولات).\n• النسخة بتركّب فوق اللي قبلها بنفس مفتاح التوقيع — مفيش مسح ولا تثبيت من الأول.",
+ "apkUrl": "https://github.com/AbdoAlaa2025/wird-releases/releases/download/v0.47.44-vc487/wird-0.47.44-vc487.apk",
+ "size": 202962231,
+ "notes_ar": "• كروت المشاركة والـQR بقوا يودّوا على صفحة التحميل البديلة على GitHub Pages بدل صفحة Cloudflare اللي بقت بترجع عطل ٥٠٠ في كل نشر جديد — يعني اللي بيدخل من الكارت بيلاقي آخر نسخة.\n• أصوات الأذان: الأربعة اللي اعتمدتهم بعد ما سمعتهم (الحرم المكي، المسجد النبوي، مغرب الحرم، وفجر الحرم) بقوا بمستوى صوت واحد عالي وواضح وبدون مقدمة صامتة، وستة أصوات اتشالت لأن صوتها واطي أو فيه قص أو مقدمة طويلة.\n• النسخة بتركّب فوق اللي قبلها بنفس مفتاح التوقيع — مفيش مسح ولا تثبيت من الأول.",
  "patches": [
   {
-   "fromVersionCode": 484,
-   "url": "https://github.com/AbdoAlaa2025/wird-releases/releases/download/v0.47.44-vc486/wird-484-to-486.patch",
-   "sha256": "6e0172d22a8db46275beccc69562845f07a90c1df69fceac4939a47c7e664ad7",
-   "size": 194858884,
-   "baseSha256": "e9253cfc0664fefa5f63f41c2e9b613b563063e66c9cbc910736f996a3d385fa"
+   "fromVersionCode": 486,
+   "url": "https://github.com/AbdoAlaa2025/wird-releases/releases/download/v0.47.44-vc487/wird-486-to-487.patch",
+   "sha256": "006dd3a8a1944c910600f371577d16bf94413d376de023c620aaa16419f075d0",
+   "size": 83780681,
+   "baseSha256": "7733b86d8f2fe81acb6aef4d249fb2a91edaaeb0a8a58d4131eacbe8a4c54eb1"
   }
  ]
 }
