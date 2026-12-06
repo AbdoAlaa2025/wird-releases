@@ -1,22 +1,22 @@
 {
  "version": "0.47.44",
- "build": "487",
- "apk_url": "https://github.com/AbdoAlaa2025/wird-releases/releases/download/v0.47.44-vc487/wird-0.47.44-vc487.apk",
+ "build": "488",
+ "apk_url": "https://github.com/AbdoAlaa2025/wird-releases/releases/download/v0.47.44-vc488/wird-0.47.44-vc488.apk",
  "page_url": "",
  "size_mb": 194,
- "sha256": "4c80b5f5fa93c6014bd10c46324ab3644afe64543aca22a5266139d790eab4b5",
- "versionCode": 487,
+ "sha256": "9d274f5a985856e090833030c1da9af666ebc0e41d22d3baec20b75af4e4cb0d",
+ "versionCode": 488,
  "versionName": "0.47.44",
- "apkUrl": "https://github.com/AbdoAlaa2025/wird-releases/releases/download/v0.47.44-vc487/wird-0.47.44-vc487.apk",
+ "apkUrl": "https://github.com/AbdoAlaa2025/wird-releases/releases/download/v0.47.44-vc488/wird-0.47.44-vc488.apk",
  "size": 202962231,
- "notes_ar": "• كروت المشاركة والـQR بقوا يودّوا على صفحة التحميل البديلة على GitHub Pages بدل صفحة Cloudflare اللي بقت بترجع عطل ٥٠٠ في كل نشر جديد — يعني اللي بيدخل من الكارت بيلاقي آخر نسخة.\n• أصوات الأذان: الأربعة اللي اعتمدتهم بعد ما سمعتهم (الحرم المكي، المسجد النبوي، مغرب الحرم، وفجر الحرم) بقوا بمستوى صوت واحد عالي وواضح وبدون مقدمة صامتة، وستة أصوات اتشالت لأن صوتها واطي أو فيه قص أو مقدمة طويلة.\n• صوتين جداد من الباتش الجديد دخلوا بعد اعتمادك: أذان بصوت صباح فخري، وأذان مسجد الشاه في أصفهان.\n• النسخة بتركّب فوق اللي قبلها بنفس مفتاح التوقيع — مفيش مسح ولا تثبيت من الأول.",
+ "notes_ar": "• كارت المشاركة والـQR جوه التطبيق رجعوا يودّوا على صفحة التحميل الأصلية wird-download.pages.dev بعد ما رجعت تشتغل تاني، بدل اللينك البديل اللي كان مؤقت.\n• صفحة التحميل نفسها زي ما هي بنفس الشكل، وبتعرض آخر نسخة على طول.\n• النسخة بتركّب فوق اللي قبلها بنفس مفتاح التوقيع — مفيش مسح ولا تثبيت من الأول.",
  "patches": [
   {
-   "fromVersionCode": 486,
-   "url": "https://github.com/AbdoAlaa2025/wird-releases/releases/download/v0.47.44-vc487/wird-486-to-487.patch",
-   "sha256": "006dd3a8a1944c910600f371577d16bf94413d376de023c620aaa16419f075d0",
-   "size": 83780681,
-   "baseSha256": "7733b86d8f2fe81acb6aef4d249fb2a91edaaeb0a8a58d4131eacbe8a4c54eb1"
+   "fromVersionCode": 487,
+   "url": "https://github.com/AbdoAlaa2025/wird-releases/releases/download/v0.47.44-vc488/wird-487-to-488.patch",
+   "sha256": "58e932477b1b827e1924546272bf3885265097fe9ddcb2f09b6750904fe320b7",
+   "size": 4269335,
+   "baseSha256": "4c80b5f5fa93c6014bd10c46324ab3644afe64543aca22a5266139d790eab4b5"
   }
  ]
 }
