@@ -1,22 +1,22 @@
 {
-  "version": "0.47.44",
-  "build": "491",
-  "apk_url": "https://github.com/AbdoAlaa2025/wird-releases/releases/download/v0.47.44-vc491/wird-0.47.44-vc491.apk",
-  "page_url": "",
-  "size_mb": 194,
-  "sha256": "4a7096e7bcd7d026614c4b8ddf8653e4dbe9cf08490cadcecd0c0e492abda178",
-  "versionCode": 491,
-  "versionName": "0.47.44",
-  "apkUrl": "https://github.com/AbdoAlaa2025/wird-releases/releases/download/v0.47.44-vc491/wird-0.47.44-vc491.apk",
-  "size": 202962231,
-  "notes_ar": "• الدفعة الأولى من ألعاب ركن الأطفال اللي فيها صور (المتاهة، ركّب الصورة، لاقي الاختلافات، وصّل النقط، مين ظلّه) بقت صعوبتها تزيد مع المراحل بدل ما تكون كل المراحل زي بعض: المتاهة بتكبر من ٥ خانات في الضلع لـ١١، وركّب الصورة من ٤ قطع لـ١٦، ولاقي الاختلافات من ٣ لـ٧، ووصّل النقط من ٨ لـ٢٠، ومين ظلّه من ٣ اختيارات لـ٦.\n• كل لعبة ماشية على خريطتها هي، فاللعبة الـ٥٠ مرحلة صعوبتها بتزيد أسرع من الـ١٠٠ مرحلة.\n• النسخة بتركّب فوق اللي قبلها بنفس مفتاح التوقيع — مفيش مسح ولا تثبيت من الأول.",
-  "patches": [
-    {
-      "fromVersionCode": 490,
-      "url": "https://github.com/AbdoAlaa2025/wird-releases/releases/download/v0.47.44-vc491/wird-490-to-491.patch",
-      "sha256": "d69b808d6c7f6264bb3b4429995cd4fb529aaf66a5a4ccb5bce237802649a04c",
-      "size": 4219347,
-      "baseSha256": "a017378aca8710f6d05694b797c1e5c77ad6764dda5a8e9c29495068c0033816"
-    }
-  ]
+ "version": "0.47.44",
+ "build": "492",
+ "apk_url": "https://github.com/AbdoAlaa2025/wird-releases/releases/download/v0.47.44-vc492/wird-0.47.44-vc492.apk",
+ "page_url": "",
+ "size_mb": 194,
+ "sha256": "9075574524272f7bd9bb4e65db86f98fca97e2d89834154ca33a10502833f67b",
+ "versionCode": 492,
+ "versionName": "0.47.44",
+ "apkUrl": "https://github.com/AbdoAlaa2025/wird-releases/releases/download/v0.47.44-vc492/wird-0.47.44-vc492.apk",
+ "size": 202962231,
+ "notes_ar": "• الدفعة التانية من ألعاب ركن الأطفال بقت صعوبتها تزيد مع المراحل بدل ما تكون كل المراحل زي بعض: رتّب الصور بالحكاية، وحاجة حلوة وحاجة وحشة، وامسك النجوم، وبيت النملة، وعُدّ واختار الرقم، وألبّس بطلي، ومين في الصورة، وسباق الهلال.\n• كل لعبة ماشية على خريطتها هي: عدد الصور والكروت والفتات والنجوم والاختيارات والتغيير في اللبس كلهم بيزيدوا مع المرحلة، والنجمة بتنزل أسرع شوية كل مرحلة.\n• الاختيار القديم (سهال / وسط / صعب) لسه شغال زي ما هو لما تلعب من غير خريطة المراحل.\n• النسخة بتركّب فوق اللي قبلها بنفس مفتاح التوقيع — مفيش مسح ولا تثبيت من الأول.",
+ "patches": [
+  {
+   "fromVersionCode": 491,
+   "url": "https://github.com/AbdoAlaa2025/wird-releases/releases/download/v0.47.44-vc492/wird-491-to-492.patch",
+   "sha256": "86fdda6588644e46368e462772c1bb5cb47b4abc65219df7fe1c6dd883ee872d",
+   "size": 4274642,
+   "baseSha256": "4a7096e7bcd7d026614c4b8ddf8653e4dbe9cf08490cadcecd0c0e492abda178"
+  }
+ ]
 }
