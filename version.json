@@ -1,22 +1,22 @@
 {
  "version": "0.47.44",
- "build": "488",
- "apk_url": "https://github.com/AbdoAlaa2025/wird-releases/releases/download/v0.47.44-vc488/wird-0.47.44-vc488.apk",
+ "build": "489",
+ "apk_url": "https://github.com/AbdoAlaa2025/wird-releases/releases/download/v0.47.44-vc489/wird-0.47.44-vc489.apk",
  "page_url": "",
  "size_mb": 194,
- "sha256": "9d274f5a985856e090833030c1da9af666ebc0e41d22d3baec20b75af4e4cb0d",
- "versionCode": 488,
+ "sha256": "9b95a43bd410acd97901baafecddfb8a3dd45ac78580c8449d2f35a118c1331c",
+ "versionCode": 489,
  "versionName": "0.47.44",
- "apkUrl": "https://github.com/AbdoAlaa2025/wird-releases/releases/download/v0.47.44-vc488/wird-0.47.44-vc488.apk",
+ "apkUrl": "https://github.com/AbdoAlaa2025/wird-releases/releases/download/v0.47.44-vc489/wird-0.47.44-vc489.apk",
  "size": 202962231,
- "notes_ar": "• كارت المشاركة والـQR جوه التطبيق رجعوا يودّوا على صفحة التحميل الأصلية wird-download.pages.dev بعد ما رجعت تشتغل تاني، بدل اللينك البديل اللي كان مؤقت.\n• صفحة التحميل نفسها زي ما هي بنفس الشكل، وبتعرض آخر نسخة على طول.\n• النسخة بتركّب فوق اللي قبلها بنفس مفتاح التوقيع — مفيش مسح ولا تثبيت من الأول.",
+ "notes_ar": "• خلفيات الأطفال في شاشة الأذان بقت ١٢ بدل ٦: قوس ألوان، ورد وجناين، عصافير، جبال، مركب في الماية، ومنطاد.\n• الـ١٢ خلفية الفاتحة المرسومة والـ١٢ خلفية مسجد المرسومة بقوا بينزلوا من الإعدادات كخلفيات لشاشة الأذان بدل ما كانوا معروضين للعرض بس، والمساجد منهم بحركة هادية ١٢ ثانية رايحة جاية.\n• كل الخلفيات دي مرسومة بالكود جوه التطبيق: مفيش صور ولا تراخيص ولا زيادة في حجم التطبيق.\n• النسخة بتركّب فوق اللي قبلها بنفس مفتاح التوقيع — مفيش مسح ولا تثبيت من الأول.",
  "patches": [
   {
-   "fromVersionCode": 487,
-   "url": "https://github.com/AbdoAlaa2025/wird-releases/releases/download/v0.47.44-vc488/wird-487-to-488.patch",
-   "sha256": "58e932477b1b827e1924546272bf3885265097fe9ddcb2f09b6750904fe320b7",
-   "size": 4269335,
-   "baseSha256": "4c80b5f5fa93c6014bd10c46324ab3644afe64543aca22a5266139d790eab4b5"
+   "fromVersionCode": 488,
+   "url": "https://github.com/AbdoAlaa2025/wird-releases/releases/download/v0.47.44-vc489/wird-488-to-489.patch",
+   "sha256": "d6fa3ca226e8ac377b0b5a8be272f9915ca7e2b6e11441e06efe8a4738932003",
+   "size": 4285439,
+   "baseSha256": "9d274f5a985856e090833030c1da9af666ebc0e41d22d3baec20b75af4e4cb0d"
   }
  ]
 }
