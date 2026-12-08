@@ -1,22 +1,22 @@
 {
  "version": "0.47.44",
- "build": "493",
- "apk_url": "https://github.com/AbdoAlaa2025/wird-releases/releases/download/v0.47.44-vc493/wird-0.47.44-vc493.apk",
+ "build": "494",
+ "apk_url": "https://github.com/AbdoAlaa2025/wird-releases/releases/download/v0.47.44-vc494/wird-0.47.44-vc494.apk",
  "page_url": "",
- "size_mb": 194,
- "sha256": "f25a73832ff10ca60ae895a2a215680f107cc81cd2ca3e0b4da330f3ce78c2cb",
- "versionCode": 493,
+ "size_mb": 197,
+ "sha256": "49f0e8d979353d28764489b2af6c3afe33988fa6563878a444f08024a5b5ad71",
+ "versionCode": 494,
  "versionName": "0.47.44",
- "apkUrl": "https://github.com/AbdoAlaa2025/wird-releases/releases/download/v0.47.44-vc493/wird-0.47.44-vc493.apk",
- "size": 202962231,
- "notes_ar": "• التحديث من جوه التطبيق بقى بيتعامل صح مع صلاحية «تثبيت من مصادر غير معروفة»: بيشوفها قبل ما ينزّل أي حاجة، وبيفتح شاشة الصلاحية بتاعت وِرد لوحده، وبيقفل عليها بالعربي، وأول ما ترجع بعد ما تسمح بيكمّل التحميل لوحده من غير ما تدوس «حدّث الآن» تاني ومن غير محاولة مكررة — ولو الموبايل مفتحش الشاشة دي بيقولك تفتحها منين. وفيه كمان زر «الإبلاغ عن مشكلة» جوه الإعدادات: بتكتب المشكلة اللي حصلت، والبلاغ بيتبعت لوحده مع رقم النسخة ونوع الموبايل وإصدار أندرويد عشان نقدر نلاقيها بسرعة.",
+ "apkUrl": "https://github.com/AbdoAlaa2025/wird-releases/releases/download/v0.47.44-vc494/wird-0.47.44-vc494.apk",
+ "size": 206165359,
+ "notes_ar": "صوت أذان جديد في اختيار صوت الأذان: «أذان (sonically)» — تسجيل حر برخصة CC0، بيشتغل زي أي أذان تاني، والكريدت بتاعه مكتوب في شاشة المصادر. النسخة بتركّب فوق اللي قبلها بنفس مفتاح التوقيع — مفيش مسح ولا تثبيت من الأول.",
  "patches": [
   {
-   "fromVersionCode": 492,
-   "url": "https://github.com/AbdoAlaa2025/wird-releases/releases/download/v0.47.44-vc493/wird-492-to-493.patch",
-   "sha256": "2a8f9e4a62b4bfbe4386ec9f312cc311eaafaf747b4b8fe1e2078a5bac893431",
-   "size": 4281263,
-   "baseSha256": "9075574524272f7bd9bb4e65db86f98fca97e2d89834154ca33a10502833f67b"
+   "fromVersionCode": 493,
+   "url": "https://github.com/AbdoAlaa2025/wird-releases/releases/download/v0.47.44-vc494/wird-493-to-494.patch",
+   "sha256": "844fbeafafa7ab49c4f1c96f4d8a44d879e30b3bce8433d16e7f4a1203fb2725",
+   "size": 171938453,
+   "baseSha256": "f25a73832ff10ca60ae895a2a215680f107cc81cd2ca3e0b4da330f3ce78c2cb"
   }
  ]
 }
