@@ -12,6 +12,20 @@
  "notes_ar": "شاشة التثبيت بقت بتفتح مهما حصل: لو نزّلت التحديث وخرجت من التطبيق، أول ما ترجع المثبّت بيفتح لوحده مرة واحدة، والنسخة الجاهزة بقى ليها زرار «افتح المثبّت»، والصلاحية المقفولة ليها زرار «اسمح بالتثبيت» بيفتح شاشة وِرد لوحده — ولو الملف اتشال من الموبايل التطبيق بيرجّع ينزّله بدل ما يقف مكانه. وكمان الصلاحية بقت بتوصل للمثبّت بشكل صريح عشان تشتغل على الموبايلات اللي بتمنعها. ملحوظة صريحة: تست JVM على المسار كله، ولسه محتاج تجربة جهاز.",
  "patches": [
   {
+   "fromVersionCode": 492,
+   "url": "https://github.com/AbdoAlaa2025/wird-releases/releases/download/v0.47.45-vc495/wird-492-to-495.patch",
+   "sha256": "6e7a10437c0c73644e01598497d0b3ca6addfdcd1068199870bd8a50c260a24d",
+   "size": 171940569,
+   "baseSha256": "9075574524272f7bd9bb4e65db86f98fca97e2d89834154ca33a10502833f67b"
+  },
+  {
+   "fromVersionCode": 493,
+   "url": "https://github.com/AbdoAlaa2025/wird-releases/releases/download/v0.47.45-vc495/wird-493-to-495.patch",
+   "sha256": "588e0c1a9a0f9d3d78f2ff819a062f6325d2ae22da801ae85fa34c327803afdc",
+   "size": 171939435,
+   "baseSha256": "f25a73832ff10ca60ae895a2a215680f107cc81cd2ca3e0b4da330f3ce78c2cb"
+  },
+  {
    "fromVersionCode": 494,
    "url": "https://github.com/AbdoAlaa2025/wird-releases/releases/download/v0.47.45-vc495/wird-494-to-495.patch",
    "sha256": "f7a76c80b4dd6ac9a61b1a8372a957cd50df5d3817fc870ccd89e0a1638e300b",
