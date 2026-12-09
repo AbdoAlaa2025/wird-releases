@@ -1,22 +1,22 @@
 {
- "version": "0.47.44",
- "build": "494",
- "apk_url": "https://github.com/AbdoAlaa2025/wird-releases/releases/download/v0.47.44-vc494/wird-0.47.44-vc494.apk",
+ "version": "0.47.45",
+ "build": "495",
+ "apk_url": "https://github.com/AbdoAlaa2025/wird-releases/releases/download/v0.47.45-vc495/wird-0.47.45-vc495.apk",
  "page_url": "",
  "size_mb": 197,
- "sha256": "49f0e8d979353d28764489b2af6c3afe33988fa6563878a444f08024a5b5ad71",
- "versionCode": 494,
- "versionName": "0.47.44",
- "apkUrl": "https://github.com/AbdoAlaa2025/wird-releases/releases/download/v0.47.44-vc494/wird-0.47.44-vc494.apk",
+ "sha256": "c4abaefc804588669707df05b8cd793b25909d232e6331d1fec9ef723a813062",
+ "versionCode": 495,
+ "versionName": "0.47.45",
+ "apkUrl": "https://github.com/AbdoAlaa2025/wird-releases/releases/download/v0.47.45-vc495/wird-0.47.45-vc495.apk",
  "size": 206165359,
- "notes_ar": "صوت أذان جديد في اختيار صوت الأذان: «أذان (sonically)» — تسجيل حر برخصة CC0، بيشتغل زي أي أذان تاني، والكريدت بتاعه مكتوب في شاشة المصادر. النسخة بتركّب فوق اللي قبلها بنفس مفتاح التوقيع — مفيش مسح ولا تثبيت من الأول.",
+ "notes_ar": "شاشة التثبيت بقت بتفتح مهما حصل: لو نزّلت التحديث وخرجت من التطبيق، أول ما ترجع المثبّت بيفتح لوحده مرة واحدة، والنسخة الجاهزة بقى ليها زرار «افتح المثبّت»، والصلاحية المقفولة ليها زرار «اسمح بالتثبيت» بيفتح شاشة وِرد لوحده — ولو الملف اتشال من الموبايل التطبيق بيرجّع ينزّله بدل ما يقف مكانه. وكمان الصلاحية بقت بتوصل للمثبّت بشكل صريح عشان تشتغل على الموبايلات اللي بتمنعها. ملحوظة صريحة: تست JVM على المسار كله، ولسه محتاج تجربة جهاز.",
  "patches": [
   {
-   "fromVersionCode": 493,
-   "url": "https://github.com/AbdoAlaa2025/wird-releases/releases/download/v0.47.44-vc494/wird-493-to-494.patch",
-   "sha256": "844fbeafafa7ab49c4f1c96f4d8a44d879e30b3bce8433d16e7f4a1203fb2725",
-   "size": 171938453,
-   "baseSha256": "f25a73832ff10ca60ae895a2a215680f107cc81cd2ca3e0b4da330f3ce78c2cb"
+   "fromVersionCode": 494,
+   "url": "https://github.com/AbdoAlaa2025/wird-releases/releases/download/v0.47.45-vc495/wird-494-to-495.patch",
+   "sha256": "f7a76c80b4dd6ac9a61b1a8372a957cd50df5d3817fc870ccd89e0a1638e300b",
+   "size": 86288316,
+   "baseSha256": "49f0e8d979353d28764489b2af6c3afe33988fa6563878a444f08024a5b5ad71"
   }
  ]
 }
