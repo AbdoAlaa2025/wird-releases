@@ -1,43 +1,43 @@
 {
- "version": "0.47.49",
- "build": "499",
- "apk_url": "https://github.com/AbdoAlaa2025/wird-releases/releases/download/v0.47.49-vc499/wird-0.47.49-vc499.apk",
+ "version": "0.47.50",
+ "build": "500",
+ "apk_url": "https://github.com/AbdoAlaa2025/wird-releases/releases/download/v0.47.50-vc500/wird-0.47.50-vc500.apk",
  "page_url": "",
  "size_mb": 197,
- "sha256": "b99c3cd6ff756c7e6578d00d0daaf6af14a5808a6ce3893d5bafc6db2d2f6904",
- "versionCode": 499,
- "versionName": "0.47.49",
- "apkUrl": "https://github.com/AbdoAlaa2025/wird-releases/releases/download/v0.47.49-vc499/wird-0.47.49-vc499.apk",
+ "sha256": "4bd41bec0eb5f65887879b3aa8b9508b6eb6d65adab6b15309e0e8b27de9d03c",
+ "versionCode": 500,
+ "versionName": "0.47.50",
+ "apkUrl": "https://github.com/AbdoAlaa2025/wird-releases/releases/download/v0.47.50-vc500/wird-0.47.50-vc500.apk",
  "size": 206910831,
- "notes_ar": "إصلاحان من مراجعة الاختبارات: قايمة المحطات الممنوعة في مشغل القرآن بقت بتلقط اسم فيه «الحرم» مكتوب بعد لام الجر (زي «البث المباشر للحرم المكي») — قبل كده كان بيعدي لأن الكلمة الممنوعة كانت مكتوبة «الحرم» بالألف بس. واسم ملف الشهادة بقى لو الاسم كله رموز غريبة بيرجع لاسم التطبيق بدل ما يبقى «___». ملحوظة صريحة: تست JVM + البناء، ولسه محتاج تجربة جهاز.",
+ "notes_ar": "نسخة 500 (0.47.50):\n• لينك موقع الشركة بقى لينك حقيقي https://aladdin-adv.blogspot.com مكتوب بالحرف وقابل للضغط في «حول التطبيق» و«الملكية الفكرية» و«دعم التطبيق». قبل كده الصفحات كانت بتفتح عنوان قديم مش شغال، وصفحة «حول التطبيق» مكانش فيها لينك أصلًا.\n• فحص التحديث التلقائي بقى بيشتغل كل ما تفتح التطبيق وكل ما ترجع له (مرة كل ٦ ساعات على الأكثر) بدل ما يكون مربوط بأول تشغيل قبل اختيار المدينة. المقارنة برقم البناء مش باسم النسخة.\n• بانر «تحديث متاح» في شريط التطبيق العلوي فوق كل الشاشات، فمش بيتمسح مع التنقّل.\n• لوجو الشركة بقى في صفحة «الملكية الفكرية» بس، واتشال من صفحة «دعم التطبيق».\n• تصليحات من مراجعة الاختبارات (اختبارات الشاشات والأدوات في ركن الأهل).",
  "patches": [
   {
-   "fromVersionCode": 495,
-   "url": "https://github.com/AbdoAlaa2025/wird-releases/releases/download/v0.47.49-vc499/wird-495-to-499.patch",
-   "sha256": "f556821197a39dbff91a42930856fbca54780a8631e6b3c6dedab8f6177ce344",
-   "size": 195744679,
-   "baseSha256": "c4abaefc804588669707df05b8cd793b25909d232e6331d1fec9ef723a813062"
-  },
-  {
    "fromVersionCode": 496,
-   "url": "https://github.com/AbdoAlaa2025/wird-releases/releases/download/v0.47.49-vc499/wird-496-to-499.patch",
-   "sha256": "b024aea1290dd3a0e8d172a7f1432fd96f9b4c52352b12720c15d4ce02656715",
-   "size": 5791818,
+   "url": "https://github.com/AbdoAlaa2025/wird-releases/releases/download/v0.47.50-vc500/wird-496-to-500.patch",
+   "sha256": "471513a4687def14be9fe495d8476331be24e5c17d85c5c34dcf3e385803e7e2",
+   "size": 5798723,
    "baseSha256": "cb7f9806fdcc99f1a184a83ed42e055e7d06e65432dd4aa00ac8c171bd707104"
   },
   {
    "fromVersionCode": 497,
-   "url": "https://github.com/AbdoAlaa2025/wird-releases/releases/download/v0.47.49-vc499/wird-497-to-499.patch",
-   "sha256": "2d615c59190a73e2eef96b619024be44c7f0d1936fc8edf5075f0b3dfbaad598",
-   "size": 5797169,
+   "url": "https://github.com/AbdoAlaa2025/wird-releases/releases/download/v0.47.50-vc500/wird-497-to-500.patch",
+   "sha256": "ce1f0418240c66007cae1fbb6e35192981472566e8d9f628216d39c54c5a0b7a",
+   "size": 5799147,
    "baseSha256": "414a5df7895a2f8dd8bf382791b57a5d651da2d26fc01be2ac73fac2c1c61f43"
   },
   {
    "fromVersionCode": 498,
-   "url": "https://github.com/AbdoAlaa2025/wird-releases/releases/download/v0.47.49-vc499/wird-498-to-499.patch",
-   "sha256": "6f22d2cb98a4717cf7befb3ced6c1d089777acda169c39c21a7fc16279f406f5",
-   "size": 4295659,
+   "url": "https://github.com/AbdoAlaa2025/wird-releases/releases/download/v0.47.50-vc500/wird-498-to-500.patch",
+   "sha256": "337a226285b16c9edd97424fd93246eeef1e8f78cf5f589a4404e40df737e71f",
+   "size": 4303883,
    "baseSha256": "07570889d22fbd041ddcd3c84e512d3c176c2faf70ae268d75b3035c9bbc1f78"
+  },
+  {
+   "fromVersionCode": 499,
+   "url": "https://github.com/AbdoAlaa2025/wird-releases/releases/download/v0.47.50-vc500/wird-499-to-500.patch",
+   "sha256": "162d566bfe5228ac0f2484ff8be6b8b718f9a39576c82e8fe010369bc5b97643",
+   "size": 4302848,
+   "baseSha256": "b99c3cd6ff756c7e6578d00d0daaf6af14a5808a6ce3893d5bafc6db2d2f6904"
   }
  ]
 }
