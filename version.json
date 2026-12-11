@@ -1,43 +1,43 @@
 {
- "version": "0.47.46",
- "build": "496",
- "apk_url": "https://github.com/AbdoAlaa2025/wird-releases/releases/download/v0.47.46-vc496/wird-0.47.46-vc496.apk",
+ "version": "0.47.47",
+ "build": "497",
+ "apk_url": "https://github.com/AbdoAlaa2025/wird-releases/releases/download/v0.47.47-vc497/wird-0.47.47-vc497.apk",
  "page_url": "",
  "size_mb": 197,
- "sha256": "cb7f9806fdcc99f1a184a83ed42e055e7d06e65432dd4aa00ac8c171bd707104",
- "versionCode": 496,
- "versionName": "0.47.46",
- "apkUrl": "https://github.com/AbdoAlaa2025/wird-releases/releases/download/v0.47.46-vc496/wird-0.47.46-vc496.apk",
+ "sha256": "414a5df7895a2f8dd8bf382791b57a5d651da2d26fc01be2ac73fac2c1c61f43",
+ "versionCode": 497,
+ "versionName": "0.47.47",
+ "apkUrl": "https://github.com/AbdoAlaa2025/wird-releases/releases/download/v0.47.47-vc497/wird-0.47.47-vc497.apk",
  "size": 206910831,
- "notes_ar": "إصلاح شاشة التثبيت اتحصّن أكتر: علم الفتح المؤجل بيتطفي قبل محاولة الفتح عشان المثبّت مايفتحش كل ما ترجع للتطبيق، وكل نوع فشل بقى ليه رسالته وزراره — ملف اتشال من الكاش بيقولك «نزّل التحديث تاني» وبينزّله لوحده مرة واحدة، ولو الموبايل مفتحش المثبّت أو مش قادر يجهّز الملف بتشوف رسالة مختلفة بدل الرسالة العامة. وشاشة الصلاحية بقت بتجرّب كذا طريق عشان تفتح على كل الأجهزة. ملحوظة صريحة: تست JVM + البناء، ولسه محتاج تجربة جهاز للمسار كامل.",
+ "notes_ar": "نسخة مراجعة وإصلاح: صف «المستوى: سهل/متوسط/صعب» في ألعاب ركن الأطفال اتشال لأنه كان مالهوش أي تأثير — المرحلة هي اللي بتحدد الصعوبة، ومكانه بقى سطر بيقول كده. وأسئلة الدين: صف المستوى بقى بيظهر بس لما الجولة مالهاش مرحلة، عشان مايتعارضش مع المرحلة اللي بتحدد صعوبة الأسئلة. وقوايم الألعاب بقت بتقرا اسم اللعبة وصورتها بطريقة آمنة بدل ما تقع لو صف مالهوش اسم، وفيه اختبار جديد بيمنع أي لعبة تدخل خريطة المراحل من غير خطة مراحل معتمدة. ملحوظة صريحة: تست JVM + البناء، ولسه محتاج تجربة جهاز.",
  "patches": [
   {
-   "fromVersionCode": 492,
-   "url": "https://github.com/AbdoAlaa2025/wird-releases/releases/download/v0.47.46-vc496/wird-492-to-496.patch",
-   "sha256": "c96c47ebc1d949c2cc92b6cadbd87d49400acb180394b4af896fd861ddecaf21",
-   "size": 195531279,
-   "baseSha256": "9075574524272f7bd9bb4e65db86f98fca97e2d89834154ca33a10502833f67b"
-  },
-  {
    "fromVersionCode": 493,
-   "url": "https://github.com/AbdoAlaa2025/wird-releases/releases/download/v0.47.46-vc496/wird-493-to-496.patch",
-   "sha256": "e60a44e6c7c3d2525b3900427e90a4cf4e418bf2d0835187470f583a808aef4a",
-   "size": 195527585,
+   "url": "https://github.com/AbdoAlaa2025/wird-releases/releases/download/v0.47.47-vc497/wird-493-to-497.patch",
+   "sha256": "9fd3f05c7fa9f3af63940d8e0c9de8ed3d8f2be69505e64cfce89d91ea250d50",
+   "size": 195529372,
    "baseSha256": "f25a73832ff10ca60ae895a2a215680f107cc81cd2ca3e0b4da330f3ce78c2cb"
   },
   {
    "fromVersionCode": 494,
-   "url": "https://github.com/AbdoAlaa2025/wird-releases/releases/download/v0.47.46-vc496/wird-494-to-496.patch",
-   "sha256": "30361548de75664fa67cc0d1631257356d8530313b9529044b2a49717c2b8454",
-   "size": 195745445,
+   "url": "https://github.com/AbdoAlaa2025/wird-releases/releases/download/v0.47.47-vc497/wird-494-to-497.patch",
+   "sha256": "c95db9e240df0c1c0c349061c840a81499edd131dc337fe08cb467de6a67a380",
+   "size": 195742146,
    "baseSha256": "49f0e8d979353d28764489b2af6c3afe33988fa6563878a444f08024a5b5ad71"
   },
   {
    "fromVersionCode": 495,
-   "url": "https://github.com/AbdoAlaa2025/wird-releases/releases/download/v0.47.46-vc496/wird-495-to-496.patch",
-   "sha256": "eb468c079e2b344cb00bf8e5f6afdb3b4ced9bb5ae6c1d05a1df955b8ef8e3bf",
-   "size": 195745257,
+   "url": "https://github.com/AbdoAlaa2025/wird-releases/releases/download/v0.47.47-vc497/wird-495-to-497.patch",
+   "sha256": "282fc9d702fda5730e87e4e650cfbef1c21b17f1acc79d3146469c78f1d7f3a0",
+   "size": 195745181,
    "baseSha256": "c4abaefc804588669707df05b8cd793b25909d232e6331d1fec9ef723a813062"
+  },
+  {
+   "fromVersionCode": 496,
+   "url": "https://github.com/AbdoAlaa2025/wird-releases/releases/download/v0.47.47-vc497/wird-496-to-497.patch",
+   "sha256": "23541f93db8d7475f4355114289b59d72970fad550f4031c6eba85078afd2904",
+   "size": 4285070,
+   "baseSha256": "cb7f9806fdcc99f1a184a83ed42e055e7d06e65432dd4aa00ac8c171bd707104"
   }
  ]
 }
