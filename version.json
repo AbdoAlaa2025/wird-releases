@@ -1,43 +1,43 @@
 {
- "version": "0.47.48",
- "build": "498",
- "apk_url": "https://github.com/AbdoAlaa2025/wird-releases/releases/download/v0.47.48-vc498/wird-0.47.48-vc498.apk",
+ "version": "0.47.49",
+ "build": "499",
+ "apk_url": "https://github.com/AbdoAlaa2025/wird-releases/releases/download/v0.47.49-vc499/wird-0.47.49-vc499.apk",
  "page_url": "",
  "size_mb": 197,
- "sha256": "07570889d22fbd041ddcd3c84e512d3c176c2faf70ae268d75b3035c9bbc1f78",
- "versionCode": 498,
- "versionName": "0.47.48",
- "apkUrl": "https://github.com/AbdoAlaa2025/wird-releases/releases/download/v0.47.48-vc498/wird-0.47.48-vc498.apk",
+ "sha256": "b99c3cd6ff756c7e6578d00d0daaf6af14a5808a6ce3893d5bafc6db2d2f6904",
+ "versionCode": 499,
+ "versionName": "0.47.49",
+ "apkUrl": "https://github.com/AbdoAlaa2025/wird-releases/releases/download/v0.47.49-vc499/wird-0.47.49-vc499.apk",
  "size": 206910831,
- "notes_ar": "نسخة إصلاح من مراجعة الاختبارات: كروت إشعار «الصلاة الجاية» كانت بتحط عنصر View عادي جوه RemoteViews وأندرويد مش بيسمح بالعنصر ده في الإشعارات، فالإشعار كان ممكن يفشل في التكوين — بقى FrameLayout والشكلين اتأكد إنهم بيتضخموا فعلًا. وكل آية في دليل الحج اتأكدت إنها مطابقة بالحرف لنص المصحف المدمج (٩ آيات، كلها متطابقة). وكمان اختبارات قديمة كانت مكتوبة على أسماء قنوات إشعار قديمة وعلى حساب تاريخ ليلة القيام ووقت العشاء اتصلحت. ملحوظة صريحة: تست JVM + البناء، ولسه محتاج تجربة جهاز.",
+ "notes_ar": "إصلاحان من مراجعة الاختبارات: قايمة المحطات الممنوعة في مشغل القرآن بقت بتلقط اسم فيه «الحرم» مكتوب بعد لام الجر (زي «البث المباشر للحرم المكي») — قبل كده كان بيعدي لأن الكلمة الممنوعة كانت مكتوبة «الحرم» بالألف بس. واسم ملف الشهادة بقى لو الاسم كله رموز غريبة بيرجع لاسم التطبيق بدل ما يبقى «___». ملحوظة صريحة: تست JVM + البناء، ولسه محتاج تجربة جهاز.",
  "patches": [
   {
-   "fromVersionCode": 494,
-   "url": "https://github.com/AbdoAlaa2025/wird-releases/releases/download/v0.47.48-vc498/wird-494-to-498.patch",
-   "sha256": "e5d9b9124ff2c6e9704bd3d51bfa5b38d7036f2855c75e44ab7ffeb388219ea7",
-   "size": 195745869,
-   "baseSha256": "49f0e8d979353d28764489b2af6c3afe33988fa6563878a444f08024a5b5ad71"
-  },
-  {
    "fromVersionCode": 495,
-   "url": "https://github.com/AbdoAlaa2025/wird-releases/releases/download/v0.47.48-vc498/wird-495-to-498.patch",
-   "sha256": "6930303222900facf5a8ea2f9c837181ddbb463557d8875ce56a3c81f88c9c75",
-   "size": 195744417,
+   "url": "https://github.com/AbdoAlaa2025/wird-releases/releases/download/v0.47.49-vc499/wird-495-to-499.patch",
+   "sha256": "f556821197a39dbff91a42930856fbca54780a8631e6b3c6dedab8f6177ce344",
+   "size": 195744679,
    "baseSha256": "c4abaefc804588669707df05b8cd793b25909d232e6331d1fec9ef723a813062"
   },
   {
    "fromVersionCode": 496,
-   "url": "https://github.com/AbdoAlaa2025/wird-releases/releases/download/v0.47.48-vc498/wird-496-to-498.patch",
-   "sha256": "6ef973b44281dee5b20fc42db240bc993870cc624c676a9bbc4ccb3d7eb64b98",
-   "size": 5798053,
+   "url": "https://github.com/AbdoAlaa2025/wird-releases/releases/download/v0.47.49-vc499/wird-496-to-499.patch",
+   "sha256": "b024aea1290dd3a0e8d172a7f1432fd96f9b4c52352b12720c15d4ce02656715",
+   "size": 5791818,
    "baseSha256": "cb7f9806fdcc99f1a184a83ed42e055e7d06e65432dd4aa00ac8c171bd707104"
   },
   {
    "fromVersionCode": 497,
-   "url": "https://github.com/AbdoAlaa2025/wird-releases/releases/download/v0.47.48-vc498/wird-497-to-498.patch",
-   "sha256": "e787f9bd8cc43c1bdb46fb6aba335f8e3802652f8c866d986b3e431f5bda305e",
-   "size": 5798885,
+   "url": "https://github.com/AbdoAlaa2025/wird-releases/releases/download/v0.47.49-vc499/wird-497-to-499.patch",
+   "sha256": "2d615c59190a73e2eef96b619024be44c7f0d1936fc8edf5075f0b3dfbaad598",
+   "size": 5797169,
    "baseSha256": "414a5df7895a2f8dd8bf382791b57a5d651da2d26fc01be2ac73fac2c1c61f43"
+  },
+  {
+   "fromVersionCode": 498,
+   "url": "https://github.com/AbdoAlaa2025/wird-releases/releases/download/v0.47.49-vc499/wird-498-to-499.patch",
+   "sha256": "6f22d2cb98a4717cf7befb3ced6c1d089777acda169c39c21a7fc16279f406f5",
+   "size": 4295659,
+   "baseSha256": "07570889d22fbd041ddcd3c84e512d3c176c2faf70ae268d75b3035c9bbc1f78"
   }
  ]
 }
