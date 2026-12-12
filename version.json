@@ -1,43 +1,29 @@
 {
- "version": "0.47.50",
- "build": "500",
- "apk_url": "https://github.com/AbdoAlaa2025/wird-releases/releases/download/v0.47.50-vc500/wird-0.47.50-vc500.apk",
+ "version": "0.47.52",
+ "build": "502",
+ "apk_url": "https://github.com/AbdoAlaa2025/wird-releases/releases/download/v0.47.52-vc502/wird-0.47.52-vc502.apk",
  "page_url": "",
  "size_mb": 197,
- "sha256": "4bd41bec0eb5f65887879b3aa8b9508b6eb6d65adab6b15309e0e8b27de9d03c",
- "versionCode": 500,
- "versionName": "0.47.50",
- "apkUrl": "https://github.com/AbdoAlaa2025/wird-releases/releases/download/v0.47.50-vc500/wird-0.47.50-vc500.apk",
+ "sha256": "41d313b16037d54f3c11951153d70630f6535a436f699bb3c5539579a212f8fa",
+ "versionCode": 502,
+ "versionName": "0.47.52",
+ "apkUrl": "https://github.com/AbdoAlaa2025/wird-releases/releases/download/v0.47.52-vc502/wird-0.47.52-vc502.apk",
  "size": 206910831,
- "notes_ar": "نسخة 500 (0.47.50):\n• لينك موقع الشركة بقى لينك حقيقي https://aladdin-adv.blogspot.com مكتوب بالحرف وقابل للضغط في «حول التطبيق» و«الملكية الفكرية» و«دعم التطبيق». قبل كده الصفحات كانت بتفتح عنوان قديم مش شغال، وصفحة «حول التطبيق» مكانش فيها لينك أصلًا.\n• فحص التحديث التلقائي بقى بيشتغل كل ما تفتح التطبيق وكل ما ترجع له (مرة كل ٦ ساعات على الأكثر) بدل ما يكون مربوط بأول تشغيل قبل اختيار المدينة. المقارنة برقم البناء مش باسم النسخة.\n• بانر «تحديث متاح» في شريط التطبيق العلوي فوق كل الشاشات، فمش بيتمسح مع التنقّل.\n• لوجو الشركة بقى في صفحة «الملكية الفكرية» بس، واتشال من صفحة «دعم التطبيق».\n• تصليحات من مراجعة الاختبارات (اختبارات الشاشات والأدوات في ركن الأهل).",
+ "notes_ar": "إصلاحات ٥٠٢:\n• شاشة الأدعية والأذكار رجعت تفتح من الرئيسية والأدوات زي الأول، وقايمة الأدعية الصوتية بقى ليها مسارها لوحدها بتفتح من كارت الأدعية جوه إذاعة القرآن ومن زرار «أدعية صوتية» جوه شاشة الأدعية. الشاشتين موجودين ومفيش حاجة اتشالت.\n• زراير أقسام شاشة الأدعية (أدعية حسب حالتك / أدعية صوتية / دفتر دعائي) وكذا أقسام الأذكار بقت شريط ثابت فوق القايمة بيبان من أول ما تفتح الشاشة، بدل ما كانت مستخبية في آخر قايمة طويلة.\n• قايمة الأدعية الصوتية بقى فيها سطر الإسناد والترخيص على الشاشة نفسها.\n• تصليح اختبارات قديمة كانت بتفشل على أرقام نسخ وتاجات قديمة، وضم باكدجات الوسائط لقائمة استثناءات فحص الشبكة بعد التأكد إنها بتنزل بأمر المستخدم.",
  "patches": [
   {
-   "fromVersionCode": 496,
-   "url": "https://github.com/AbdoAlaa2025/wird-releases/releases/download/v0.47.50-vc500/wird-496-to-500.patch",
-   "sha256": "471513a4687def14be9fe495d8476331be24e5c17d85c5c34dcf3e385803e7e2",
-   "size": 5798723,
-   "baseSha256": "cb7f9806fdcc99f1a184a83ed42e055e7d06e65432dd4aa00ac8c171bd707104"
+   "fromVersionCode": 500,
+   "url": "https://github.com/AbdoAlaa2025/wird-releases/releases/download/v0.47.52-vc502/wird-500-to-502.patch",
+   "sha256": "793b320391bccd6a935ee813bba25a57cc1dbf148fd6df4d56bd7f3964511afb",
+   "size": 86800499,
+   "baseSha256": "4bd41bec0eb5f65887879b3aa8b9508b6eb6d65adab6b15309e0e8b27de9d03c"
   },
   {
-   "fromVersionCode": 497,
-   "url": "https://github.com/AbdoAlaa2025/wird-releases/releases/download/v0.47.50-vc500/wird-497-to-500.patch",
-   "sha256": "ce1f0418240c66007cae1fbb6e35192981472566e8d9f628216d39c54c5a0b7a",
-   "size": 5799147,
-   "baseSha256": "414a5df7895a2f8dd8bf382791b57a5d651da2d26fc01be2ac73fac2c1c61f43"
-  },
-  {
-   "fromVersionCode": 498,
-   "url": "https://github.com/AbdoAlaa2025/wird-releases/releases/download/v0.47.50-vc500/wird-498-to-500.patch",
-   "sha256": "337a226285b16c9edd97424fd93246eeef1e8f78cf5f589a4404e40df737e71f",
-   "size": 4303883,
-   "baseSha256": "07570889d22fbd041ddcd3c84e512d3c176c2faf70ae268d75b3035c9bbc1f78"
-  },
-  {
-   "fromVersionCode": 499,
-   "url": "https://github.com/AbdoAlaa2025/wird-releases/releases/download/v0.47.50-vc500/wird-499-to-500.patch",
-   "sha256": "162d566bfe5228ac0f2484ff8be6b8b718f9a39576c82e8fe010369bc5b97643",
-   "size": 4302848,
-   "baseSha256": "b99c3cd6ff756c7e6578d00d0daaf6af14a5808a6ce3893d5bafc6db2d2f6904"
+   "fromVersionCode": 501,
+   "url": "https://github.com/AbdoAlaa2025/wird-releases/releases/download/v0.47.52-vc502/wird-501-to-502.patch",
+   "sha256": "f0f6b9e43d3727ef0f70706181465a1224cda2f557833d6ba5dbce0588c7ada3",
+   "size": 4299638,
+   "baseSha256": "13715038e2794c08067af63412ddb1aba911bdc38a477acdabc4d0af234a7846"
   }
  ]
 }
