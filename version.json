@@ -1,29 +1,36 @@
 {
- "version": "0.47.52",
- "build": "502",
- "apk_url": "https://github.com/AbdoAlaa2025/wird-releases/releases/download/v0.47.52-vc502/wird-0.47.52-vc502.apk",
+ "version": "0.47.53",
+ "build": "503",
+ "apk_url": "https://github.com/AbdoAlaa2025/wird-releases/releases/download/v0.47.53-vc503/wird-0.47.53-vc503.apk",
  "page_url": "",
  "size_mb": 197,
- "sha256": "41d313b16037d54f3c11951153d70630f6535a436f699bb3c5539579a212f8fa",
- "versionCode": 502,
- "versionName": "0.47.52",
- "apkUrl": "https://github.com/AbdoAlaa2025/wird-releases/releases/download/v0.47.52-vc502/wird-0.47.52-vc502.apk",
+ "sha256": "eb1be4a6290ca177022c28ddda654d427051a1d5328a329babcee0d1847ed48b",
+ "versionCode": 503,
+ "versionName": "0.47.53",
+ "apkUrl": "https://github.com/AbdoAlaa2025/wird-releases/releases/download/v0.47.53-vc503/wird-0.47.53-vc503.apk",
  "size": 206910831,
- "notes_ar": "إصلاحات ٥٠٢:\n• شاشة الأدعية والأذكار رجعت تفتح من الرئيسية والأدوات زي الأول، وقايمة الأدعية الصوتية بقى ليها مسارها لوحدها بتفتح من كارت الأدعية جوه إذاعة القرآن ومن زرار «أدعية صوتية» جوه شاشة الأدعية. الشاشتين موجودين ومفيش حاجة اتشالت.\n• زراير أقسام شاشة الأدعية (أدعية حسب حالتك / أدعية صوتية / دفتر دعائي) وكذا أقسام الأذكار بقت شريط ثابت فوق القايمة بيبان من أول ما تفتح الشاشة، بدل ما كانت مستخبية في آخر قايمة طويلة.\n• قايمة الأدعية الصوتية بقى فيها سطر الإسناد والترخيص على الشاشة نفسها.\n• تصليح اختبارات قديمة كانت بتفشل على أرقام نسخ وتاجات قديمة، وضم باكدجات الوسائط لقائمة استثناءات فحص الشبكة بعد التأكد إنها بتنزل بأمر المستخدم.",
+ "notes_ar": "إصلاحات ٥٠٣:\n• كارت «أتعلّم» رجع في حصن طفلك: الأشكال والألوان والعدّ والشكل المختلف والحساب والمتاهة وحروف وأرقام الإنجليزي كانوا اتوهوا من الشاشة الجديدة ومكانوش بيتوصلوا من أي كارت.\n• تصليح دفعة اختبارات كانت بتفشل على تاجات وتسميات قديمة (كروت الحصن، صفحة القراءة، شاشة النوم والتتبع) وتوسيع وقت انتظار المصحف في بيئة الاختبار.",
  "patches": [
   {
    "fromVersionCode": 500,
-   "url": "https://github.com/AbdoAlaa2025/wird-releases/releases/download/v0.47.52-vc502/wird-500-to-502.patch",
-   "sha256": "793b320391bccd6a935ee813bba25a57cc1dbf148fd6df4d56bd7f3964511afb",
-   "size": 86800499,
+   "url": "https://github.com/AbdoAlaa2025/wird-releases/releases/download/v0.47.53-vc503/wird-500-to-503.patch",
+   "sha256": "49d04b42e085d9dd65e4e0dc24ef13229d555031306a5e64c3940a1b702a1e1c",
+   "size": 86801127,
    "baseSha256": "4bd41bec0eb5f65887879b3aa8b9508b6eb6d65adab6b15309e0e8b27de9d03c"
   },
   {
    "fromVersionCode": 501,
-   "url": "https://github.com/AbdoAlaa2025/wird-releases/releases/download/v0.47.52-vc502/wird-501-to-502.patch",
-   "sha256": "f0f6b9e43d3727ef0f70706181465a1224cda2f557833d6ba5dbce0588c7ada3",
-   "size": 4299638,
+   "url": "https://github.com/AbdoAlaa2025/wird-releases/releases/download/v0.47.53-vc503/wird-501-to-503.patch",
+   "sha256": "f8c3552d01c9016008010d1dce398d43c924e845e9e3c375fb54bb41730d730c",
+   "size": 4305067,
    "baseSha256": "13715038e2794c08067af63412ddb1aba911bdc38a477acdabc4d0af234a7846"
+  },
+  {
+   "fromVersionCode": 502,
+   "url": "https://github.com/AbdoAlaa2025/wird-releases/releases/download/v0.47.53-vc503/wird-502-to-503.patch",
+   "sha256": "f947047d60baf1e0f708190c37aaf2fe810880e72a4e15703b6ab0c445aa413e",
+   "size": 4294773,
+   "baseSha256": "41d313b16037d54f3c11951153d70630f6535a436f699bb3c5539579a212f8fa"
   }
  ]
 }
