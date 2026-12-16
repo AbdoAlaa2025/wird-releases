@@ -1,35 +1,21 @@
 {
- "version": "0.47.54",
- "build": "504",
- "apk_url": "https://github.com/AbdoAlaa2025/wird-releases/releases/download/v0.47.54-vc504/wird-0.47.54-vc504.apk",
+ "version": "0.47.55",
+ "build": "505",
+ "apk_url": "https://github.com/AbdoAlaa2025/wird-releases/releases/download/v0.47.55-vc505/wird-0.47.55-vc505.apk",
  "page_url": "",
  "size_mb": 181,
- "sha256": "300243a10eed59c24367d7e48c59c6a74b6bc9f3cd1931a7ef48dd86831000be",
- "versionCode": 504,
- "versionName": "0.47.54",
- "apkUrl": "https://github.com/AbdoAlaa2025/wird-releases/releases/download/v0.47.54-vc504/wird-0.47.54-vc504.apk",
+ "sha256": "fb26b579da64b292ff1b8671addf7a0bc5e5af20ca43bbd1d4bc8b1c5350a8b2",
+ "versionCode": 505,
+ "versionName": "0.47.55",
+ "apkUrl": "https://github.com/AbdoAlaa2025/wird-releases/releases/download/v0.47.55-vc505/wird-0.47.55-vc505.apk",
  "size": 189475464,
- "notes_ar": "تحديث ٥٠٤:\n• أصوات الأذان اتنقّت: كل تسجيل صوته واطي أو مش واضح اتشال من التطبيق — من اختيار المؤذن اتشال «مسجد الشاه أصفهان» و«أذان (sonically)» و«أذان الفجر (مالمو)»، ومن أذانات المناطق اتشالت ستة تسجيلات وفضل «أذان الفجر من الحرم» في مكة. اللي فضل: ست أصوات في اختيار المؤذن، وصوت واحد في أذانات المناطق.\n• واختيار المؤذن بقى له حماية: لو أي صلاة كان لها ملف صوتي خاص من موبايلك، الاختيار العام الجديد بيمسحه عشان اللي بتختاره هو اللي يشتغل.",
+ "notes_ar": "تحديث ٥٠٥:\n• معرض الودجات بقى يعرض الأنماط الستة كلها لكل ويدجت جنب بعض (زجاج/داكن/نيون/أسود/ورقي/رملي) — ٤٩ ويدجت × ٦ أنماط، كل نمط مرسوم بنفس كود الودجت اللي بيروح للشاشة الرئيسية.\n• النمط اللي تختاره من المعرض بقى هو اللي الودجات الجديدة بتتضاف بيه.\n• المقاسات اللي بيقبلها كل ويدجت زي ما هي، والمعاينة بتتغير مع المقاس.",
  "patches": [
   {
-   "fromVersionCode": 500,
-   "url": "https://github.com/AbdoAlaa2025/wird-releases/releases/download/v0.47.54-vc504/wird-500-to-504.patch",
-   "sha256": "b3294cc7f02f4d49de6d697da2b3986490829fa3f66c19ba1674a6de0d53aca5",
-   "size": 4049208,
-   "baseSha256": "4bd41bec0eb5f65887879b3aa8b9508b6eb6d65adab6b15309e0e8b27de9d03c"
-  },
-  {
-   "fromVersionCode": 502,
-   "url": "https://github.com/AbdoAlaa2025/wird-releases/releases/download/v0.47.54-vc504/wird-502-to-504.patch",
-   "sha256": "2ad0dcfe3816e3191beaf1c2e40c26fb63e07ef3568bd3656897af0f3aa1ea08",
-   "size": 4040258,
-   "baseSha256": "41d313b16037d54f3c11951153d70630f6535a436f699bb3c5539579a212f8fa"
-  },
-  {
    "fromVersionCode": 503,
-   "url": "https://github.com/AbdoAlaa2025/wird-releases/releases/download/v0.47.54-vc504/wird-503-to-504.patch",
-   "sha256": "708eaa3be50be981e7d78791d4de7ccddfd3ffd7407f400dac9efc2f4050ffe3",
-   "size": 4040973,
+   "url": "https://github.com/AbdoAlaa2025/wird-releases/releases/download/v0.47.55-vc505/wird-503-to-505.patch",
+   "sha256": "5e68d075b45b85295be7a38747158de738620c40445bf87f94f94c3fb9b1ce3b",
+   "size": 4039364,
    "baseSha256": "eb1be4a6290ca177022c28ddda654d427051a1d5328a329babcee0d1847ed48b"
   }
  ]
