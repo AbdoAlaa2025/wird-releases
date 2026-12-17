@@ -1,22 +1,36 @@
 {
- "version": "0.47.55",
- "build": "505",
- "apk_url": "https://github.com/AbdoAlaa2025/wird-releases/releases/download/v0.47.55-vc505/wird-0.47.55-vc505.apk",
+ "version": "0.47.56",
+ "build": "506",
+ "apk_url": "https://github.com/AbdoAlaa2025/wird-releases/releases/download/v0.47.56-vc506/wird-0.47.56-vc506.apk",
  "page_url": "",
- "size_mb": 181,
- "sha256": "fb26b579da64b292ff1b8671addf7a0bc5e5af20ca43bbd1d4bc8b1c5350a8b2",
- "versionCode": 505,
- "versionName": "0.47.55",
- "apkUrl": "https://github.com/AbdoAlaa2025/wird-releases/releases/download/v0.47.55-vc505/wird-0.47.55-vc505.apk",
- "size": 189475464,
- "notes_ar": "تحديث ٥٠٥:\n• معرض الودجات بقى يعرض الأنماط الستة كلها لكل ويدجت جنب بعض (زجاج/داكن/نيون/أسود/ورقي/رملي) — ٤٩ ويدجت × ٦ أنماط، كل نمط مرسوم بنفس كود الودجت اللي بيروح للشاشة الرئيسية.\n• النمط اللي تختاره من المعرض بقى هو اللي الودجات الجديدة بتتضاف بيه.\n• المقاسات اللي بيقبلها كل ويدجت زي ما هي، والمعاينة بتتغير مع المقاس.",
+ "size_mb": 180,
+ "sha256": "be54fbab3567163fd261164e21dc8296308365093a377f428b6b5e0716e70ea1",
+ "versionCode": 506,
+ "versionName": "0.47.56",
+ "apkUrl": "https://github.com/AbdoAlaa2025/wird-releases/releases/download/v0.47.56-vc506/wird-0.47.56-vc506.apk",
+ "size": 188304436,
+ "notes_ar": "تحديث ٥٠٦:\n• الأذان أعلى بكتير وبنفس النقاء: التسجيلات السبعة اتظبط مستوى صوتها — صباح فخري +٤٫١ دسيبل، فجر الحرم +٣٫٧، المسجد النبوي والمغرب +٣٫٣، الحرم المكي +١٫٢ — وأعلى نقطة في أي تسجيل بقت تحت −١ dBTP (مفيش تكسير).\n• الأذان بيتشغّل على أقصى صوت للمنبه: التطبيق بيرفع صوت المنبه لأعلى درجة قبل ما يبدأ وبيرجّعه زي ما كان لما يخلص.\n• اختبار ذاتي في شاشة حالة الأذان: اسم التسجيل، مستواه المقيس بالـLUFS، أعلى نقطة فيه، وهل محتاج زيادة صوت على الموبايل، وصوت المنبه دلوقتي كام من كام.",
  "patches": [
   {
    "fromVersionCode": 503,
-   "url": "https://github.com/AbdoAlaa2025/wird-releases/releases/download/v0.47.55-vc505/wird-503-to-505.patch",
-   "sha256": "5e68d075b45b85295be7a38747158de738620c40445bf87f94f94c3fb9b1ce3b",
-   "size": 4039364,
+   "url": "https://github.com/AbdoAlaa2025/wird-releases/releases/download/v0.47.56-vc506/wird-503-to-506.patch",
+   "sha256": "a0b6b8fbc4643576be6853872355fac7bc6649a8d7779c138ce7388abf2cbc0d",
+   "size": 17336912,
    "baseSha256": "eb1be4a6290ca177022c28ddda654d427051a1d5328a329babcee0d1847ed48b"
+  },
+  {
+   "fromVersionCode": 502,
+   "url": "https://github.com/AbdoAlaa2025/wird-releases/releases/download/v0.47.56-vc506/wird-502-to-506.patch",
+   "sha256": "e0de7efb69a4d51c1584272dcb4e36dd24edfaaaa5ed0b39f79d77fc87678231",
+   "size": 17338590,
+   "baseSha256": "41d313b16037d54f3c11951153d70630f6535a436f699bb3c5539579a212f8fa"
+  },
+  {
+   "fromVersionCode": 500,
+   "url": "https://github.com/AbdoAlaa2025/wird-releases/releases/download/v0.47.56-vc506/wird-500-to-506.patch",
+   "sha256": "bf04c8847230683ad1af06a470b3d041896a72a886c72b472916e35b70f3c087",
+   "size": 17348469,
+   "baseSha256": "4bd41bec0eb5f65887879b3aa8b9508b6eb6d65adab6b15309e0e8b27de9d03c"
   }
  ]
 }
