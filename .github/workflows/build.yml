@@ -1,0 +1,47 @@
+name: wird-build
+# 511: the build runs here because Actions minutes are free on a public repository, while the private source repo
+# has no hosted runner left. Nothing secret lives in this file: the source is checked out with SRC_PAT and the
+# release key is pulled from the private repo's own release asset with the same token.
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          repository: AbdoAlaa2025/wird-android
+          token: ${{ secrets.SRC_PAT }}
+          ref: work/479-next
+          path: src
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+          cache: gradle
+      - uses: android-actions/setup-android@v3
+      - name: release key from the private repo
+        env:
+          GH: ${{ secrets.SRC_PAT }}
+        run: |
+          set -e
+          mkdir -p "$HOME/keys"
+          curl -sSL -H "Authorization: token $GH" \
+            "https://api.github.com/repos/AbdoAlaa2025/wird-android/releases/assets/893044252" \
+            -o /tmp/keys.tgz
+          tar xzf /tmp/keys.tgz -C "$HOME/keys"
+          test -f "$HOME/keys/wird-release.p12" || { echo "no keystore"; exit 1; }
+      - name: unit tests
+        working-directory: src
+        run: |
+          chmod +x gradlew
+          ./gradlew --no-daemon --console=plain :app:testReleaseUnitTest
+      - name: release apk
+        working-directory: src
+        run: ./gradlew --no-daemon --console=plain assembleRelease -PnoMinify -x lintVitalAnalyzeRelease
+      - uses: actions/upload-artifact@v4
+        with:
+          name: wird-apk
+          path: src/app/build/outputs/apk/release/*.apk
