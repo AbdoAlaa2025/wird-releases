@@ -1,36 +1,14 @@
 {
- "version": "0.47.56",
- "build": "506",
- "apk_url": "https://github.com/AbdoAlaa2025/wird-releases/releases/download/v0.47.56-vc506/wird-0.47.56-vc506.apk",
+ "version": "0.47.57",
+ "build": "507",
+ "apk_url": "https://github.com/AbdoAlaa2025/wird-releases/releases/download/v0.47.57-vc507/wird-0.47.57-vc507.apk",
  "page_url": "",
- "size_mb": 180,
- "sha256": "be54fbab3567163fd261164e21dc8296308365093a377f428b6b5e0716e70ea1",
- "versionCode": 506,
- "versionName": "0.47.56",
- "apkUrl": "https://github.com/AbdoAlaa2025/wird-releases/releases/download/v0.47.56-vc506/wird-0.47.56-vc506.apk",
- "size": 188304436,
- "notes_ar": "تحديث ٥٠٦:\n• الأذان أعلى بكتير وبنفس النقاء: التسجيلات السبعة اتظبط مستوى صوتها — صباح فخري +٤٫١ دسيبل، فجر الحرم +٣٫٧، المسجد النبوي والمغرب +٣٫٣، الحرم المكي +١٫٢ — وأعلى نقطة في أي تسجيل بقت تحت −١ dBTP (مفيش تكسير).\n• الأذان بيتشغّل على أقصى صوت للمنبه: التطبيق بيرفع صوت المنبه لأعلى درجة قبل ما يبدأ وبيرجّعه زي ما كان لما يخلص.\n• اختبار ذاتي في شاشة حالة الأذان: اسم التسجيل، مستواه المقيس بالـLUFS، أعلى نقطة فيه، وهل محتاج زيادة صوت على الموبايل، وصوت المنبه دلوقتي كام من كام.",
- "patches": [
-  {
-   "fromVersionCode": 503,
-   "url": "https://github.com/AbdoAlaa2025/wird-releases/releases/download/v0.47.56-vc506/wird-503-to-506.patch",
-   "sha256": "a0b6b8fbc4643576be6853872355fac7bc6649a8d7779c138ce7388abf2cbc0d",
-   "size": 17336912,
-   "baseSha256": "eb1be4a6290ca177022c28ddda654d427051a1d5328a329babcee0d1847ed48b"
-  },
-  {
-   "fromVersionCode": 502,
-   "url": "https://github.com/AbdoAlaa2025/wird-releases/releases/download/v0.47.56-vc506/wird-502-to-506.patch",
-   "sha256": "e0de7efb69a4d51c1584272dcb4e36dd24edfaaaa5ed0b39f79d77fc87678231",
-   "size": 17338590,
-   "baseSha256": "41d313b16037d54f3c11951153d70630f6535a436f699bb3c5539579a212f8fa"
-  },
-  {
-   "fromVersionCode": 500,
-   "url": "https://github.com/AbdoAlaa2025/wird-releases/releases/download/v0.47.56-vc506/wird-500-to-506.patch",
-   "sha256": "bf04c8847230683ad1af06a470b3d041896a72a886c72b472916e35b70f3c087",
-   "size": 17348469,
-   "baseSha256": "4bd41bec0eb5f65887879b3aa8b9508b6eb6d65adab6b15309e0e8b27de9d03c"
-  }
- ]
+ "size_mb": 189,
+ "sha256": "c4d2ec7be44c3eee760b0a615056b2e78d71ba2e327c97799552fabafe04f0f4",
+ "versionCode": 507,
+ "versionName": "0.47.57",
+ "apkUrl": "https://github.com/AbdoAlaa2025/wird-releases/releases/download/v0.47.57-vc507/wird-0.47.57-vc507.apk",
+ "size": 197870664,
+ "notes_ar": "تحديث ٥٠٧:\n• معرض الودجات بقى بيتصفح بالشكل الأول: مربع · شريط عريض · طويل رأسي · دايري · إطار إسلامي · خط كبير · كثيف — واللون بقى فلتر جوّه الشكل مش ٤٢ خيار في وشك.\n• «آية اليوم» بقى ليها تلات أشكال مختلفة التكوين (مربع، عريض، طويل) مش نفس الكارت بلون تاني.\n• ودجات الساعات كان ليها تصنيف في الكود من غير تبويب في المعرض — بقى ليها تبويب «ساعات».\n• ملاحظة صريحة: النسخة دي اتبنت من غير R8 (تصغير الكود) عشان تخلص في الوقت المتاح، فحجمها أكبر من ٥٠٦ بحوالي ٩٫٥ ميجا. ومفيش اختبار على جهاز حقيقي — الاختبارات اللي عدّت هي اختبارات كود على الكمبيوتر.",
+ "patches": []
 }
