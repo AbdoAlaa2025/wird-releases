@@ -144,12 +144,89 @@ def preset_check(path):
             errs.append('export_presets.cfg بيستخدم androiddebugkey (debug keystore)')
     return errs
 
+
+# ---------------------------------------------------------------- إثبات التستات
+# إثبات التستات مايتقبلش مكتوب بالإيد. الحارس بيقراه من GitHub نفسه:
+# run_id + commit_sha + repo + workflow_name، ويتأكد إن الـrun ده نجح على نفس
+# الكوميت، وإنه شغّل خطوة تستات (أو بناء لو التطبيق مسجّل إن مالوش تستات).
+GH="https://api.github.com"
+
+def _gh(path,token):
+    req=urllib.request.Request(GH+path,headers={
+        'Authorization':'Bearer '+token,
+        'Accept':'application/vnd.github+json',
+        'User-Agent':'signing-guard'})
+    return json.loads(urllib.request.urlopen(req,timeout=30).read())
+
+def _steps(run_id,repo,token):
+    out=[]; page=1
+    while page<=5:
+        j=_gh('/repos/%s/actions/runs/%s/jobs?per_page=100&page=%d'%(repo,run_id,page),token)
+        jobs=j.get('jobs',[])
+        for job in jobs:
+            for st in job.get('steps') or []:
+                out.append((job.get('name',''),st.get('name',''),st.get('conclusion')))
+        if len(jobs)<100: break
+        page+=1
+    return out
+
+def verify_proof(proof_path,repo_expected,has_tests,token):
+    """يرجّع (errors, info). errors فاضية = الإثبات متحقق."""
+    errs=[]; info={}
+    try:
+        p=json.load(open(proof_path,encoding='utf-8'))
+    except Exception as e:
+        return ['مش قادر أقرا إثبات التستات: %s'%e],info
+    run_id=p.get('run_id'); sha=str(p.get('commit_sha') or ''); repo=p.get('repo') or ''
+    wf=p.get('workflow_name') or ''
+    info.update({'run_id':run_id,'commit_sha':sha,'repo':repo,'workflow_name':wf})
+    if not isinstance(run_id,int) or run_id<=0: errs.append('إثبات التستات مفيهوش run_id رقمي')
+    if len(sha)!=40 or any(c not in '0123456789abcdef' for c in sha.lower()): errs.append('commit_sha في الإثبات مش SHA كامل (40 حرف)')
+    if '/' not in repo: errs.append('repo في الإثبات مش بالشكل owner/name')
+    if not wf: errs.append('workflow_name ناقص في الإثبات')
+    if repo_expected and repo:
+        a=repo.lower().split('/')[-1]; b=repo_expected.lower().split('/')[-1]
+        if a!=b: errs.append('الإثبات من ريبو تاني: %s != %s'%(repo,repo_expected))
+    if errs: return errs,info
+    if not token:
+        return ['مفيش توكن GitHub (GITHUB_TOKEN/GH_TOKEN) — مش قادر أتأكد من الـrun بنفسي، والإثبات المكتوب بالإيد مش دليل'],info
+    try:
+        run=_gh('/repos/%s/actions/runs/%s'%(repo,run_id),token)
+    except Exception as e:
+        return ['مش لاقي الـrun %s في %s (%s) — إثبات مش متحقق'%(run_id,repo,str(e)[:80])],info
+    info['run_url']=run.get('html_url')
+    if run.get('conclusion')!='success':
+        errs.append('الـrun %s نتيجته %s مش success'%(run_id,run.get('conclusion')))
+    if str(run.get('head_sha','')).lower()!=sha.lower():
+        errs.append('الـrun %s اتعمل على كوميت %s مش %s'%(run_id,str(run.get('head_sha'))[:12],sha[:12]))
+    if (run.get('name') or '')!=wf:
+        errs.append('اسم الـworkflow في الإثبات (%s) مش اسم الـrun (%s)'%(wf,run.get('name')))
+    steps=_steps(run_id,repo,token)
+    info['steps']=[s[1] for s in steps]
+    if has_tests is True:
+        good=[s for s in steps if 'test' in s[1].lower() and s[2]=='success']
+        if not good: errs.append('الـrun %s مفيهوش خطوة تستات ناجحة — التطبيق مسجّل إن عنده تستات'%run_id)
+        else: info['proof_step']=good[0][1]
+    elif has_tests is False:
+        pat=('build','assemble','smoke','emulator','محاكي','تثبيت')
+        good=[s for s in steps if any(k in s[1].lower() for k in pat) and s[2]=='success']
+        if not good: errs.append('الـrun %s مفيهوش خطوة بناء ناجحة — التطبيق مسجّل إنه مالوش تستات فالبناء هو الإثبات'%run_id)
+        else: info['proof_step']=good[0][1]
+    else:
+        errs.append('حالة التستات للتطبيق مش مسجّلة في السجل (has_tests) — لازم تتحدد الأول')
+    return errs,info
+
+
 def main():
-    import argparse,json,sys
+    import argparse,json,sys,os
     ap=argparse.ArgumentParser()
     ap.add_argument('--apk',required=True)
     ap.add_argument('--registry',required=True,help='path or URL to signing-fingerprints.json')
     ap.add_argument('--preset',default=None,help='export_presets.cfg (اختياري) — يرفض أي مفتاح debug جواه')
+    ap.add_argument('--proof',default=None,help='test-proof.json — إجباري قبل أي رفع')
+    ap.add_argument('--repo',default=None,help='owner/name الريبو اللي بيستضيف الإصدار')
+    ap.add_argument('--check-only',action='store_true',help='فحص توقيع بس، من غير إثبات تستات (للفحص اليدوي/الحجر)')
+    ap.add_argument('--require-proof',action='store_true',help='(الافتراضي للرفع) الإثبات إجباري ومتحقق من GitHub')
     a=ap.parse_args()
     if a.registry.startswith('http'):
         import urllib.request
@@ -185,7 +262,24 @@ def main():
         errs.extend(preset_check(a.preset))
     if dbg not in (None,0): errs.append('debuggable=true')
     if test not in (None,0): errs.append('testOnly=true')
-    print(json.dumps({'package':pkg,'versionCode':vc,'cert':fp,'expected':(entry or {}).get('sha256'),'subject':subj,'ok':not errs,'errors':errs},ensure_ascii=False))
+
+    info={}
+    if a.check_only:
+        pass
+    elif not a.proof and not a.require_proof:
+        info['note']='فحص توقيع بس — مفيش إثبات تستات (الرفع لازم --require-proof)'
+    else:
+        if not a.proof:
+            errs.append('مفيش test-proof.json — أي رفع من غير إثبات تستات متحقق منه مرفوض')
+        else:
+            has_tests=(entry or {}).get('has_tests')
+            token=os.environ.get('GITHUB_TOKEN') or os.environ.get('GH_TOKEN') or ''
+            perrs,pinfo=verify_proof(a.proof,a.repo or (entry or {}).get('repo'),has_tests,token)
+            info=pinfo; errs.extend(perrs)
+
+    print(json.dumps({'package':pkg,'versionCode':vc,'cert':fp,'expected':(entry or {}).get('sha256'),
+                      'subject':subj,'has_tests':(entry or {}).get('has_tests'),
+                      'test_proof':info,'ok':not errs,'errors':errs},ensure_ascii=False))
     sys.exit(0 if not errs else 1)
 
 main()
