@@ -48,6 +48,9 @@ jobs:
           curl -fsSL "$REGISTRY_URL" -o /tmp/fp.json
           echo "registry version: $(jq -r '.version' /tmp/fp.json) — apps: $(jq -r '.apps | length' /tmp/fp.json)"
 
+      - name: فحص سكربتات البناء (تستات بتفشل من غير ما توقف)
+        run: python3 tools/test_rc_scan.py --root .
+
       - name: فحص إعدادات تصدير Godot (مفتاح debug)
         run: |
           set -euo pipefail
