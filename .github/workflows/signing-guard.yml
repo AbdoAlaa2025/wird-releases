@@ -89,29 +89,30 @@ jobs:
           [ $found -eq 0 ] && echo "مفيش ملف تحديث فيه اسم حزمة"
           true
 
-      - name: فحص إثبات التستات
+      - name: فحص إثبات التستات (لازم مربوط بـrun من GitHub)
         if: github.event_name == 'release'
         run: |
           set -euo pipefail
           mkdir -p /tmp/proof
           gh release download "${{ github.event.release.tag_name }}" --pattern 'test-proof.json' --dir /tmp/proof || true
           if [ ! -f /tmp/proof/test-proof.json ]; then
-            echo "::error::الإصدار مش معاه test-proof.json — النشر من غير إثبات تستات ممنوع"
+            echo "::error::الإصدار مش معاه test-proof.json — النشر من غير إثبات تستات متحقق منه ممنوع"
             exit 1
           fi
           cat /tmp/proof/test-proof.json
-          rc=$(jq -r '.tests_rc // "missing"' /tmp/proof/test-proof.json)
-          cmd=$(jq -r '.tests_cmd // ""' /tmp/proof/test-proof.json)
-          if [ "$rc" != "0" ]; then
-            echo "::error::إثبات التستات بيقول tests_rc=$rc — التستات فشلت"; exit 1
-          fi
-          if [ -z "$cmd" ]; then
-            echo "::error::إثبات التستات مفيهوش tests_cmd"; exit 1
-          fi
-          echo "— التستات: $cmd (rc=0)"
+          for k in run_id commit_sha repo workflow_name; do
+            v=$(jq -r --arg k "$k" '.[$k] // empty' /tmp/proof/test-proof.json)
+            if [ -z "$v" ]; then
+              echo "::error::test-proof.json ناقص $k — الإثبات لازم يبقى مربوط بـrun حقيقي من GitHub، مش مكتوب بالإيد"
+              exit 1
+            fi
+          done
+          echo "— الإثبات شكله سليم؛ الحارس هيتأكد من الـrun من GitHub بنفسه"
 
       - name: فحص أصول الإصدار
         if: github.event_name == 'release'
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
           mkdir -p /tmp/apk
@@ -125,7 +126,8 @@ jobs:
           rc=0
           for f in "${files[@]}"; do
             echo "— $f"
-            python3 tools/signing_guard.py --apk "$f" --registry /tmp/fp.json || rc=1
+            python3 tools/signing_guard.py --apk "$f" --registry /tmp/fp.json \
+              --proof /tmp/proof/test-proof.json --repo "${{ github.repository }}" --require-proof || rc=1
           done
           exit $rc
 
@@ -146,7 +148,7 @@ jobs:
           for f in "${files[@]}"; do
             [ -f "$f" ] || continue
             echo "— $f"
-            if ! python3 tools/signing_guard.py --apk "$f" --registry /tmp/fp.json; then
+            if ! python3 tools/signing_guard.py --apk "$f" --registry /tmp/fp.json --check-only; then
               rc=1
               bad+=("$f")
             fi
@@ -184,13 +186,13 @@ jobs:
           rc=0
           if [ -n "${{ inputs.apk_url }}" ]; then
             curl -fsSL "${{ inputs.apk_url }}" -o /tmp/one.apk
-            python3 tools/signing_guard.py --apk /tmp/one.apk --registry /tmp/fp.json || rc=1
+            python3 tools/signing_guard.py --apk /tmp/one.apk --registry /tmp/fp.json --check-only || rc=1
           else
             mapfile -t files < <(git ls-files '*.apk')
             if [ ${#files[@]} -eq 0 ]; then echo "مفيش ملفات APK في الشجرة"; exit 0; fi
             for f in "${files[@]}"; do
               echo "— $f"
-              python3 tools/signing_guard.py --apk "$f" --registry /tmp/fp.json || rc=1
+              python3 tools/signing_guard.py --apk "$f" --registry /tmp/fp.json --check-only || rc=1
             done
           fi
           exit $rc
