@@ -29,8 +29,8 @@ if [ ! -x /tmp/sdk/build-tools/35.0.0/aapt2 ]; then
   yes | /tmp/cmdt/cmdline-tools/bin/sdkmanager --sdk_root=/tmp/sdk --licenses >>$L 2>&1
   /tmp/cmdt/cmdline-tools/bin/sdkmanager --sdk_root=/tmp/sdk "platforms;android-35" "build-tools;35.0.0" >>$L 2>&1
 fi
-step "source"
-if [ ! -f /tmp/w/gradlew ]; then
+step "source $(curl -sS -H "Authorization: token $T" https://api.github.com/repos/AbdoAlaa2025/wird-android/branches/work/479-next | python3 -c 'import sys,json;print(json.load(sys.stdin)["commit"]["sha"][:7])' 2>/dev/null)"
+if true; then
   rm -rf /tmp/w && mkdir -p /tmp/w && cd /tmp/w
   curl -sSL -H "Authorization: token $T" https://api.github.com/repos/AbdoAlaa2025/wird-android/tarball/work/479-next -o /tmp/s.tgz >>$L 2>&1
   tar xzf /tmp/s.tgz --strip-components=1 >>$L 2>&1
