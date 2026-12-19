@@ -39,10 +39,36 @@ fi
 cd /tmp/w
 step "compile"
 ./gradlew :app:compileReleaseKotlin -PnoMinify --no-daemon --console=plain -g /tmp/.gradle >>$L 2>&1
-step "compile_rc=$?"
+RC=$?
+step "compile_rc=$RC"
+if [ "$RC" -ne 0 ]; then
+  echo "COMPILE: FAIL" | tee -a $L
+  step "COMPILE: FAIL"
+  exit 1
+fi
+echo "COMPILE: PASS" | tee -a $L
 step "tests"
 ./gradlew :app:testReleaseUnitTest -PnoMinify --no-daemon --console=plain -g /tmp/.gradle >>$L 2>&1
-step "tests_rc=$?"
+RC=$?
+step "tests_rc=$RC"
+COUNTS=$(python3 -c "
+import glob,re
+t=f=0
+for p in glob.glob('/tmp/w/app/build/test-results/testReleaseUnitTest/*.xml'):
+    s=open(p,encoding='utf-8',errors='replace').read(4000)
+    m=re.search(r'<testsuite[^>]*tests=\"(\d+)\".*?failures=\"(\d+)\".*?errors=\"(\d+)\"', s, re.S)
+    if m:
+        t+=int(m.group(1)); f+=int(m.group(2))+int(m.group(3))
+print(t, f)
+" 2>/dev/null)
+set -- ${COUNTS:-0 0}
+if [ "$RC" -ne 0 ]; then
+  echo "TESTS: FAIL ($1 run, $2 failed/errored)" | tee -a $L
+  step "TESTS: FAIL ($1 run, $2 failed/errored)"
+  exit 1
+fi
+echo "TESTS: PASS ($1 tests)" | tee -a $L
+step "TESTS: PASS ($1 tests)"
 step "assemble"
 ./gradlew :app:assembleRelease -PnoMinify --no-daemon --console=plain -g /tmp/.gradle -x lintVitalAnalyzeRelease >>$L 2>&1
 step "assemble_rc=$?"
