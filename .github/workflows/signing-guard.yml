@@ -65,6 +65,30 @@ jobs:
           [ $found -eq 0 ] && echo "مفيش export_presets.cfg في الشجرة"
           echo "إعدادات التصدير نضيفة"
 
+      - name: فحص ملف التحديث (signer_sha256 إجباري)
+        run: |
+          set -euo pipefail
+          found=0
+          for f in $(git ls-files 'version.json' 'update.json' 'manifest.json'); do
+            pkg=$(jq -r '.package // empty' "$f" 2>/dev/null || true)
+            if [ -z "$pkg" ]; then echo "— $f: مفيش package، اتخطى"; continue; fi
+            found=1
+            want=$(jq -r --arg p "$pkg" '.apps[$p].sha256 // empty' /tmp/fp.json)
+            got=$(jq -r '.signer_sha256 // empty' "$f")
+            if [ -z "$got" ]; then
+              echo "::error::$f ناقص signer_sha256 — إجباري في كل ملف تحديث منشور"; exit 1
+            fi
+            if [ -z "$want" ]; then
+              echo "::error::$f بيعلن حزمة مش مسجّلة: $pkg"; exit 1
+            fi
+            if [ "$got" != "$want" ]; then
+              echo "::error::$f signer_sha256 مش مطابق للسجل: الملف $got · السجل $want"; exit 1
+            fi
+            echo "— $f: $pkg · signer_sha256 مطابق"
+          done
+          [ $found -eq 0 ] && echo "مفيش ملف تحديث فيه اسم حزمة"
+          true
+
       - name: فحص أصول الإصدار
         if: github.event_name == 'release'
         run: |
