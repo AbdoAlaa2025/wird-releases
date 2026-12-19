@@ -1,0 +1,138 @@
+name: signing-guard
+
+# حارس التوقيع: أي APK بختم مختلف أو حزمة غير مسجّلة أو debug/debuggable/testOnly
+# بيوقف النشر. السجل المركزي واحد لكل التطبيقات:
+# https://raw.githubusercontent.com/AbdoAlaa2025/release-registry/main/signing-fingerprints.json
+#
+# - على release:published → يفحص كل أصول الإصدار، ولو فيه مخالفة الإصدار يرجع draft (يتشال من النشر).
+# - على push لملف .apk    → يفحص الملفات المضافة/المعدّلة، والمرفوض بيتحجز في _blocked/ ويتشال من المسار العام.
+# - يدوي (workflow_dispatch) → يفحص لينك APK أو كل ملفات الـAPK في الشجرة، من غير أي نشر.
+on:
+  release:
+    types: [published, edited]
+  push:
+    paths:
+      - "**/*.apk"
+  workflow_dispatch:
+    inputs:
+      apk_url:
+        description: "لينك APK للفحص فقط (سيبه فاضي لفحص كل ملفات الـAPK في الريبو)"
+        required: false
+        default: ""
+
+permissions:
+  contents: write
+
+concurrency:
+  group: signing-guard-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  guard:
+    # إصدار draft مش منشور أصلًا — مفيش لزوم نفحصه، ومنمنع أي لوب بعد ما نرجّعه draft.
+    if: github.event_name != 'release' || github.event.release.draft == false
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      REGISTRY_URL: https://raw.githubusercontent.com/AbdoAlaa2025/release-registry/main/signing-fingerprints.json
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: جلب السجل المركزي
+        run: |
+          set -euo pipefail
+          curl -fsSL "$REGISTRY_URL" -o /tmp/fp.json
+          echo "registry version: $(jq -r '.version' /tmp/fp.json) — apps: $(jq -r '.apps | length' /tmp/fp.json)"
+
+      - name: فحص أصول الإصدار
+        if: github.event_name == 'release'
+        run: |
+          set -euo pipefail
+          mkdir -p /tmp/apk
+          gh release download "${{ github.event.release.tag_name }}" --pattern '*.apk' --dir /tmp/apk || true
+          shopt -s nullglob
+          files=(/tmp/apk/*.apk)
+          if [ ${#files[@]} -eq 0 ]; then
+            echo "مفيش APK في الإصدار — مفيش حاجة تتفحص"
+            exit 0
+          fi
+          rc=0
+          for f in "${files[@]}"; do
+            echo "— $f"
+            python3 tools/signing_guard.py --apk "$f" --registry /tmp/fp.json || rc=1
+          done
+          exit $rc
+
+      - name: فحص ملفات الـAPK المدفوعة
+        if: github.event_name == 'push'
+        run: |
+          set -euo pipefail
+          before="${{ github.event.before }}"
+          if [ "$before" = "0000000000000000000000000000000000000000" ]; then
+            mapfile -t files < <(git ls-files '*.apk')
+          else
+            mapfile -t files < <(git diff --name-only --diff-filter=AM "$before" "${{ github.sha }}" -- '*.apk')
+          fi
+          if [ ${#files[@]} -eq 0 ]; then echo "مفيش APK في الدفعة"; exit 0; fi
+          rc=0
+          bad=()
+          for f in "${files[@]}"; do
+            [ -f "$f" ] || continue
+            echo "— $f"
+            if ! python3 tools/signing_guard.py --apk "$f" --registry /tmp/fp.json; then
+              rc=1
+              bad+=("$f")
+            fi
+          done
+          if [ $rc -ne 0 ]; then
+            echo "::error::حارس التوقيع رفض: ${bad[*]}"
+            mkdir -p _blocked
+            for f in "${bad[@]}"; do
+              dest="_blocked/$(basename "$f")"
+              git mv "$f" "$dest" 2>/dev/null || mv "$f" "$dest"
+              echo "$(date -u +%FT%TZ)  $f  ->  $dest" >> _blocked/BLOCKED.md
+            done
+            printf '%s\n' \
+              '# ملفات محجوزة — signing-guard' \
+              '' \
+              'الملفات هنا رفضها حارس التوقيع: حزمة مش مسجّلة في السجل المركزي، أو ختم مختلف،' \
+              'أو debug/debuggable/testOnly، أو مفيش توقيع مقروء.' \
+              '' \
+              'السجل: https://github.com/AbdoAlaa2025/release-registry/blob/main/signing-fingerprints.json' \
+              '' \
+              'عشان ترجع للنشر: سجّل اسم الحزمة والختم الصح في السجل المركزي، وبعدها رجّع الملف.' \
+              > _blocked/README.md
+            git config user.name "signing-guard"
+            git config user.email "signing-guard@users.noreply.github.com"
+            git add -A
+            git commit -m "signing-guard: حجز APK مرفوض (حزمة/ختم غلط)" || true
+            git push || echo "::warning::مقدرتش أرفع الحجز (توكن قراءة فقط) — الملف لسه في الشجرة"
+            exit 1
+          fi
+
+      - name: فحص يدوي
+        if: github.event_name == 'workflow_dispatch'
+        run: |
+          set -euo pipefail
+          rc=0
+          if [ -n "${{ inputs.apk_url }}" ]; then
+            curl -fsSL "${{ inputs.apk_url }}" -o /tmp/one.apk
+            python3 tools/signing_guard.py --apk /tmp/one.apk --registry /tmp/fp.json || rc=1
+          else
+            mapfile -t files < <(git ls-files '*.apk')
+            if [ ${#files[@]} -eq 0 ]; then echo "مفيش ملفات APK في الشجرة"; exit 0; fi
+            for f in "${files[@]}"; do
+              echo "— $f"
+              python3 tools/signing_guard.py --apk "$f" --registry /tmp/fp.json || rc=1
+            done
+          fi
+          exit $rc
+
+      - name: إيقاف النشر لو الحارس رفض
+        if: failure() && github.event_name == 'release'
+        run: |
+          gh release edit "${{ github.event.release.tag_name }}" --draft
+          echo "::error::الإصدار ${{ github.event.release.tag_name }} رجع draft — مش منشور لحد ما يتصلح"
