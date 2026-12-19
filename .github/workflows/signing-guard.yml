@@ -11,6 +11,7 @@ on:
   release:
     types: [published, edited]
   push:
+    branches: [main, master]
     paths:
       - "**/*.apk"
   workflow_dispatch:
@@ -72,7 +73,8 @@ jobs:
           set -euo pipefail
           before="${{ github.event.before }}"
           if [ "$before" = "0000000000000000000000000000000000000000" ]; then
-            mapfile -t files < <(git ls-files '*.apk')
+            # فرع جديد: نفحص ملفات الـcommit نفسه بس، مش الشجرة كلها
+            mapfile -t files < <(git show --pretty=format: --name-only --diff-filter=AM HEAD -- '*.apk')
           else
             mapfile -t files < <(git diff --name-only --diff-filter=AM "$before" "${{ github.sha }}" -- '*.apk')
           fi
