@@ -129,11 +129,27 @@ def manifest_flags(path):
     return a.get('debuggable'),m.get('testOnly'),m.get('versionCode')
 
 
+def preset_check(path):
+    """يرفض export_presets.cfg فيه مفتاح debug."""
+    errs=[]
+    try:
+        txt=open(path,encoding='utf-8',errors='replace').read()
+    except Exception as e:
+        return ['مش قادر أقرا %s: %s'%(path,e)]
+    for line in txt.splitlines():
+        k=line.strip()
+        if k.startswith('keystore/debug=') and k.split('=',1)[1].strip().strip('"'):
+            errs.append('export_presets.cfg فيه keystore/debug مش فاضي (%s)'%k[:80])
+        if k.startswith('keystore/debug_user=') and 'androiddebugkey' in k:
+            errs.append('export_presets.cfg بيستخدم androiddebugkey (debug keystore)')
+    return errs
+
 def main():
     import argparse,json,sys
     ap=argparse.ArgumentParser()
     ap.add_argument('--apk',required=True)
     ap.add_argument('--registry',required=True,help='path or URL to signing-fingerprints.json')
+    ap.add_argument('--preset',default=None,help='export_presets.cfg (اختياري) — يرفض أي مفتاح debug جواه')
     a=ap.parse_args()
     if a.registry.startswith('http'):
         import urllib.request
@@ -141,6 +157,7 @@ def main():
     else:
         reg=json.load(open(a.registry,encoding='utf-8'))
     apps=reg.get('apps',{})
+    debug_certs=set(x.lower() for x in reg.get('_debug_certs',[]))
     fp,subj=cert_of(a.apk)
     dbg,test,vc=manifest_flags(a.apk)
     # package name
@@ -156,11 +173,19 @@ def main():
     if not entry: errs.append('الحزمة %s مش مسجّلة في السجل — النشر يتوقف لحد ما تتسجل'%pkg)
     if not fp: errs.append('مفيش توقيع مقروء في الملف')
     if entry and fp and fp!=entry['sha256']:
-        errs.append('الختم غلط: الملف %s != المسجّل %s'%(fp,entry['sha256']))
+        hist=[h.lower() for h in (entry.get('sha256_history') or [])]
+        if fp in hist:
+            errs.append('الختم ده قديم ومسجّل تاريخيًا للتطبيق (مش الختم الحالي %s) — التحديث مش هيتركب فوق النسخ الحالية'%entry['sha256'])
+        else:
+            errs.append('الختم غلط: الملف %s != المسجّل %s'%(fp,entry['sha256']))
+    if fp and fp in debug_certs:
+        errs.append('الختم %s ختم debug keystore معروف — مرفوض'%fp)
     if subj and 'Android Debug' in subj: errs.append('المفتاح مفتاح debug (%s)'%subj)
+    if a.preset:
+        errs.extend(preset_check(a.preset))
     if dbg not in (None,0): errs.append('debuggable=true')
     if test not in (None,0): errs.append('testOnly=true')
-    print(json.dumps({'package':pkg,'versionCode':vc,'cert':fp,'expected':(entry or {}).get('sha256'),'ok':not errs,'errors':errs},ensure_ascii=False))
+    print(json.dumps({'package':pkg,'versionCode':vc,'cert':fp,'expected':(entry or {}).get('sha256'),'subject':subj,'ok':not errs,'errors':errs},ensure_ascii=False))
     sys.exit(0 if not errs else 1)
 
 main()

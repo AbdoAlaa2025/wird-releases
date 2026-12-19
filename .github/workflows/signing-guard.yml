@@ -48,6 +48,23 @@ jobs:
           curl -fsSL "$REGISTRY_URL" -o /tmp/fp.json
           echo "registry version: $(jq -r '.version' /tmp/fp.json) — apps: $(jq -r '.apps | length' /tmp/fp.json)"
 
+      - name: فحص إعدادات تصدير Godot (مفتاح debug)
+        run: |
+          set -euo pipefail
+          found=0
+          for f in $(git ls-files '*export_presets.cfg'); do
+            found=1
+            echo "— $f"
+            if grep -qE '^[[:space:]]*keystore/debug[[:space:]]*=[[:space:]]*"[^"]+"' "$f"; then
+              echo "::error::$f فيه keystore/debug مش فاضي — التصدير هيوقّع بمفتاح debug"; exit 1
+            fi
+            if grep -q 'androiddebugkey' "$f"; then
+              echo "::error::$f بيستخدم androiddebugkey (debug keystore)"; exit 1
+            fi
+          done
+          [ $found -eq 0 ] && echo "مفيش export_presets.cfg في الشجرة"
+          echo "إعدادات التصدير نضيفة"
+
       - name: فحص أصول الإصدار
         if: github.event_name == 'release'
         run: |
