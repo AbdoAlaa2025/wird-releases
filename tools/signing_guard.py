@@ -170,6 +170,42 @@ def _steps(run_id,repo,token):
         page+=1
     return out
 
+
+def _download_artifact(url,token):
+    """بينزّل artifact مع الحفاظ على التوكن بعيد عن رابط التخزين المؤقت."""
+    import urllib.error
+    class NoRedir(urllib.request.HTTPRedirectHandler):
+        def redirect_request(self,req,fp,code,msg,headers,newurl): return None
+    op=urllib.request.build_opener(NoRedir)
+    req=urllib.request.Request(url,headers={'Authorization':'Bearer '+token,'User-Agent':'signing-guard'})
+    try:
+        return op.open(req,timeout=120).read()
+    except urllib.error.HTTPError as e:
+        loc=e.headers.get('Location')
+        if not loc: raise
+        return urllib.request.urlopen(loc,timeout=180).read()
+
+def bind_apk_to_run(run_id,repo,token,want_sha):
+    """بيربط الـAPK بالـrun: لازم الملف يبقى موجود بنفس البصمة جوه artifact من نفس الـrun."""
+    import io,hashlib
+    arts=_gh('/repos/%s/actions/runs/%s/artifacts?per_page=100'%(repo,run_id),token).get('artifacts',[])
+    if not arts: return None,[],'الـrun %s مالوش artifacts — مش قادر أربط الـAPK بالكوميت'%run_id
+    seen=[]; err=None
+    for a in arts:
+        if a.get('expired'): continue
+        if (a.get('size_in_bytes') or 0) > 300*1024*1024: continue
+        try:
+            z=zipfile.ZipFile(io.BytesIO(_download_artifact(a['archive_download_url'],token)))
+        except Exception as e:
+            err='مش قادر أنزّل artifact %s (%s)'%(a.get('name'),str(e)[:60]); continue
+        for n in z.namelist():
+            if not n.lower().endswith('.apk'): continue
+            h=hashlib.sha256(z.read(n)).hexdigest(); seen.append((a.get('name'),n,h))
+            if h==want_sha: return (a.get('name'),n,h),seen,None
+    if seen:
+        return None,seen,'بصمة الـAPK (%s) مش مطابقة لأي APK جوه artifacts الـrun %s — الملف اللي بترفعه مش هو اللي الـrun بناه'%(want_sha[:12],run_id)
+    return None,seen,('مفيش APK جوه artifacts الـrun %s — مش قادر أربط الـAPK بالكوميت'%run_id if not err else err)
+
 def verify_proof(proof_path,repo_expected,has_tests,token):
     """يرجّع (errors, info). errors فاضية = الإثبات متحقق."""
     errs=[]; info={}
@@ -184,6 +220,8 @@ def verify_proof(proof_path,repo_expected,has_tests,token):
     if len(sha)!=40 or any(c not in '0123456789abcdef' for c in sha.lower()): errs.append('commit_sha في الإثبات مش SHA كامل (40 حرف)')
     if '/' not in repo: errs.append('repo في الإثبات مش بالشكل owner/name')
     if not wf: errs.append('workflow_name ناقص في الإثبات')
+    apk_sha=str(p.get('apk_sha256') or '').lower()
+    if len(apk_sha)!=64: errs.append('apk_sha256 ناقص في الإثبات — لازم بصمة الملف اللي بيترفع')
     if repo_expected and repo:
         a=repo.lower().split('/')[-1]; b=repo_expected.lower().split('/')[-1]
         if a!=b: errs.append('الإثبات من ريبو تاني: %s != %s'%(repo,repo_expected))
@@ -214,6 +252,11 @@ def verify_proof(proof_path,repo_expected,has_tests,token):
         else: info['proof_step']=good[0][1]
     else:
         errs.append('حالة التستات للتطبيق مش مسجّلة في السجل (has_tests) — لازم تتحدد الأول')
+    if not errs:
+        hit,seen,berr=bind_apk_to_run(run_id,repo,token,apk_sha)
+        info['artifacts_checked']=[x[0] for x in seen]
+        if hit: info['bound_artifact']={'artifact':hit[0],'file':hit[1]}
+        else: errs.append(berr)
     return errs,info
 
 
@@ -274,7 +317,11 @@ def main():
         else:
             has_tests=(entry or {}).get('has_tests')
             token=os.environ.get('GITHUB_TOKEN') or os.environ.get('GH_TOKEN') or ''
+            apk_sha=hashlib.sha256(open(a.apk,'rb').read()).hexdigest()
             perrs,pinfo=verify_proof(a.proof,a.repo or (entry or {}).get('repo'),has_tests,token)
+            proof=json.load(open(a.proof,encoding='utf-8')) if os.path.exists(a.proof) else {}
+            if str(proof.get('apk_sha256') or '').lower()!=apk_sha:
+                perrs.append('apk_sha256 في الإثبات مش بصمة الملف اللي بترفعه')
             info=pinfo; errs.extend(perrs)
 
     print(json.dumps({'package':pkg,'versionCode':vc,'cert':fp,'expected':(entry or {}).get('sha256'),
