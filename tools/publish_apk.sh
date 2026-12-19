@@ -32,6 +32,7 @@ PKG="$(python3 "$HERE/signing_guard.py" --apk "$APK" --registry "$tmp/fp.json" -
 HAS_TESTS="$(python3 -c 'import json,sys;r=json.load(open(sys.argv[1]));print(str(r["apps"].get(sys.argv[2],{}).get("has_tests")).lower())' "$tmp/fp.json" "$PKG")"
 echo "   الحزمة: $PKG · has_tests=$HAS_TESTS"
 
+APK_SHA256="$(sha256sum "$APK" | cut -d' ' -f1)"; export APK_SHA256
 SHA="$(git rev-parse HEAD 2>/dev/null || true)"
 [ -n "$SHA" ] || { echo "مش جوه ريبو git — مفيش كوميت أربطه بالإثبات" >&2; exit 1; }
 if [ -n "$(git status --porcelain 2>/dev/null | grep -v '^??' || true)" ]; then
