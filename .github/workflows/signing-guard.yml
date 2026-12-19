@@ -89,6 +89,27 @@ jobs:
           [ $found -eq 0 ] && echo "مفيش ملف تحديث فيه اسم حزمة"
           true
 
+      - name: فحص إثبات التستات
+        if: github.event_name == 'release'
+        run: |
+          set -euo pipefail
+          mkdir -p /tmp/proof
+          gh release download "${{ github.event.release.tag_name }}" --pattern 'test-proof.json' --dir /tmp/proof || true
+          if [ ! -f /tmp/proof/test-proof.json ]; then
+            echo "::error::الإصدار مش معاه test-proof.json — النشر من غير إثبات تستات ممنوع"
+            exit 1
+          fi
+          cat /tmp/proof/test-proof.json
+          rc=$(jq -r '.tests_rc // "missing"' /tmp/proof/test-proof.json)
+          cmd=$(jq -r '.tests_cmd // ""' /tmp/proof/test-proof.json)
+          if [ "$rc" != "0" ]; then
+            echo "::error::إثبات التستات بيقول tests_rc=$rc — التستات فشلت"; exit 1
+          fi
+          if [ -z "$cmd" ]; then
+            echo "::error::إثبات التستات مفيهوش tests_cmd"; exit 1
+          fi
+          echo "— التستات: $cmd (rc=0)"
+
       - name: فحص أصول الإصدار
         if: github.event_name == 'release'
         run: |
