@@ -481,7 +481,9 @@ def verify_proof(proof_path,repo_expected,has_tests,token,mode='ci'):
         if p.get('mode')!='local': errs.append('الإثبات لازم يقول mode: local')
         if p.get('local_build') is not True: errs.append('local_build: true ناقص في الإثبات')
         if not str(p.get('local_build_reason') or '').strip(): errs.append('سبب البناء المحلي (local_build_reason) ناقص')
-        url=str(p.get('log_url') or '')
+        # log_url هو الاسم الأساسي، وtests_log مقبول كاسم بديل (نفس الشرط: لينك عام بينزّل ويتقرا)
+        url=str(p.get('log_url') or p.get('tests_log') or '')
+        info['log_field']='log_url' if p.get('log_url') else ('tests_log' if p.get('tests_log') else None)
         if not url.startswith('http'):
             return errs+['log_url ناقص — اللوج لازم يكون منشور على لينك عام'],info
         try:
