@@ -191,9 +191,13 @@ _COUNT_PATS=[r'(\d+)\s+tests?\s+completed', r'Tests run:\s*(\d+)', r'(\d+)\s+pas
              r'Tests:\s+(\d+)\s+passed', r'(\d+)\s+passed', r'collected\s+(\d+)\s+items',
              r'(\d+)\s+tests?\s+(?:passed|run|executed|found)', r'Total tests?:\s*(\d+)',
              r'(\d+)\s+succeeded', r'OK \((\d+) tests?\)', r'Ran (\d+) tests?']
-_FAIL_PATS=[r'BUILD FAILED', r'FAILURE:', r'FAILED \(', r'\b[1-9]\d*\s+failed\b',
-            r'Failures:\s*[1-9]', r'Errors:\s*[1-9]', r'\b[1-9]\d*\s+failing\b',
-            r'\btests? failed\b', r'Traceback \(most recent call last\)']
+_FAIL_PATS=[
+    (r'BUILD FAILED',0),
+    (r'Tests FAILED',0),
+    (r'(?m)^\s*(?:FAILED|FAILURE:|\d+\))',0),
+    (r'\brc\s*=\s*1\b',0),
+    (r'exit code 1\b',0),
+    (r'FAILURES!!!',0)]
 
 def run_logs(run_id,repo,token):
     """كل ملفات اللوج بتاعة الـrun: {اسم الملف: النص}."""
@@ -244,15 +248,17 @@ def _public(url):
     return urllib.request.urlopen(req,timeout=60).read().decode('utf-8','replace')
 
 def _read_log(txt,has_tests):
-    """بيرجّع (عدد التستات, أدلة الفشل, هل فيه دليل rc=0)."""
+    """بيرجّع (عدد التستات, أدلة الفشل, هل فيه دليل rc=0).
+    العلامة لازم تكون بنية لوج (BUILD FAILED / سطر بيبدأ FAILED / rc=1)،
+    مش أي كلمة failure في نص سطر."""
     fails=[]
-    for p in _FAIL_PATS:
-        for m in _re.finditer(p,txt,flags=_re.I):
-            fails.append(m.group(0)[:60])
-    for p in (r'\brc\s*=\s*[1-9]\d*\b', r'exit code [1-9]\d*', r'Process completed with exit code [1-9]'):
-        for m in _re.finditer(p,txt,flags=_re.I):
-            fails.append(m.group(0)[:60])
-    rc0=bool(_re.search(r'BUILD SUCCESSFUL|rc\s*=\s*0\b|exit code 0\b|Tests? (?:passed|OK)\b|^OK$',txt,flags=_re.I|_re.M))
+    for pat,flags in _FAIL_PATS:
+        for m in _re.finditer(pat,txt,flags=flags):
+            ls=txt.rfind('\n',0,m.start())+1
+            le=txt.find('\n',m.start())
+            if le<0: le=m.end()
+            fails.append(txt[ls:le].strip()[:80])
+    rc0=bool(_re.search(r'BUILD SUCCESSFUL|\brc\s*=\s*0\b|exit code 0\b|(?m)^OK$',txt))
     counts=[]
     for p in _COUNT_PATS:
         for m in _re.finditer(p,txt,flags=_re.I):
