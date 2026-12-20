@@ -1,0 +1,28 @@
+name: proof-audit
+
+# مراجعة يومية لإثبات التستات — قراءة فقط.
+# مفيش gh release edit، مفيش تحويل لـdraft، مفيش أي كتابة على أي إصدار.
+# اللي بيتحول لـdraft بيحصل في بوابة النشر بس، مش هنا.
+on:
+  schedule:
+    - cron: "17 3 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - name: مراجعة إثبات التستات (قراءة فقط)
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          python3 tools/verify_test_proof.py --hours 24 --repo "${{ github.repository }}"
