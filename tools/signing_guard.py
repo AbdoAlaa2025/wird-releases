@@ -29,8 +29,9 @@ def _seq(b,off):
     ln=struct.unpack_from('<I',b,off)[0]
     return b[off+4:off+4+ln], off+4+ln
 
-def _signers(value):
-    """بيرجّع [(certs list, attrs list)] من بلوك v2/v3."""
+def _signers(value, v3=False):
+    """بيرجّع [(certs list, attrs list)] من بلوك v2/v3.
+    بلوك v3 فيه min/max SDK (٨ بايت) قبل الخصائص — v2 مفيهوش."""
     out=[]
     try:
         signers, _ = _seq(value, 0)
@@ -40,7 +41,7 @@ def _signers(value):
             signed, _ = _seq(signer, 0)
             digests, q = _seq(signed, 0)
             certs, q = _seq(signed, q)
-            minmax = 8 if len(signed) - q >= 8 else 0   # v3 فيها min/max sdk
+            minmax = 8 if v3 else 0
             attrs, q2 = _seq(signed, q + minmax)
             cl=[]
             cp=0
@@ -89,9 +90,11 @@ def signing_info(path):
         while p<cd-24:
             ln=struct.unpack_from('<Q',b,p)[0]; pid=struct.unpack_from('<I',b,p+8)[0]
             pairs[pid]=b[p+12:p+8+ln]; p+=8+ln
-        v3=pairs.get(0x7109871a); v2=pairs.get(0xf05368c0)
+        # 0x7109871a = APK Signature Scheme v2 · 0xf05368c0 = v3 · 0x1b93ad61 = v3.1
+        v2=pairs.get(0x7109871a)
+        v3=pairs.get(0xf05368c0) or pairs.get(0x1b93ad61)
         if v3:
-            for certs, attrs in _signers(v3):
+            for certs, attrs in _signers(v3, v3=True):
                 if not certs: continue
                 lin=_lineage(attrs)
                 info['v3']=_der_fp(certs[0])[0]
@@ -152,8 +155,8 @@ def cert_of(path):
                 sz=struct.unpack_from('<Q',b,cd-24)[0]; st=cd-8-sz; p=st+8
                 while p<cd-24:
                     ln=struct.unpack_from('<Q',b,p)[0]; pid=struct.unpack_from('<I',b,p+8)[0]
-                    if pid in (0x7109871a,0xf05368c0):
-                        for certs,attrs in _signers(b[p+12:p+8+ln]):
+                    if pid in (0x7109871a,0xf05368c0,0x1b93ad61):
+                        for certs,attrs in _signers(b[p+12:p+8+ln], v3=(pid!=0x7109871a)):
                             if certs:
                                 subj=_der_fp(certs[0])[1]; break
                         break
