@@ -6,6 +6,9 @@ on:
   workflow_dispatch:
   push:
     branches: [main]
+    # the build writes build-state.json here on every step; without this each state update starts a run
+    paths-ignore:
+      - build-state.json
 jobs:
   build:
     runs-on: ubuntu-latest
