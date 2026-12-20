@@ -3,8 +3,12 @@
 #
 #   tools/publish_apk.sh <ملف.apk> <tag> [owner/repo]
 #
-# إثبات التستات مايتكتبش بالإيد: السكربت بيجيب الـrun_id من GitHub للكوميت الحالي،
-# والحارس بيتأكد إن الـAPK نفسه هو اللي الـrun بناه (بصمة sha256 جوه artifacts الـrun).
+# الإثبات مايتكتبش بالإيد:
+#  · run_id + commit_sha + workflow_name بيتجيبوا من GitHub للكوميت الحالي.
+#  · عدد التستات بيتقرا من لوج الـrun نفسه، والحارس بيعيد قراءته ويتأكد إنه هو.
+#  · البناء محلي، فالإثبات بيقول local_build: true والسبب مكتوب (وضع run-only).
+#  · بصمة الـAPK في الإثبات = بصمة الملف المرفوع.
+#  · فحص test_rc_scan لازم يعدي قبل أي رفع.
 # وبعد الرفع: الإصدار لازم يبقى منشور مش draft، والملف لازم ينزل فعلًا.
 set -euo pipefail
 
@@ -21,6 +25,9 @@ export GH_TOKEN GITHUB_TOKEN
 command -v gh >/dev/null || { echo "gh مش موجود — مش قادر أتأكد من الـrun" >&2; exit 2; }
 
 tmp="$(mktemp -d)"; trap 'rm -rf "$tmp"' EXIT
+
+echo "— فحص سكربتات البناء (تستات بتطبع rc وتكمّل)"
+python3 "$HERE/test_rc_scan.py" --root . || { echo "مرفوض: في سكربت بيكمّل بعد فشل تستات" >&2; exit 1; }
 
 echo "— السجل المركزي"
 curl -fsSL "$REGISTRY_URL" -o "$tmp/fp.json"
@@ -44,7 +51,7 @@ RUN_ID="$(printf '%s' "$RUN_JSON" | python3 - "$HAS_TESTS" "$REPO" <<'PY'
 import json,sys,subprocess
 has=sys.argv[1]; repo=sys.argv[2]
 runs=[r for r in json.load(sys.stdin).get("workflow_runs",[]) if r.get("conclusion")=="success"]
-pat=("test",) if has=="true" else ("test","build","assemble","smoke","emulator","محاكي","تثبيت")
+pat=("build","assemble","smoke","emulator","محاكي","تثبيت") if has=="false" else ("test",)
 for r in runs:
     j=json.loads(subprocess.run(["gh","api",f"repos/{repo}/actions/runs/{r['id']}/jobs?per_page=100"],
                                 capture_output=True,text=True).stdout or "{}")
@@ -54,23 +61,35 @@ for r in runs:
 PY
 )"
 if [ -z "$RUN_ID" ]; then
-  echo "::error::مفيش run ناجح على الكوميت $SHA فيه خطوة $([ "$HAS_TESTS" = true ] && echo 'تستات' || echo 'بناء/محاكي') — النشر مرفوض." >&2
+  echo "::error::مفيش run ناجح على الكوميت $SHA فيه خطوة $([ "$HAS_TESTS" = false ] && echo 'بناء/محاكي' || echo 'تستات') — النشر مرفوض." >&2
   exit 1
 fi
 IFS=$'\t' read -r RID RWNAME RSHA <<<"$RUN_ID"
 echo "   run $RID ($RWNAME) على $RSHA"
 
-python3 - "$tmp/proof.json" "$RID" "$RSHA" "$REPO" "$RWNAME" "$HAS_TESTS" <<'PY'
+TESTS_COUNT="$(python3 "$HERE/signing_guard.py" --apk "$APK" --registry "$tmp/fp.json" \
+               --repo "$REPO" --run-id "$RID" --print-tests-count 2>/dev/null || echo 0)"
+echo "   عدد التستات من اللوج: $TESTS_COUNT"
+
+TESTS_CMD="${TESTS_CMD:-}"
+BUILD_CMD="${BUILD_CMD:-}"
+[ -n "$TESTS_CMD" ] || { echo "حدد TESTS_CMD (أمر التستات اللي اتشغّل، بنفس نسخة البناء Release/Debug)" >&2; exit 2; }
+[ -n "$BUILD_CMD" ] || { echo "حدد BUILD_CMD (أمر البناء اللي انتج الـAPK، بنفس النسخة)" >&2; exit 2; }
+
+python3 - "$tmp/proof.json" "$RID" "$RSHA" "$REPO" "$RWNAME" "$HAS_TESTS" "$TESTS_COUNT" "$TESTS_CMD" "$BUILD_CMD" <<'PY'
 import json,sys,datetime,os
-out,rid,sha,repo,wf,has=sys.argv[1:7]
+out,rid,sha,repo,wf,has,count,tcmd,bcmd=sys.argv[1:10]
 json.dump({"run_id":int(rid),"commit_sha":sha,"repo":repo,"workflow_name":wf,
-           "has_tests":has=="true","apk_sha256":os.environ.get("APK_SHA256",""),
+           "local_build":True,"local_build_reason":"no CI minutes / builds run locally",
+           "has_tests":has=="true","tests_count":int(count),
+           "tests_cmd":tcmd,"build_cmd":bcmd,
+           "apk_sha256":os.environ.get("APK_SHA256",""),
            "ran_at":datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")},
           open(out,"w"),ensure_ascii=False,indent=1)
 PY
 cat "$tmp/proof.json"
 
-echo "— الحارس بيتأكد من الإثبات ومن إن الـAPK هو إنتاج الـrun"
+echo "— الحارس بيتأكد من الإثبات من GitHub ومن اللوج"
 python3 "$HERE/signing_guard.py" --apk "$APK" --registry "$tmp/fp.json" \
         --proof "$tmp/proof.json" --repo "$REPO" --require-proof
 
@@ -97,7 +116,6 @@ fi
 echo "— التأكد إن الـAPK قابل للتحميل"
 ASSET_JSON="$(gh release view "$TAG" --repo "$REPO" --json assets -q '.assets[] | select(.name=="'"$(basename "$APK")"'") | "\(.id) \(.size) \(.url)"')"
 [ -n "$ASSET_JSON" ] || { echo "::error::الـAPK مش موجود في أصول الإصدار" >&2; exit 1; }
-ASSET_ID="$(echo "$ASSET_JSON" | awk '{print $1}')"
 API_SIZE="$(echo "$ASSET_JSON" | awk '{print $2}')"
 URL="$(echo "$ASSET_JSON" | awk '{print $3}')"
 LOCAL_SIZE="$(stat -c%s "$APK" 2>/dev/null || stat -f%z "$APK")"
