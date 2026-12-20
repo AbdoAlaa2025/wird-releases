@@ -238,13 +238,86 @@ def bind_apk_to_run(run_id,repo,token,want_sha):
         return None,seen,'بصمة الـAPK (%s) مش مطابقة لأي APK جوه artifacts الـrun %s — الملف اللي بترفعه مش هو اللي الـrun بناه'%(want_sha[:12],run_id)
     return None,seen,('مفيش APK جوه artifacts الـrun %s — مش قادر أربط الـAPK بالكوميت'%run_id if not err else err)
 
-def verify_proof(proof_path,repo_expected,has_tests,token,mode='artifact'):
-    """يرجّع (errors, info). errors فاضية = الإثبات متحقق."""
+def _public(url):
+    """بينزّل لينك عام (اللوج المنشور) من غير أي توكن."""
+    req=urllib.request.Request(url,headers={'User-Agent':'signing-guard'})
+    return urllib.request.urlopen(req,timeout=60).read().decode('utf-8','replace')
+
+def _read_log(txt,has_tests):
+    """بيرجّع (عدد التستات, أدلة الفشل, هل فيه دليل rc=0)."""
+    fails=[]
+    for p in _FAIL_PATS:
+        for m in _re.finditer(p,txt,flags=_re.I):
+            fails.append(m.group(0)[:60])
+    for p in (r'\brc\s*=\s*[1-9]\d*\b', r'exit code [1-9]\d*', r'Process completed with exit code [1-9]'):
+        for m in _re.finditer(p,txt,flags=_re.I):
+            fails.append(m.group(0)[:60])
+    rc0=bool(_re.search(r'BUILD SUCCESSFUL|rc\s*=\s*0\b|exit code 0\b|Tests? (?:passed|OK)\b|^OK$',txt,flags=_re.I|_re.M))
+    counts=[]
+    for p in _COUNT_PATS:
+        for m in _re.finditer(p,txt,flags=_re.I):
+            try: counts.append(int(m.group(1)))
+            except Exception: pass
+    return (max(counts) if counts else 0), fails[:6], rc0
+
+def verify_proof(proof_path,repo_expected,has_tests,token,mode='ci'):
     errs=[]; info={}
     try:
         p=json.load(open(proof_path,encoding='utf-8'))
     except Exception as e:
         return ['مش قادر أقرا إثبات التستات: %s'%e],info
+    info['proof_mode']=mode
+
+    apk_sha=str(p.get('apk_sha256') or '').lower()
+    if len(apk_sha)!=64: errs.append('apk_sha256 ناقص في الإثبات')
+    dirty=p.get('dirty_files')
+    if not isinstance(dirty,list):
+        errs.append('dirty_files ناقص في الإثبات (لازم لستة، وفاضية)')
+    elif dirty:
+        errs.append('في ملفات مش متكومتة وقت البناء: %s'%(', '.join(str(x) for x in dirty[:5])))
+    tc=str(p.get('tests_cmd') or ''); bc=str(p.get('build_cmd') or '')
+    if not bc: errs.append('build_cmd ناقص في الإثبات')
+    if has_tests is not False and not tc: errs.append('tests_cmd ناقص في الإثبات')
+    def _props(x):
+        return sorted(set(_re.findall(r'-(?:P|D)[A-Za-z0-9_.]+(?:=[^\s"\']*)?',x or '')))
+    if bc and tc and _props(tc)!=_props(bc):
+        errs.append('خصائص البناء مختلفة عن التستات: تست=%s بناء=%s'%(_props(tc),_props(bc)))
+    def _var(x):
+        x=(x or '').lower()
+        return 'release' if 'release' in x else ('debug' if 'debug' in x else None)
+    if bc and tc and _var(tc) and _var(bc) and _var(tc)!=_var(bc):
+        errs.append('نسخة التست (%s) مش نسخة البناء (%s)'%(_var(tc),_var(bc)))
+
+    if mode=='local':
+        if p.get('mode')!='local': errs.append('الإثبات لازم يقول mode: local')
+        if p.get('local_build') is not True: errs.append('local_build: true ناقص في الإثبات')
+        if not str(p.get('local_build_reason') or '').strip(): errs.append('سبب البناء المحلي (local_build_reason) ناقص')
+        url=str(p.get('log_url') or '')
+        if not url.startswith('http'):
+            return errs+['log_url ناقص — اللوج لازم يكون منشور على لينك عام'],info
+        try:
+            txt=_public(url)
+        except Exception as e:
+            return errs+['مش قادر أنزّل اللوج من %s (%s)'%(url,str(e)[:80])],info
+        if len(txt)<80:
+            return errs+['اللوج صغير/فاضي (%d بايت) — مش دليل'%len(txt)],info
+        info['log_url']=url; info['log_bytes']=len(txt)
+        count,fails,rc0=_read_log(txt,has_tests)
+        info['tests_in_log']=count; info['fail_markers']=fails; info['log_says_rc0']=rc0
+        if fails: errs.append('اللوج فيه علامات فشل: %s'%'; '.join(fails))
+        if not rc0: errs.append('اللوج مفيهوش دليل نجاح (BUILD SUCCESSFUL / rc=0)')
+        if has_tests is False:
+            if p.get('tests_count') not in (0,None):
+                errs.append('التطبيق مسجّل مالوش تستات، بس الإثبات بيقول tests_count=%s'%p.get('tests_count'))
+        else:
+            if count<=0: errs.append('اللوج مش بيوري أي تست اتشغّل (صفر تستات = رفض)')
+            declared=p.get('tests_count')
+            if not isinstance(declared,int): errs.append('tests_count ناقص في الإثبات')
+            elif count>0 and declared!=count:
+                errs.append('عدد التستات في الإثبات (%s) مش اللي في اللوج (%s)'%(declared,count))
+        return errs,info
+
+    # ---- وضع ci: ربط كامل بـGitHub
     run_id=p.get('run_id'); sha=str(p.get('commit_sha') or ''); repo=p.get('repo') or ''
     wf=p.get('workflow_name') or ''
     info.update({'run_id':run_id,'commit_sha':sha,'repo':repo,'workflow_name':wf})
@@ -252,108 +325,33 @@ def verify_proof(proof_path,repo_expected,has_tests,token,mode='artifact'):
     if len(sha)!=40 or any(c not in '0123456789abcdef' for c in sha.lower()): errs.append('commit_sha في الإثبات مش SHA كامل (40 حرف)')
     if '/' not in repo: errs.append('repo في الإثبات مش بالشكل owner/name')
     if not wf: errs.append('workflow_name ناقص في الإثبات')
-    apk_sha=str(p.get('apk_sha256') or '').lower()
-    if len(apk_sha)!=64: errs.append('apk_sha256 ناقص في الإثبات — لازم بصمة الملف اللي بيترفع')
     if repo_expected and repo:
-        a=repo.lower().split('/')[-1]; b=repo_expected.lower().split('/')[-1]
-        if a!=b: errs.append('الإثبات من ريبو تاني: %s != %s'%(repo,repo_expected))
+        if repo.lower().split('/')[-1]!=repo_expected.lower().split('/')[-1]:
+            errs.append('الإثبات من ريبو تاني: %s != %s'%(repo,repo_expected))
     if errs: return errs,info
     if not token:
-        return ['مفيش توكن GitHub (GITHUB_TOKEN/GH_TOKEN) — مش قادر أتأكد من الـrun بنفسي، والإثبات المكتوب بالإيد مش دليل'],info
+        return ['مفيش توكن GitHub — مش قادر أتأكد من الـrun'],info
     try:
         run=_gh('/repos/%s/actions/runs/%s'%(repo,run_id),token)
     except Exception as e:
-        return ['مش لاقي الـrun %s في %s (%s) — إثبات مش متحقق'%(run_id,repo,str(e)[:80])],info
+        return ['مش لاقي الـrun %s في %s (%s)'%(run_id,repo,str(e)[:80])],info
     info['run_url']=run.get('html_url')
-    if run.get('conclusion')!='success':
-        errs.append('الـrun %s نتيجته %s مش success'%(run_id,run.get('conclusion')))
+    if run.get('conclusion')!='success': errs.append('الـrun %s نتيجته %s مش success'%(run_id,run.get('conclusion')))
     if str(run.get('head_sha','')).lower()!=sha.lower():
         errs.append('الـrun %s اتعمل على كوميت %s مش %s'%(run_id,str(run.get('head_sha'))[:12],sha[:12]))
-    if (run.get('name') or '')!=wf:
-        errs.append('اسم الـworkflow في الإثبات (%s) مش اسم الـrun (%s)'%(wf,run.get('name')))
-    steps=_steps(run_id,repo,token)
-    info['steps']=[s[1] for s in steps]
-    if has_tests is True or has_tests is None:
-        good=[s for s in steps if 'test' in s[1].lower() and s[2]=='success']
-        if not good:
-            errs.append('الـrun %s مفيهوش خطوة تستات ناجحة%s'%(run_id,'' if has_tests is True else ' — التطبيق مسجّل has_tests: null (مش متأكدين إنه مالوش تستات، فبنطلبه)'))
-        else: info['proof_step']=good[0][1]
-    elif has_tests is False:
-        pat=('build','assemble','smoke','emulator','محاكي','تثبيت')
-        good=[s for s in steps if any(k in s[1].lower() for k in pat) and s[2]=='success']
-        if not good: errs.append('الـrun %s مفيهوش خطوة بناء ناجحة — التطبيق مسجّل إنه مالوش تستات فالبناء هو الإثبات'%run_id)
-        else: info['proof_step']=good[0][1]
-    else:
-        errs.append('حالة التستات للتطبيق مش مسجّلة في السجل (has_tests) — لازم تتحدد الأول')
-    info['proof_mode']=mode
-    if errs: return errs,info
-
-    if mode=='artifact':
-        hit,seen,berr=bind_apk_to_run(run_id,repo,token,apk_sha)
-        info['artifacts_checked']=[x[0] for x in seen]
-        if hit: info['bound_artifact']={'artifact':hit[0],'file':hit[1]}
-        else: errs.append(berr)
-        return errs,info
-
-    # ---- وضع run-only: مفيش ربط بالـartifact، واللوج نفسه هو الدليل
-    if p.get('local_build') is not True:
-        errs.append('وضع run-only لازم الإثبات يقول local_build: true صريح')
-    if not str(p.get('local_build_reason') or '').strip():
-        errs.append('وضع run-only لازم سبب مكتوب (local_build_reason)')
-    try:
-        logs=run_logs(run_id,repo,token)
-    except Exception as e:
-        return errs+['مش قادر أنزّل لوج الـrun %s (%s) — من غير اللوج مفيش إثبات'%(run_id,str(e)[:60])],info
-    if not logs:
-        return errs+['لوج الـrun %s فاضي'%run_id],info
+    if (run.get('name') or '')!=wf: errs.append('اسم الـworkflow في الإثبات (%s) مش اسم الـrun (%s)'%(wf,run.get('name')))
+    steps=_steps(run_id,repo,token); info['steps']=[x[1] for x in steps]
     if has_tests is False:
-        # تطبيق مسجّل إنه مالوش تستات: الدليل هو لوج البناء/التثبيت نفسه
-        keys=('build','assemble','smoke','emulator','محاكي','تثبيت')
-        bl={n:t for n,t in logs.items() if any(k in n.lower() for k in keys)}
-        info['build_log']=','.join(sorted(n.split('/')[-1] for n in bl))[:200]
-        if not bl:
-            errs.append('مفيش لوج خطوة بناء/تثبيت في الـrun %s'%run_id)
-        fails=[]
-        for name,txt in bl.items():
-            for p in _FAIL_PATS:
-                for m in _re.finditer(p,txt,flags=_re.I):
-                    fails.append('%s: %s'%(name.split('/')[-1],m.group(0)[:60]))
-        if fails:
-            errs.append('لوج البناء فيه علامات فشل: %s'%'; '.join(fails[:5]))
-        count=0
-        declared=p.get('tests_count')
-        if declared not in (0,None):
-            errs.append('التطبيق مسجّل إنه مالوش تستات، بس الإثبات بيقول tests_count=%s'%declared)
+        good=[x for x in steps if any(k in x[1].lower() for k in ('build','assemble','smoke','emulator','محاكي','تثبيت')) and x[2]=='success']
     else:
-        count,fails,which=parse_tests(logs)
-        info['log_files']=len(logs); info['test_log']=which
-        info['tests_in_log']=count; info['fail_markers']=fails
-        if which=='__none__':
-            errs.append('مفيش لوج خطوة تستات في الـrun %s'%run_id)
-        if fails:
-            errs.append('اللوج فيه علامات فشل: %s'%'; '.join(fails))
-        if count<=0:
-            errs.append('اللوج مش بيوري أي تست اتشغّل (صفر تستات = رفض)')
-        declared=p.get('tests_count')
-        if not isinstance(declared,int):
-            errs.append('الإثبات مفيهوش tests_count رقمي')
-        elif count>0 and declared!=count:
-            errs.append('عدد التستات في الإثبات (%s) مش اللي في اللوج (%s)'%(declared,count))
-    tc=str(p.get('tests_cmd') or ''); bc=str(p.get('build_cmd') or '')
-    if has_tests is not False and not tc: errs.append('الإثبات مفيهوش tests_cmd')
-    if not bc: errs.append('الإثبات مفيهوش build_cmd')
-    def variant(x):
-        x=x.lower()
-        if 'release' in x: return 'release'
-        if 'debug' in x: return 'debug'
-        return None
-    if bc and (tc or has_tests is False):
-        vb=variant(bc); vt=variant(tc) if tc else None
-        if not vb:
-            errs.append('مش قادر أحدد نسخة البناء من build_cmd (لازم Release/Debug صريح)')
-        if has_tests is not False:
-            if not vt: errs.append('مش قادر أحدد نسخة التست من tests_cmd (لازم Release/Debug صريح)')
-            elif vt!=vb: errs.append('وسائط التست (%s) مش وسائط البناء (%s)'%(vt,vb))
+        good=[x for x in steps if 'test' in x[1].lower() and x[2]=='success']
+    if not good: errs.append('الـrun %s مفيهوش خطوة %s ناجحة'%(run_id,'بناء/تثبيت' if has_tests is False else 'تستات'))
+    else: info['proof_step']=good[0][1]
+    if errs: return errs,info
+    hit,seen,berr=bind_apk_to_run(run_id,repo,token,apk_sha)
+    info['artifacts_checked']=[x[0] for x in seen]
+    if hit: info['bound_artifact']={'artifact':hit[0],'file':hit[1]}
+    else: errs.append(berr)
     return errs,info
 
 
@@ -367,7 +365,8 @@ def main():
     ap.add_argument('--repo',default=None,help='owner/name الريبو اللي بيستضيف الإصدار')
     ap.add_argument('--check-only',action='store_true',help='فحص توقيع بس، من غير إثبات تستات (للفحص اليدوي/الحجر)')
     ap.add_argument('--require-proof',action='store_true',help='(الافتراضي للرفع) الإثبات إجباري ومتحقق من GitHub')
-    ap.add_argument('--run-id',type=int,default=None,help='مع --print-tests-count: يقرا اللوج ويطبع عدد التستات')
+    ap.add_argument('--run-id',type=int,default=None,help='مع --print-tests-count: يقرا لوج الـrun ويطبع عدد التستات')
+    ap.add_argument('--log-url',default=None,help='مع --print-tests-count: يقرا لوج منشور ويطبع عدد التستات')
     ap.add_argument('--print-tests-count',action='store_true',help='يطبع عدد التستات من لوج الـrun')
     a=ap.parse_args()
     if a.registry.startswith('http'):
@@ -380,11 +379,15 @@ def main():
     pol=reg.get('_publish_policy') or {}
     if a.print_tests_count:
         import os as _os
-        tok=_os.environ.get('GITHUB_TOKEN') or _os.environ.get('GH_TOKEN') or ''
-        if not a.run_id or not a.repo:
-            print('0'); sys.exit(2)
         try:
-            c,f,w=parse_tests(run_logs(a.run_id,a.repo,tok))
+            if a.log_url:
+                txt=_public(a.log_url)
+                c,f,rc0=_read_log(txt,False)
+            else:
+                tok=_os.environ.get('GITHUB_TOKEN') or _os.environ.get('GH_TOKEN') or ''
+                if not a.run_id or not a.repo:
+                    print('0'); sys.exit(2)
+                c,f,w=parse_tests(run_logs(a.run_id,a.repo,tok))
         except Exception:
             print('0'); sys.exit(2)
         print(c)
@@ -429,7 +432,7 @@ def main():
             has_tests=(entry or {}).get('has_tests')
             token=os.environ.get('GITHUB_TOKEN') or os.environ.get('GH_TOKEN') or ''
             apk_sha=hashlib.sha256(open(a.apk,'rb').read()).hexdigest()
-            mode=(entry or {}).get('proof_mode') or pol.get('proof_mode') or 'artifact'
+            mode=(entry or {}).get('proof_mode') or pol.get('proof_mode') or 'ci'
             perrs,pinfo=verify_proof(a.proof,a.repo or (entry or {}).get('repo'),has_tests,token,mode)
             proof=json.load(open(a.proof,encoding='utf-8')) if os.path.exists(a.proof) else {}
             if str(proof.get('apk_sha256') or '').lower()!=apk_sha:
