@@ -194,7 +194,7 @@ _COUNT_PATS=[r'(\d+)\s+tests?\s+completed', r'Tests run:\s*(\d+)', r'(\d+)\s+pas
 _FAIL_PATS=[
     (r'BUILD FAILED',0),
     (r'Tests FAILED',0),
-    (r'(?m)^\s*(?:FAILED|FAILURE:|\d+\))',0),
+    (r'^\s*(?:FAILED|FAILURE:|\d+\))',_re.M),
     (r'\brc\s*=\s*1\b',0),
     (r'exit code 1\b',0),
     (r'FAILURES!!!',0)]
@@ -258,7 +258,7 @@ def _read_log(txt,has_tests):
             le=txt.find('\n',m.start())
             if le<0: le=m.end()
             fails.append(txt[ls:le].strip()[:80])
-    rc0=bool(_re.search(r'BUILD SUCCESSFUL|\brc\s*=\s*0\b|exit code 0\b|(?m)^OK$',txt))
+    rc0=bool(_re.search(r'BUILD SUCCESSFUL|\brc\s*=\s*0\b|exit code 0\b|^OK$',txt,flags=_re.M))
     counts=[]
     for p in _COUNT_PATS:
         for m in _re.finditer(p,txt,flags=_re.I):
