@@ -106,5 +106,25 @@ if [ -n "$CL" ] && [ "$CL" != "$LOCAL_SIZE" ]; then
 fi
 echo "   التحميل شغال: $API_SIZE بايت (content-length=${CL:-غير متاح})"
 
+echo "— تشغيل البوابة من main على الإصدار (مش من كوميت التاج)"
+gh workflow run signing-guard.yml --repo "$REPO" --ref main -f tag="$TAG"
+GATE=""
+for i in 1 2 3 4 5 6 7 8; do
+  sleep 5
+  GATE="$(gh run list --repo "$REPO" --workflow signing-guard.yml --limit 10 \
+          --json databaseId,event,createdAt --jq '[.[] | select(.event=="workflow_dispatch")][0].databaseId' 2>/dev/null || true)"
+  [ -n "$GATE" ] && [ "$GATE" != "null" ] && break
+done
+if [ -z "$GATE" ] || [ "$GATE" = "null" ]; then
+  echo "::warning::مقدرتش ألاقي run البوابة — اتأكد يدوي: gh run list --repo $REPO --workflow signing-guard.yml"
+else
+  echo "   بوابة: https://github.com/$REPO/actions/runs/$GATE"
+  if ! gh run watch "$GATE" --repo "$REPO" --exit-status --interval 5 >/dev/null 2>&1; then
+    echo "::error::البوابة رفضت الإصدار $TAG — https://github.com/$REPO/actions/runs/$GATE" >&2
+    exit 1
+  fi
+  echo "   البوابة عدّت"
+fi
+
 gh release view "$TAG" --repo "$REPO" --json isDraft,assets --jq '"isDraft=\(.isDraft)", (.assets[] | "  \(.name)  \(.size) bytes")'
 echo "تم الرفع والنشر: $TAG"
