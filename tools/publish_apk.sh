@@ -52,8 +52,9 @@ DIRTY_JSON="[]"
 
 echo "— عدد التستات من اللوج المنشور"
 TESTS_COUNT="$(python3 "$HERE/signing_guard.py" --apk "$APK" --registry "$tmp/fp.json" \
-               --log-url "$LOG_URL" --print-tests-count 2>/dev/null || echo 0)"
-echo "   $TESTS_COUNT"
+               --log-url "$LOG_URL" --print-tests-count 2>/dev/null | head -1 || true)"
+case "$TESTS_COUNT" in ''|*[!0-9]*) TESTS_COUNT=0;; esac
+echo "   عدد التستات: $TESTS_COUNT"
 
 APK_SHA256="$(sha256sum "$APK" | cut -d' ' -f1)"
 python3 - "$tmp/test-proof.json" "$REPO" "$HAS_TESTS" "$TESTS_COUNT" "$TESTS_CMD" "$BUILD_CMD" "$LOG_URL" "$APK_SHA256" "$DIRTY_JSON" <<'PY'
@@ -100,11 +101,20 @@ API_SIZE="$(echo "$ASSET_JSON" | awk '{print $2}')"
 URL="$(echo "$ASSET_JSON" | awk '{print $3}')"
 LOCAL_SIZE="$(stat -c%s "$APK" 2>/dev/null || stat -f%z "$APK")"
 [ "$API_SIZE" = "$LOCAL_SIZE" ] || { echo "::error::حجم الأصل $API_SIZE مش حجم الملف $LOCAL_SIZE" >&2; exit 1; }
+# HEAD مع التوكن بيرجّع content-length = 0 على GitHub؛ بنجرّب Range 0-0 ونقرا Content-Range،
+# ولو لسه مش معروف بننزّل الملف ونقيسه. الفشل بس لو الحجم معروف ومش مطابق.
 CL="$(curl -sS -L -I -H "Authorization: token ${GH_TOKEN}" -H "Accept: application/octet-stream" "$URL" 2>/dev/null | tr -d '\r' | awk 'tolower($1)=="content-length:"{v=$2} END{print v}')"
-if [ -n "$CL" ] && [ "$CL" != "$LOCAL_SIZE" ]; then
-  echo "::error::content-length من لينك التحميل ($CL) مش حجم الملف ($LOCAL_SIZE)" >&2; exit 1
+if [ -z "$CL" ] || [ "$CL" = "0" ]; then
+  CL="$(curl -sS -L -r 0-0 -D - -o /dev/null -H "Authorization: token ${GH_TOKEN}" -H "Accept: application/octet-stream" "$URL" 2>/dev/null | tr -d '\r' | awk 'tolower($1)=="content-range:"{split($2,a,"/"); v=a[2]} END{print v}')"
 fi
-echo "   التحميل شغال: $API_SIZE بايت (content-length=${CL:-غير متاح})"
+if [ -z "$CL" ] || [ "$CL" = "0" ]; then
+  curl -sS -L -H "Authorization: token ${GH_TOKEN}" -H "Accept: application/octet-stream" "$URL" -o "$tmp/dl.apk" 2>/dev/null || true
+  if [ -s "$tmp/dl.apk" ]; then CL="$(stat -c%s "$tmp/dl.apk" 2>/dev/null || stat -f%z "$tmp/dl.apk")"; fi
+fi
+if [ -n "$CL" ] && [ "$CL" != "0" ] && [ "$CL" != "$LOCAL_SIZE" ]; then
+  echo "::error::حجم لينك التحميل ($CL) مش حجم الملف ($LOCAL_SIZE)" >&2; exit 1
+fi
+echo "   التحميل شغال: $API_SIZE بايت (content-length=${CL:-غير معروف — الحجم من API مطابق})"
 
 echo "— تشغيل البوابة من main على الإصدار (مش من كوميت التاج)"
 gh workflow run signing-guard.yml --repo "$REPO" --ref main -f tag="$TAG"
