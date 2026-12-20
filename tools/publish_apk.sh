@@ -37,6 +37,16 @@ PKG="$(python3 "$HERE/signing_guard.py" --apk "$APK" --registry "$tmp/fp.json" -
 HAS_TESTS="$(python3 -c 'import json,sys;r=json.load(open(sys.argv[1]));print(str(r["apps"].get(sys.argv[2],{}).get("has_tests")).lower())' "$tmp/fp.json" "$PKG")"
 echo "   الحزمة: $PKG · has_tests=$HAS_TESTS"
 
+echo "— فحص التتابع الفعلي (الـAPK المنشور اللي قبله)"
+# السجل بيقول الختم الصح للتطبيق. الفحص ده بيقول حاجة تانية: هل الجهاز اللي عليه
+# النسخة المنشورة هيقبل التحديث ده؟ (applicationId · الشهادة · versionCode · سلسلة التدوير)
+CONT_TOKEN="${GITHUB_TOKEN:-$(gh auth token 2>/dev/null || true)}"
+if ! python3 "$HERE/check_continuity.py" --apk "$APK" --repo "$REPO" --tag "$TAG" \
+        --registry "$REGISTRY_URL" --token "$CONT_TOKEN" --allow-first-release; then
+  echo "::error::التتابع مرفوض — التحديث ده مش هيركب على الأجهزة اللي عليها النسخة المنشورة" >&2
+  exit 1
+fi
+
 : "${LOG_URL:?لازم LOG_URL — لينك عام للوج البناء (الحارس بينزّله ويقراه)}"
 : "${BUILD_CMD:?لازم BUILD_CMD — أمر البناء اللي انتج الـAPK}"
 if [ "$HAS_TESTS" != "false" ]; then : "${TESTS_CMD:?لازم TESTS_CMD — أمر التستات اللي اتشغّل}"; fi
