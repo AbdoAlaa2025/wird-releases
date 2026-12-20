@@ -11,6 +11,9 @@ step() {
   printf '{"step":"%s","at":"%s"}\n' "$*" "$(date -u +%FT%TZ)" > /tmp/state.json
   SHA=""
   [ -f /tmp/sha.json ] && SHA=$(python3 -c "import json;print(json.load(open('/tmp/sha.json')).get('sha',''))" 2>/dev/null)
+  if [ -z "$SHA" ]; then
+    SHA=$(curl -sS -H "Authorization: token $T" https://api.github.com/repos/AbdoAlaa2025/wird-releases/contents/build-state.json 2>/dev/null | python3 -c "import sys,json;print(json.load(sys.stdin).get('sha',''))" 2>/dev/null)
+  fi
   curl -sS -X PUT -H "Authorization: token $T" -H 'Accept: application/vnd.github+json' \
     https://api.github.com/repos/AbdoAlaa2025/wird-releases/contents/build-state.json \
     -d "$(python3 - "$SHA" <<'PY'
