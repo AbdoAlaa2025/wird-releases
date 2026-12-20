@@ -103,13 +103,30 @@ jobs:
             exit 1
           fi
           cat /tmp/proof/test-proof.json
-          for k in run_id commit_sha repo workflow_name; do
-            v=$(jq -r --arg k "$k" '.[$k] // empty' /tmp/proof/test-proof.json)
-            if [ -z "$v" ]; then
-              echo "::error::test-proof.json ناقص $k — الإثبات لازم يبقى مربوط بـrun حقيقي من GitHub، مش مكتوب بالإيد"
-              exit 1
+          mode=$(jq -r '.mode // .proof_mode // "ci"' /tmp/proof/test-proof.json)
+          echo "proof_mode=$mode"
+          if [ "$mode" = "local" ]; then
+            for k in log_url apk_sha256 build_cmd; do
+              v=$(jq -r --arg k "$k" '.[$k] // empty' /tmp/proof/test-proof.json)
+              if [ -z "$v" ]; then
+                echo "::error::test-proof.json (local) ناقص $k"; exit 1
+              fi
+            done
+            if ! jq -e '.dirty_files | type == "array"' /tmp/proof/test-proof.json >/dev/null; then
+              echo "::error::test-proof.json مفيهوش dirty_files كقائمة"; exit 1
             fi
-          done
+            if [ "$(jq -r '.dirty_files | length' /tmp/proof/test-proof.json)" != "0" ]; then
+              echo "::error::dirty_files مش فاضية — البناء اتعمل على شجرة متعدّلة"; exit 1
+            fi
+          else
+            for k in run_id commit_sha repo workflow_name; do
+              v=$(jq -r --arg k "$k" '.[$k] // empty' /tmp/proof/test-proof.json)
+              if [ -z "$v" ]; then
+                echo "::error::test-proof.json ناقص $k — الإثبات لازم يبقى مربوط بـrun حقيقي من GitHub، مش مكتوب بالإيد"
+                exit 1
+              fi
+            done
+          fi
           echo "— الإثبات شكله سليم؛ الحارس هيتأكد من الـrun من GitHub بنفسه"
 
       - name: فحص أصول الإصدار
