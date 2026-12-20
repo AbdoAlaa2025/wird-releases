@@ -111,15 +111,20 @@ jobs:
             exit 1
           fi
           cat /tmp/proof/test-proof.json
-          mode=$(jq -r '.mode // .proof_mode // "ci"' /tmp/proof/test-proof.json)
+          # الوضع من الإثبات نفسه، وإلا من سياسة السجل (_publish_policy.proof_mode) — مش "ci" افتراضي
+          mode=$(jq -r --slurpfile reg /tmp/fp.json '.mode // .proof_mode // ($reg[0]._publish_policy.proof_mode // "ci")' /tmp/proof/test-proof.json)
           echo "proof_mode=$mode"
           if [ "$mode" = "local" ]; then
-            for k in log_url apk_sha256 build_cmd; do
+            for k in apk_sha256 build_cmd; do
               v=$(jq -r --arg k "$k" '.[$k] // empty' /tmp/proof/test-proof.json)
               if [ -z "$v" ]; then
                 echo "::error::test-proof.json (local) ناقص $k"; exit 1
               fi
             done
+            # log_url هو الاسم الأساسي، وtests_log مقبول كاسم بديل
+            if [ -z "$(jq -r '.log_url // .tests_log // empty' /tmp/proof/test-proof.json)" ]; then
+              echo "::error::test-proof.json (local) ناقص log_url (أو tests_log)"; exit 1
+            fi
             if ! jq -e '.dirty_files | type == "array"' /tmp/proof/test-proof.json >/dev/null; then
               echo "::error::test-proof.json مفيهوش dirty_files كقائمة"; exit 1
             fi
