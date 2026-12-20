@@ -14,25 +14,154 @@ def der_to_fp(der):
         if line.startswith('subject='): subj=line.split('=',1)[1]
     return fp,subj
 
-def cert_of(path):
+
+def _der_fp(der):
+    open('/tmp/_v.der','wb').write(der)
+    out=subprocess.run(['openssl','x509','-inform','DER','-in','/tmp/_v.der','-noout','-fingerprint','-sha256','-subject'],capture_output=True,text=True).stdout
+    fp=None; subj=''
+    for line in out.splitlines():
+        if line.startswith('sha256 Fingerprint='): fp=line.split('=',1)[1].replace(':','').lower()
+        if line.startswith('subject='): subj=line.split('=',1)[1]
+    return fp,subj
+
+def _seq(b,off):
+    """بيقرا uint32 طول بعده بيانات — بيرجّع (البيانات, الموضع اللي بعده)."""
+    ln=struct.unpack_from('<I',b,off)[0]
+    return b[off+4:off+4+ln], off+4+ln
+
+def _signers(value):
+    """بيرجّع [(certs list, attrs list)] من بلوك v2/v3."""
+    out=[]
+    try:
+        signers, _ = _seq(value, 0)
+        p=0
+        while p < len(signers):
+            signer, p = _seq(signers, p)
+            signed, _ = _seq(signer, 0)
+            digests, q = _seq(signed, 0)
+            certs, q = _seq(signed, q)
+            minmax = 8 if len(signed) - q >= 8 else 0   # v3 فيها min/max sdk
+            attrs, q2 = _seq(signed, q + minmax)
+            cl=[]
+            cp=0
+            while cp < len(certs):
+                c, cp = _seq(certs, cp)
+                cl.append(c)
+            al=[]
+            ap=0
+            while ap < len(attrs):
+                aid=struct.unpack_from('<I',attrs,ap)[0]; ap+=4
+                aval, ap = _seq(attrs, ap)
+                al.append((aid, aval))
+            out.append((cl, al))
+    except Exception:
+        pass
+    return out
+
+def _lineage(attrs):
+    """بيرجّع قايمة شهادات السلسلة (من الأقدم للأحدث) من proof-of-rotation."""
+    for aid, aval in attrs:
+        if aid != 0x3ba06f8c:
+            continue
+        try:
+            ver=struct.unpack_from('<I',aval,0)[0]
+            p=4; nodes=[]
+            while p < len(aval):
+                cert, p = _seq(aval, p)
+                if p+4 <= len(aval): p+=4          # flags
+                if not cert: break
+                nodes.append(cert)
+            if len(nodes) >= 2:
+                return nodes
+        except Exception:
+            return []
+    return []
+
+def signing_info(path):
+    """بيرجّع dict: identity · v3 · v2 · lineage (بصمات) · subjects."""
     b=open(path,'rb').read()
+    info={'identity':None,'v3':None,'v2':None,'lineage':[],'subject':'','error':None}
     try:
         i=b.rfind(b'PK\x05\x06'); cd=struct.unpack_from('<I',b,i+16)[0]
-        if b[cd-16:cd]==b'APK Sig Block 42':
-            sz=struct.unpack_from('<Q',b,cd-24)[0]; st=cd-8-sz; p=st+8; pairs={}
-            while p<cd-24:
-                ln=struct.unpack_from('<Q',b,p)[0]; pid=struct.unpack_from('<I',b,p+8)[0]
-                pairs[pid]=b[p+12:p+8+ln]; p+=8+ln
-            for pid in (0x7109871a,0xf05368c0):
-                if pid in pairs:
-                    val=pairs[pid]; s=struct.unpack_from('<I',val,0)[0]; sg=val[4:4+s]
-                    sl=struct.unpack_from('<I',sg,0)[0]; signer=sg[4:4+sl]
-                    sdl=struct.unpack_from('<I',signer,0)[0]; signed=signer[4:4+sdl]
-                    dl=struct.unpack_from('<I',signed,0)[0]
-                    cl=struct.unpack_from('<I',signed,4+dl)[0]; certs=signed[8+dl:8+dl+cl]
-                    ln=struct.unpack_from('<I',certs,0)[0]
-                    return der_to_fp(certs[4:4+ln])
-    except Exception: pass
+        if b[cd-16:cd]!=b'APK Sig Block 42':
+            raise ValueError('مفيش APK Signing Block')
+        sz=struct.unpack_from('<Q',b,cd-24)[0]; st=cd-8-sz; p=st+8; pairs={}
+        while p<cd-24:
+            ln=struct.unpack_from('<Q',b,p)[0]; pid=struct.unpack_from('<I',b,p+8)[0]
+            pairs[pid]=b[p+12:p+8+ln]; p+=8+ln
+        v3=pairs.get(0x7109871a); v2=pairs.get(0xf05368c0)
+        if v3:
+            for certs, attrs in _signers(v3):
+                if not certs: continue
+                lin=_lineage(attrs)
+                info['v3']=_der_fp(certs[0])[0]
+                if lin:
+                    fps=[]
+                    for c in lin:
+                        fp,subj=_der_fp(c)
+                        if not fp: fps=[]; break
+                        fps.append(fp)
+                    if fps:
+                        info['lineage']=fps
+                        info['identity']=fps[-1]
+                if info['identity']: break
+            if not info['identity'] and info['v3']:
+                info['identity']=info['v3']
+        if v2 and not info['v2']:
+            for certs, attrs in _signers(v2):
+                if certs:
+                    info['v2']=_der_fp(certs[0])[0]; break
+        if not info['identity']:
+            info['identity']=info['v2']
+        if info['identity']:
+            for c in ([] if not v3 else []):
+                pass
+        if info['identity']:
+            info['subject']=info.get('subject') or ''
+    except Exception as e:
+        info['error']=str(e)[:80]
+    return info
+
+
+def identity_check(fp, si, debug_certs):
+    """قاعدة الهوية: لو في سلسلة تدوير، الهوية آخر عنصر فيها، والأقدم مسموح يكون debug.
+    آخر عنصر debug = مرفوض. مفيش سلسلة = الموقّع الوحيد لازم يطابق، وأي debug مرفوض."""
+    errs=[]
+    chain=[(x or '').lower() for x in (si.get('lineage') or [])]
+    fp=(fp or '').lower()
+    if chain:
+        if chain[-1] in debug_certs:
+            errs.append('آخر عنصر في سلسلة التدوير مفتاح debug (%s) — التدوير لازم ينتهي بمفتاح إصدار'%chain[-1][:16])
+        if fp and fp!=chain[-1]:
+            errs.append('هوية السلسلة (%s) مش الختم اللي اتقرا (%s)'%(chain[-1][:16],fp[:16]))
+        # أصل debug في سلسلة سليمة = تدوير شرعي، مش خطأ
+    elif fp and fp in debug_certs:
+        errs.append('الختم %s ختم debug keystore معروف — مرفوض'%fp[:16])
+    return errs
+
+def cert_of(path):
+    """(بصمة هوية التطبيق, subject) — بيعتمد على سلسلة التدوير لو موجودة."""
+    si=signing_info(path)
+    if si['identity']:
+        subj=''
+        try:
+            b=open(path,'rb').read()
+            # subject من الشهادة الحالية
+            i=b.rfind(b'PK\x05\x06'); cd=struct.unpack_from('<I',b,i+16)[0]
+            if b[cd-16:cd]==b'APK Sig Block 42':
+                sz=struct.unpack_from('<Q',b,cd-24)[0]; st=cd-8-sz; p=st+8
+                while p<cd-24:
+                    ln=struct.unpack_from('<Q',b,p)[0]; pid=struct.unpack_from('<I',b,p+8)[0]
+                    if pid in (0x7109871a,0xf05368c0):
+                        for certs,attrs in _signers(b[p+12:p+8+ln]):
+                            if certs:
+                                subj=_der_fp(certs[0])[1]; break
+                        break
+                    p+=8+ln
+        except Exception:
+            pass
+        return si['identity'], subj
+    # APK قديم بـv1 بس
     z=zipfile.ZipFile(path)
     for n in z.namelist():
         if n.startswith('META-INF/') and n.upper().endswith(('.RSA','.DSA','.EC')):
@@ -442,8 +571,8 @@ def main():
             errs.append('الختم ده قديم ومسجّل تاريخيًا للتطبيق (مش الختم الحالي %s) — التحديث مش هيتركب فوق النسخ الحالية'%entry['sha256'])
         else:
             errs.append('الختم غلط: الملف %s != المسجّل %s'%(fp,entry['sha256']))
-    if fp and fp in debug_certs:
-        errs.append('الختم %s ختم debug keystore معروف — مرفوض'%fp)
+    si=signing_info(a.apk)
+    errs.extend(identity_check(fp, si, debug_certs))
     if subj and 'Android Debug' in subj: errs.append('المفتاح مفتاح debug (%s)'%subj)
     if a.preset:
         errs.extend(preset_check(a.preset))
@@ -470,6 +599,7 @@ def main():
             info=pinfo; errs.extend(perrs)
 
     print(json.dumps({'package':pkg,'versionCode':vc,'cert':fp,'expected':(entry or {}).get('sha256'),
+                      'lineage':si.get('lineage') or [],'v3':si.get('v3'),'v2':si.get('v2'),
                       'subject':subj,'has_tests':(entry or {}).get('has_tests'),
                       'test_proof':info,'ok':not errs,'errors':errs},ensure_ascii=False))
     sys.exit(0 if not errs else 1)
