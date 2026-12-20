@@ -450,4 +450,5 @@ def main():
                       'test_proof':info,'ok':not errs,'errors':errs},ensure_ascii=False))
     sys.exit(0 if not errs else 1)
 
-main()
+if __name__ == '__main__':
+    main()
