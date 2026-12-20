@@ -90,6 +90,27 @@ if ! gh release view "$TAG" --repo "$REPO" >/dev/null 2>&1; then
 fi
 gh release upload "$TAG" "$APK" "$tmp/test-proof.json" --repo "$REPO" --clobber
 
+# — مانيفست التحديث: التطبيق بيقرا version.json من releases/latest/download/version.json
+#   فكل إصدار لازم ينشره جنب الـAPK، ومن نفس الـAPK (كود + اسم + بصمة + حجم) مش بإيد.
+LATEST_MANIFEST_URL="https://github.com/$REPO/releases/latest/download/version.json"
+VJ="$tmp/version.json"
+python3 "$HERE/make_version_json.py" --apk "$APK" --tag "$TAG" --repo "$REPO" \
+        --notes "${NOTES_AR:-تحديث جديد من وِرد.}" --patches-file "${PATCHES_FILE:-}" > "$VJ"
+VCODE="$(python3 -c 'import json,sys;print(json.load(open(sys.argv[1]))["versionCode"])' "$VJ")"
+echo "— فحص المانيفست المنشور قبل الرفع (code $VCODE)"
+PRE_HTTP="$(curl -sS -o "$tmp/pre.json" -w '%{http_code}' -L "$LATEST_MANIFEST_URL" 2>/dev/null || echo 000)"
+if [ "$PRE_HTTP" = "200" ]; then
+  PRE_CODE="$(python3 -c 'import json,sys;print(json.load(open(sys.argv[1])).get("versionCode",0))' "$tmp/pre.json" 2>/dev/null || echo 0)"
+  if [ "${PRE_CODE:-0}" -gt "$VCODE" ]; then
+    echo "::error::المانيفست المنشور بيرجّع code $PRE_CODE وهو أحدث من الـAPK ($VCODE) — النشر متوقف." >&2
+    exit 1
+  fi
+  echo "   المنشور: code $PRE_CODE · الجديد: $VCODE — تمام"
+else
+  echo "   مفيش مانيفست منشور دلوقتي (HTTP $PRE_HTTP) — هننشر أول واحد"
+fi
+gh release upload "$TAG" "$VJ" --repo "$REPO" --clobber
+
 echo "— التأكد إن الإصدار منشور مش draft"
 public=0
 for i in 1 2 3 4 5 6; do
@@ -125,6 +146,39 @@ if [ -n "$CL" ] && [ "$CL" != "0" ] && [ "$CL" != "$LOCAL_SIZE" ]; then
   echo "::error::حجم لينك التحميل ($CL) مش حجم الملف ($LOCAL_SIZE)" >&2; exit 1
 fi
 echo "   التحميل شغال: $API_SIZE بايت (content-length=${CL:-غير معروف — الحجم من API مطابق})"
+
+echo "— التأكد إن مسار المانيفست اللي التطبيق بيقراه بيرجع 200 والكود مطابق"
+MOK=0
+for i in 1 2 3 4 5 6 7 8 9 10 11 12; do
+  MH="$(curl -sS -o "$tmp/live.json" -w '%{http_code}' -L "$LATEST_MANIFEST_URL" 2>/dev/null || echo 000)"
+  if [ "$MH" = "200" ]; then
+    MC="$(python3 -c 'import json,sys;print(json.load(open(sys.argv[1])).get("versionCode",0))' "$tmp/live.json" 2>/dev/null || echo 0)"
+    if [ "$MC" = "$VCODE" ]; then MOK=1; break; fi
+    echo "   المحاولة $i: المانيفست بيرجّع code $MC مش $VCODE"
+  else
+    echo "   المحاولة $i: HTTP $MH"
+  fi
+  sleep 10
+done
+if [ "$MOK" != "1" ]; then
+  echo "::error::$LATEST_MANIFEST_URL مش بيرجّع 200 بالكود $VCODE — الأجهزة مش هتشوف التحديث." >&2
+  exit 1
+fi
+echo "   المانيفست شغال: code $VCODE"
+
+echo "— مرآة version.json على main (مصدر واحد، نفس الملف)"
+MSHA="$(curl -sS -H "Authorization: token $GH_TOKEN" "https://api.github.com/repos/$REPO/contents/version.json" 2>/dev/null | python3 -c 'import sys,json;print(json.load(sys.stdin).get("sha",""))' 2>/dev/null || true)"
+python3 - "$VJ" "$MSHA" "$TAG" > "$tmp/mirror.json" <<'PYM'
+import base64, json, sys
+path, sha, tag = sys.argv[1], sys.argv[2], sys.argv[3]
+body = {"message": "manifest: %s" % tag, "branch": "main",
+        "content": base64.b64encode(open(path, "rb").read()).decode()}
+if sha: body["sha"] = sha
+print(json.dumps(body))
+PYM
+curl -sS -X PUT -H "Authorization: token $GH_TOKEN" -H 'Accept: application/vnd.github+json' \
+     "https://api.github.com/repos/$REPO/contents/version.json" \
+     -d @"$tmp/mirror.json" -o "$tmp/mirror-res.json" -w '   مرآة main: HTTP %{http_code}\n' || true
 
 echo "— تشغيل البوابة من main على الإصدار (مش من كوميت التاج)"
 gh workflow run signing-guard.yml --repo "$REPO" --ref main -f tag="$TAG"
