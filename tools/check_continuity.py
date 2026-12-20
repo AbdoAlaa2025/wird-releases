@@ -116,6 +116,8 @@ def find_previous(repo, token, tag, pkg, cand, workdir, registry):
             pass
     saw_any = False
     problems = []
+    read_fail = 0
+    read_ok = 0
     for rp in repos:
         try:
             cands = list_apk_releases(rp, token, exclude_tag=tag)
@@ -131,16 +133,17 @@ def find_previous(repo, token, tag, pkg, cand, workdir, registry):
                 download_asset(r['asset'], token, dest)
                 pf = facts(dest)
             except Exception as e:
+                read_fail += 1
                 problems.append('قراءة %s/%s: %s' % (rp, r['tag'], e))
                 continue
             if pf['package'] == pkg:
                 return 'ok', pf, r['tag'], rp
             else:
+                read_ok += 1
                 problems.append('%s/%s حزمة تانية (%s)' % (rp, r['tag'], pf['package']))
-    if not saw_any and not problems:
+    # مفيش إصدارات خالص، أو كل الإصدارات اتقرت ومالهاش نفس الحزمة => أول نشر للحزمة دي
+    if read_fail == 0:
         return 'none', None, None, None
-    if not saw_any:
-        return 'error', None, None, None
     return 'error', None, None, None
 
 
