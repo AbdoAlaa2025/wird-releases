@@ -187,6 +187,16 @@ def _download_artifact(url,token):
 
 
 import re as _re
+_SUMMARY_PATS=[
+    r'SUMMARY:[^\n]*?(\d+)\s+(?:checks?|tests?|assertions?)',
+    r'Total (?:tests?|checks?):\s*(\d+)',
+    r'Tests run:\s*(\d+)',
+    r'Ran (\d+) tests?',
+    r'(\d+)\s+tests?\s+completed',
+    r'Tests:\s+(\d+)\s+passed',
+    r'collected\s+(\d+)\s+items',
+    r'OK \((\d+) tests?\)',
+    r'(\d+)\s+tests?\s+(?:passed|executed)']
 _COUNT_PATS=[r'(\d+)\s+tests?\s+completed', r'Tests run:\s*(\d+)', r'(\d+)\s+passing',
              r'Tests:\s+(\d+)\s+passed', r'(\d+)\s+passed', r'collected\s+(\d+)\s+items',
              r'(\d+)\s+tests?\s+(?:passed|run|executed|found)', r'Total tests?:\s*(\d+)',
@@ -200,6 +210,27 @@ _FAIL_PATS=[
     (r'exit code 1\b',0),
     (r'FAILURES!!!',0)]
 
+
+def count_tests(txt):
+    """لو في سطر ملخّص صريح، رقمه هو الرقم. غير كده بنجمع أعداد السطور.
+    (لوج فيه سطر لكل ملف + سطر SUMMARY لازم يتقرا مرة واحدة، مش مرتين.)"""
+    summary=[]
+    for p in _SUMMARY_PATS:
+        for m in _re.finditer(p,txt,flags=_re.I):
+            try: summary.append(int(m.group(1)))
+            except Exception: pass
+    if summary:
+        return max(summary)
+    per=[]
+    for line in txt.splitlines():
+        line_counts=[]
+        for p in _COUNT_PATS:
+            for m in _re.finditer(p,line,flags=_re.I):
+                try: line_counts.append(int(m.group(1)))
+                except Exception: pass
+        if line_counts: per.append(max(line_counts))
+    return sum(per) if per else 0
+
 def run_logs(run_id,repo,token):
     """كل ملفات اللوج بتاعة الـrun: {اسم الملف: النص}."""
     import io
@@ -211,19 +242,13 @@ def parse_tests(logs):
     """بيرجّع (عدد التستات, أدلة الفشل, ملفات التستات)."""
     test_logs={n:t for n,t in logs.items() if 'test' in n.lower()}
     if not test_logs: return 0,[],'__none__'
-    counts=[]; fails=[]
+    fails=[]; counts=[]
     for name,txt in test_logs.items():
-        for line in txt.splitlines():
-            per_line=[]
-            for p in _COUNT_PATS:
-                for m in _re.finditer(p,line,flags=_re.I):
-                    try: per_line.append(int(m.group(1)))
-                    except Exception: pass
-            if per_line: counts.append(max(per_line))
+        counts.append(count_tests(txt))
         for p in _FAIL_PATS:
             for m in _re.finditer(p,txt,flags=_re.I):
                 fails.append('%s: %s'%(name.split('/')[-1],m.group(0)[:60]))
-    return (sum(counts) if counts else 0), fails[:5], ','.join(sorted(n.split('/')[-1] for n in test_logs))[:200]
+    return (max(counts) if counts else 0), fails[:5], ','.join(sorted(n.split('/')[-1] for n in test_logs))[:200]
 
 def bind_apk_to_run(run_id,repo,token,want_sha):
     """بيربط الـAPK بالـrun: لازم الملف يبقى موجود بنفس البصمة جوه artifact من نفس الـrun."""
@@ -263,15 +288,7 @@ def _read_log(txt,has_tests):
             if le<0: le=m.end()
             fails.append(txt[ls:le].strip()[:80])
     rc0=bool(_re.search(r'BUILD SUCCESSFUL|\brc\s*=\s*0\b|exit code 0\b|^OK$',txt,flags=_re.M))
-    counts=[]
-    for line in txt.splitlines():
-        per_line=[]
-        for p in _COUNT_PATS:
-            for m in _re.finditer(p,line,flags=_re.I):
-                try: per_line.append(int(m.group(1)))
-                except Exception: pass
-        if per_line: counts.append(max(per_line))
-    return (sum(counts) if counts else 0), fails[:6], rc0
+    return count_tests(txt), fails[:6], rc0
 
 def verify_proof(proof_path,repo_expected,has_tests,token,mode='ci'):
     errs=[]; info={}
