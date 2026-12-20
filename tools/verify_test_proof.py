@@ -120,7 +120,8 @@ def main():
         repos.append("pharmacy-releases")
     if not repos:
         repos = [os.environ.get("GITHUB_REPOSITORY", "")]
-    repos = [r for r in dict.fromkeys(repos) if r]
+    owner = os.environ.get('AUDIT_OWNER') or (os.environ.get('GITHUB_REPOSITORY','').split('/')[0]) or 'AbdoAlaa2025'
+    repos = [r if '/' in r else owner + '/' + r for r in dict.fromkeys(repos) if r]
 
     since = datetime.datetime.now(datetime.timezone.utc) - datetime.timedelta(hours=a.hours)
     rows = []
