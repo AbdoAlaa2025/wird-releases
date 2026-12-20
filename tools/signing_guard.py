@@ -29,6 +29,19 @@ def _seq(b,off):
     ln=struct.unpack_from('<I',b,off)[0]
     return b[off+4:off+4+ln], off+4+ln
 
+
+def _attrs(blob):
+    """[(id, value)] من بلوب الخصائص."""
+    out=[]; p=0
+    while p+4 <= len(blob):
+        aid=struct.unpack_from('<I',blob,p)[0]; p+=4
+        try:
+            val,p = _seq(blob,p)
+        except Exception:
+            break
+        out.append((aid,val))
+    return out
+
 def _signers(value, v3=False):
     """بيرجّع [(certs list, attrs list)] من بلوك v2/v3.
     بلوك v3 فيه min/max SDK (٨ بايت) قبل الخصائص — v2 مفيهوش."""
@@ -48,12 +61,16 @@ def _signers(value, v3=False):
             while cp < len(certs):
                 c, cp = _seq(certs, cp)
                 cl.append(c)
-            al=[]
-            ap=0
-            while ap < len(attrs):
-                aid=struct.unpack_from('<I',attrs,ap)[0]; ap+=4
-                aval, ap = _seq(attrs, ap)
-                al.append((aid, aval))
+            al=_attrs(attrs)
+            if not any(a[0]==0x3ba06f8c for a in al):
+                # apksigner بيلفّ الخصائص في ترميز طول زيادة — بنفكّ طبقة ونحاول تاني
+                try:
+                    inner,_=_seq(attrs,0)
+                    al2=_attrs(inner)
+                    if any(a[0]==0x3ba06f8c for a in al2) or len(al2)>len(al):
+                        al=al2
+                except Exception:
+                    pass
             out.append((cl, al))
     except Exception:
         pass
@@ -97,7 +114,8 @@ def signing_info(path):
             for certs, attrs in _signers(v3, v3=True):
                 if not certs: continue
                 lin=_lineage(attrs)
-                info['v3']=_der_fp(certs[0])[0]
+                v3fp,v3subj=_der_fp(certs[0])
+                info['v3']=v3fp
                 if lin:
                     fps=[]
                     for c in lin:
@@ -107,9 +125,11 @@ def signing_info(path):
                     if fps:
                         info['lineage']=fps
                         info['identity']=fps[-1]
+                        _,info['subject']=_der_fp(lin[-1])
                 if info['identity']: break
             if not info['identity'] and info['v3']:
                 info['identity']=info['v3']
+                info['subject']=v3subj if 'v3subj' in dir() else ''
         if v2 and not info['v2']:
             for certs, attrs in _signers(v2):
                 if certs:
@@ -143,28 +163,10 @@ def identity_check(fp, si, debug_certs):
     return errs
 
 def cert_of(path):
-    """(بصمة هوية التطبيق, subject) — بيعتمد على سلسلة التدوير لو موجودة."""
+    """(بصمة هوية التطبيق, subject) — الهوية من سلسلة التدوير أو موقّع v3."""
     si=signing_info(path)
     if si['identity']:
-        subj=''
-        try:
-            b=open(path,'rb').read()
-            # subject من الشهادة الحالية
-            i=b.rfind(b'PK\x05\x06'); cd=struct.unpack_from('<I',b,i+16)[0]
-            if b[cd-16:cd]==b'APK Sig Block 42':
-                sz=struct.unpack_from('<Q',b,cd-24)[0]; st=cd-8-sz; p=st+8
-                while p<cd-24:
-                    ln=struct.unpack_from('<Q',b,p)[0]; pid=struct.unpack_from('<I',b,p+8)[0]
-                    if pid in (0x7109871a,0xf05368c0,0x1b93ad61):
-                        for certs,attrs in _signers(b[p+12:p+8+ln], v3=(pid!=0x7109871a)):
-                            if certs:
-                                subj=_der_fp(certs[0])[1]; break
-                        break
-                    p+=8+ln
-        except Exception:
-            pass
-        return si['identity'], subj
-    # APK قديم بـv1 بس
+        return si['identity'], (si.get('subject') or '')
     z=zipfile.ZipFile(path)
     for n in z.namelist():
         if n.startswith('META-INF/') and n.upper().endswith(('.RSA','.DSA','.EC')):
