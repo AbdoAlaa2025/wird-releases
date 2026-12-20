@@ -31,6 +31,7 @@ ship_report() {
   R=/tmp/report; rm -rf $R; mkdir -p $R
   cp /tmp/w/app/build/test-results/testReleaseUnitTest/*.xml $R/ 2>/dev/null
   cp $L $R/build.log 2>/dev/null
+  cp /tmp/w/app/build/shots/*.png $R/ 2>/dev/null   # screenshots a render test drew, so they leave the box
   grep -A8 " FAILED$" $L > $R/failures.txt 2>/dev/null
   python3 - <<'PY' > $R/summary.txt 2>&1
 import glob,re,html
