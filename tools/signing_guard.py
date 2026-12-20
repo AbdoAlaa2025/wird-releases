@@ -3,7 +3,7 @@
 """يفشل البناء لو التوقيع مش مطابق للمفتاح المسجّل، أو لو البصمة debug، أو debuggable/testOnly.
 الاستخدام: verify_signing.py app.apk <EXPECTED_SHA256_HEX> [--manifest release.json]
 """
-import sys,zipfile,struct,subprocess,hashlib,json,urllib.request
+import sys,zipfile,struct,subprocess,hashlib,json,urllib.request,os
 
 def der_to_fp(der):
     open('/tmp/_v.der','wb').write(der)
@@ -31,10 +31,13 @@ def _seq(b,off):
 
 
 def _attrs(blob):
-    """[(id, value)] من بلوب الخصائص."""
+    """[(id, value)] من بلوب الخصائص.
+    proof-of-rotation (0x3ba06f8c) قيمته بتمتد لآخر البلوب — مش length-prefixed."""
     out=[]; p=0
     while p+4 <= len(blob):
         aid=struct.unpack_from('<I',blob,p)[0]; p+=4
+        if aid==0x3ba06f8c:
+            out.append((aid, blob[p:])); break
         try:
             val,p = _seq(blob,p)
         except Exception:
@@ -61,6 +64,8 @@ def _signers(value, v3=False):
             while cp < len(certs):
                 c, cp = _seq(certs, cp)
                 cl.append(c)
+            if len(attrs)>=4 and struct.unpack_from('<I',attrs,0)[0]==len(attrs)-4:
+                attrs=attrs[4:]      # apksigner بيلفّ الخصائص في ترميز طول زيادة
             al=_attrs(attrs)
             if not any(a[0]==0x3ba06f8c for a in al):
                 # apksigner بيلفّ الخصائص في ترميز طول زيادة — بنفكّ طبقة ونحاول تاني
@@ -76,23 +81,47 @@ def _signers(value, v3=False):
         pass
     return out
 
+def _scan_certs(blob):
+    """بيمشي على البلوب ويلقط شهادات DER صالحة بالترتيب.
+    مش معتمد على تنسيق الأطوال بالظبط (apksigner بيختلف شكله) — بيتحقق بـopenssl."""
+    out=[]; i=0; n=len(blob)
+    while i < n-4:
+        if blob[i]==0x30 and blob[i+1] in (0x81,0x82,0x83):
+            if blob[i+1]==0x82:
+                ln=(blob[i+2]<<8)|blob[i+3]; hdr=4
+            elif blob[i+1]==0x81:
+                ln=blob[i+2]; hdr=3
+            else:
+                ln=(blob[i+2]<<8)|blob[i+3] if i+3<n else 0; hdr=4
+            der=blob[i:i+hdr+ln]
+            if len(der)==hdr+ln and ln>200:
+                fp,subj=_der_fp(der)
+                if fp:
+                    out.append((fp,subj,der)); i+=hdr+ln; continue
+        i+=1
+    return out
+
 def _lineage(attrs):
-    """بيرجّع قايمة شهادات السلسلة (من الأقدم للأحدث) من proof-of-rotation."""
+    """سلسلة الشهادات (من الأقدم للأحدث) من proof-of-rotation، أو [] لو مفيش."""
     for aid, aval in attrs:
         if aid != 0x3ba06f8c:
             continue
-        try:
-            ver=struct.unpack_from('<I',aval,0)[0]
-            p=4; nodes=[]
-            while p < len(aval):
-                cert, p = _seq(aval, p)
-                if p+4 <= len(aval): p+=4          # flags
-                if not cert: break
-                nodes.append(cert)
-            if len(nodes) >= 2:
-                return nodes
-        except Exception:
-            return []
+        certs=_scan_certs(aval)
+        if len(certs) >= 2:
+            return certs
+        return []
+    return []
+
+
+def chain_check(si):
+    """فحص بنيوي للسلسلة: موقّع v2 لازم يكون أول عنصر فيها (المفتاح القديم).
+    التحقق التشفيري من توقيع الـproof-of-rotation مش متطبق — مسجّل كقيد معروف."""
+    lin=[(x or '').lower() for x in (si.get('lineage') or [])]
+    v2=(si.get('v2') or '').lower()
+    if len(lin) < 2 or not v2:
+        return []
+    if v2 != lin[0]:
+        return ['موقّع v2 (%s) مش أول عنصر في السلسلة (%s) — السلسلة مش متسقة'%(v2[:16],lin[0][:16])]
     return []
 
 def signing_info(path):
@@ -117,15 +146,11 @@ def signing_info(path):
                 v3fp,v3subj=_der_fp(certs[0])
                 info['v3']=v3fp
                 if lin:
-                    fps=[]
-                    for c in lin:
-                        fp,subj=_der_fp(c)
-                        if not fp: fps=[]; break
-                        fps.append(fp)
-                    if fps:
-                        info['lineage']=fps
-                        info['identity']=fps[-1]
-                        _,info['subject']=_der_fp(lin[-1])
+                    info['lineage']=[x[0] for x in lin]
+                    info['identity']=info['lineage'][-1]
+                    info['subject']=lin[-1][1]
+                    info['lineage_subjects']=[x[1] for x in lin]
+                    info['_lineage_der']=[x[2] for x in lin]
                 if info['identity']: break
             if not info['identity'] and info['v3']:
                 info['identity']=info['v3']
@@ -578,6 +603,7 @@ def main():
             errs.append('الختم غلط: الملف %s != المسجّل %s'%(fp,entry['sha256']))
     si=signing_info(a.apk)
     errs.extend(identity_check(fp, si, debug_certs))
+    errs.extend(chain_check(si))
     if subj and 'Android Debug' in subj: errs.append('المفتاح مفتاح debug (%s)'%subj)
     if a.preset:
         errs.extend(preset_check(a.preset))
@@ -605,6 +631,7 @@ def main():
 
     print(json.dumps({'package':pkg,'versionCode':vc,'cert':fp,'expected':(entry or {}).get('sha256'),
                       'lineage':si.get('lineage') or [],'v3':si.get('v3'),'v2':si.get('v2'),
+                      'lineage_consistent':not chain_check(si),
                       'subject':subj,'has_tests':(entry or {}).get('has_tests'),
                       'test_proof':info,'ok':not errs,'errors':errs},ensure_ascii=False))
     sys.exit(0 if not errs else 1)
