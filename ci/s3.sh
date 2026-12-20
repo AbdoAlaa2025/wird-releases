@@ -1,0 +1,122 @@
+#!/bin/bash
+# WIRD build on a throwaway VM, with the test evidence carried off the box.
+# Difference from s2.sh: (1) ONLY=<space separated classes> runs just those classes, so a failure
+# can be re-checked in minutes instead of a two hour suite; (2) the JUnit XML and every failure
+# message are zipped and attached to a prerelease, so nothing depends on the terminal staying alive.
+set -u
+L=/tmp/b.log
+: > $L
+step() {
+  echo "[$(date -u +%H:%M:%S)] $*" | tee -a $L
+  printf '{"step":"%s","at":"%s"}\n' "$*" "$(date -u +%FT%TZ)" > /tmp/state.json
+  SHA=""
+  [ -f /tmp/sha.json ] && SHA=$(python3 -c "import json;print(json.load(open('/tmp/sha.json')).get('sha',''))" 2>/dev/null)
+  curl -sS -X PUT -H "Authorization: token $T" -H 'Accept: application/vnd.github+json' \
+    https://api.github.com/repos/AbdoAlaa2025/wird-releases/contents/build-state.json \
+    -d "$(python3 - "$SHA" <<'PY'
+import json,base64,sys
+body={'message':'state','content':base64.b64encode(open('/tmp/state.json','rb').read()).decode(),'branch':'main'}
+if sys.argv[1]: body['sha']=sys.argv[1]
+print(json.dumps(body))
+PY
+)" -o /tmp/put.json >/dev/null 2>&1
+  python3 -c "import json;d=json.load(open('/tmp/put.json'));open('/tmp/sha.json','w').write(json.dumps({'sha':d['content']['sha']}))" 2>/dev/null
+}
+
+# ---- collect and ship the evidence ------------------------------------------------
+ship_report() {
+  R=/tmp/report; rm -rf $R; mkdir -p $R
+  cp /tmp/w/app/build/test-results/testReleaseUnitTest/*.xml $R/ 2>/dev/null
+  cp $L $R/build.log 2>/dev/null
+  grep -A8 " FAILED$" $L > $R/failures.txt 2>/dev/null
+  python3 - <<'PY' > $R/summary.txt 2>&1
+import glob,re,html
+for p in sorted(glob.glob('/tmp/report/*.xml')):
+    s=open(p,encoding='utf-8',errors='replace').read()
+    for m in re.finditer(r'<testcase name="([^"]+)" classname="([^"]+)"[^>]*>(.*?)</testcase>', s, re.S):
+        body=m.group(3)
+        if '<failure' in body or '<error' in body:
+            msg=re.search(r'<failure[^>]*message="([^"]*)"', body) or re.search(r'<error[^>]*message="([^"]*)"', body)
+            typ=re.search(r'<failure[^>]*type="([^"]*)"', body) or re.search(r'<error[^>]*type="([^"]*)"', body)
+            print('%s.%s | %s | %s' % (m.group(2).split('.')[-1], m.group(1), (typ.group(1) if typ else '?'), html.unescape(msg.group(1))[:300] if msg else ''))
+PY
+  (cd $R && zip -q -r /tmp/report.zip .)
+  step "report $(stat -c%s /tmp/report.zip) bytes"
+  TAG="test-report-$(date -u +%Y%m%d-%H%M)"
+  REL=$(curl -sS -X POST -H "Authorization: token $T" -H 'Accept: application/vnd.github+json' \
+    -d "{\"tag_name\":\"$TAG\",\"name\":\"$TAG\",\"body\":\"test evidence\",\"prerelease\":true}" \
+    https://api.github.com/repos/AbdoAlaa2025/wird-releases/releases)
+  UP=$(echo "$REL" | python3 -c 'import sys,json;print(json.load(sys.stdin).get("upload_url","").split("{")[0])')
+  if [ -n "$UP" ]; then
+    curl -sS -X POST -H "Authorization: token $T" -H 'Content-Type: application/zip' \
+      --data-binary @/tmp/report.zip "$UP?name=report.zip" -o /tmp/a.json -w "report upload %{http_code}\n" | tee -a $L
+    step "report_tag=$TAG"
+  fi
+}
+
+export JAVA_HOME=$(ls -d /tmp/jdk-17* 2>/dev/null | head -1)
+if [ -z "${JAVA_HOME:-}" ] || [ ! -x "$JAVA_HOME/bin/java" ]; then
+  step "jdk"
+  curl -sSL -o /tmp/j.tgz "https://api.adoptium.net/v3/binary/latest/17/ga/linux/x64/jdk/hotspot/normal/eclipse" >>$L 2>&1
+  mkdir -p /tmp/jdk && tar xzf /tmp/j.tgz -C /tmp/jdk --strip-components=1 >>$L 2>&1
+  export JAVA_HOME=/tmp/jdk
+fi
+export PATH=$JAVA_HOME/bin:$PATH
+if [ ! -x /tmp/sdk/build-tools/35.0.0/aapt2 ]; then
+  step "sdk"
+  curl -sSL -o /tmp/c.zip https://dl.google.com/android/repository/commandlinetools-linux-11076708_latest.zip >>$L 2>&1
+  mkdir -p /tmp/cmdt && unzip -q -o /tmp/c.zip -d /tmp/cmdt >>$L 2>&1
+  yes | /tmp/cmdt/cmdline-tools/bin/sdkmanager --sdk_root=/tmp/sdk --licenses >>$L 2>&1
+  /tmp/cmdt/cmdline-tools/bin/sdkmanager --sdk_root=/tmp/sdk "platforms;android-35" "build-tools;35.0.0" >>$L 2>&1
+fi
+HEAD=$(curl -sS -H "Authorization: token $T" https://api.github.com/repos/AbdoAlaa2025/wird-android/branches/work/479-next | python3 -c 'import sys,json;print(json.load(sys.stdin)["commit"]["sha"][:7])' 2>/dev/null)
+step "source $HEAD"
+rm -rf /tmp/w && mkdir -p /tmp/w && cd /tmp/w
+curl -sSL -H "Authorization: token $T" https://api.github.com/repos/AbdoAlaa2025/wird-android/tarball/work/479-next -o /tmp/s.tgz >>$L 2>&1
+tar xzf /tmp/s.tgz --strip-components=1 >>$L 2>&1
+echo "sdk.dir=/tmp/sdk" > local.properties
+
+step "compile"
+./gradlew :app:compileReleaseUnitTestKotlin -PnoMinify --no-daemon --console=plain -g /tmp/.gradle >>$L 2>&1
+RC=$?
+step "compile_rc=$RC"
+if [ "$RC" -ne 0 ]; then echo "COMPILE: FAIL" | tee -a $L; ship_report; exit 1; fi
+echo "COMPILE: PASS" | tee -a $L
+
+FILTER=""
+for c in ${ONLY:-}; do FILTER="$FILTER --tests com.aladdinadv.wird.$c"; done
+step "tests${ONLY:+ only: $ONLY}"
+# shellcheck disable=SC2086
+./gradlew :app:testReleaseUnitTest -PnoMinify --no-daemon --console=plain -g /tmp/.gradle $FILTER >>$L 2>&1
+RC=$?
+step "tests_rc=$RC"
+COUNTS=$(python3 -c "
+import glob,re
+t=f=0
+for p in glob.glob('/tmp/w/app/build/test-results/testReleaseUnitTest/*.xml'):
+    s=open(p,encoding='utf-8',errors='replace').read(4000)
+    m=re.search(r'<testsuite[^>]*tests=\"(\d+)\".*?failures=\"(\d+)\".*?errors=\"(\d+)\"', s, re.S)
+    if m:
+        t+=int(m.group(1)); f+=int(m.group(2))+int(m.group(3))
+print(t, f)
+" 2>/dev/null)
+set -- ${COUNTS:-0 0}
+ship_report
+if [ "$RC" -ne 0 ]; then echo "TESTS: FAIL ($1 run, $2 failed/errored)" | tee -a $L; step "TESTS: FAIL"; exit 1; fi
+echo "TESTS: PASS ($1 tests)" | tee -a $L
+step "TESTS: PASS ($1 tests)"
+if [ -z "${ONLY:-}" ]; then
+  step "assemble"
+  ./gradlew :app:assembleRelease -PnoMinify --no-daemon --console=plain -g /tmp/.gradle -x lintVitalAnalyzeRelease >>$L 2>&1
+  step "assemble_rc=$?"
+  A=/tmp/w/app/build/outputs/apk/release/app-release-unsigned.apk
+  if [ -f "$A" ]; then
+    step "apk $(stat -c%s $A) bytes"
+    TAG="tmp-apk-$(date -u +%H%M)"
+    REL=$(curl -sS -X POST -H "Authorization: token $T" -H 'Accept: application/vnd.github+json' -d "{\"tag_name\":\"$TAG\",\"name\":\"$TAG\",\"body\":\"unsigned\",\"prerelease\":true}" https://api.github.com/repos/AbdoAlaa2025/wird-releases/releases)
+    UP=$(echo "$REL" | python3 -c 'import sys,json;print(json.load(sys.stdin)["upload_url"].split("{")[0])')
+    curl -sS -X POST -H "Authorization: token $T" -H 'Content-Type: application/octet-stream' --data-binary @"$A" "$UP?name=wird-513-unsigned.apk" -o /tmp/a.json -w "upload %{http_code}\n" | tee -a $L
+    step "uploaded $TAG"
+  fi
+fi
+step "done"
