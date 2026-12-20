@@ -56,7 +56,7 @@ TESTS_COUNT="$(python3 "$HERE/signing_guard.py" --apk "$APK" --registry "$tmp/fp
 echo "   $TESTS_COUNT"
 
 APK_SHA256="$(sha256sum "$APK" | cut -d' ' -f1)"
-python3 - "$tmp/proof.json" "$REPO" "$HAS_TESTS" "$TESTS_COUNT" "$TESTS_CMD" "$BUILD_CMD" "$LOG_URL" "$APK_SHA256" "$DIRTY_JSON" <<'PY'
+python3 - "$tmp/test-proof.json" "$REPO" "$HAS_TESTS" "$TESTS_COUNT" "$TESTS_CMD" "$BUILD_CMD" "$LOG_URL" "$APK_SHA256" "$DIRTY_JSON" <<'PY'
 import json,sys,datetime
 out,repo,has,count,tcmd,bcmd,url,sha,dirty=sys.argv[1:10]
 json.dump({"mode":"local","proof_mode":"local",
@@ -67,17 +67,17 @@ json.dump({"mode":"local","proof_mode":"local",
            "ran_at":datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")},
           open(out,"w"),ensure_ascii=False,indent=1)
 PY
-cat "$tmp/proof.json"
+cat "$tmp/test-proof.json"
 
 echo "— الحارس بيتأكد من اللوج ومن الإثبات"
 python3 "$HERE/signing_guard.py" --apk "$APK" --registry "$tmp/fp.json" \
-        --proof "$tmp/proof.json" --repo "$REPO" --require-proof
+        --proof "$tmp/test-proof.json" --repo "$REPO" --require-proof
 
 echo "— الرفع"
 if ! gh release view "$TAG" --repo "$REPO" >/dev/null 2>&1; then
   gh release create "$TAG" --repo "$REPO" --title "$TAG" --notes "release $TAG"
 fi
-gh release upload "$TAG" "$APK" "$tmp/proof.json" --repo "$REPO" --clobber
+gh release upload "$TAG" "$APK" "$tmp/test-proof.json" --repo "$REPO" --clobber
 
 echo "— التأكد إن الإصدار منشور مش draft"
 public=0
