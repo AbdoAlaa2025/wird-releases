@@ -159,6 +159,29 @@ jobs:
           done
           exit $rc
 
+      - name: فحص التتابع الفعلي (مقارنة بالـAPK المنشور اللي قبله)
+        # التتابع مش الشهادة بس: نفس applicationId، نفس الشهادة (أو سلسلة تدوير
+        # بتوصل من شهادة المنشور القديم)، وversionCode أكبر. أي واحدة تفشل = رفض.
+        if: github.event_name == 'release' || inputs.tag != ''
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          shopt -s nullglob
+          files=(/tmp/apk/*.apk)
+          if [ ${#files[@]} -eq 0 ]; then
+            echo "مفيش APK في الإصدار — مفيش تتابع يتفحص"
+            exit 0
+          fi
+          rc=0
+          for f in "${files[@]}"; do
+            echo "— $f"
+            python3 tools/check_continuity.py --apk "$f" --repo "${{ github.repository }}" \
+              --tag "${REL_TAG}" --token "$GITHUB_TOKEN" --registry /tmp/fp.json \
+              --allow-first-release || rc=1
+          done
+          exit $rc
+
       - name: فحص ملفات الـAPK المدفوعة
         if: github.event_name == 'push'
         run: |
