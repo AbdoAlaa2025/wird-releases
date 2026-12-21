@@ -149,6 +149,8 @@ if [ "$RC" -ne 0 ]; then
   echo "FORCE_APK: the suite failed and the build continues to the APK (every remaining failure is listed in the proof)" | tee -a $L
 fi
 if [ "$RC" -eq 0 ]; then echo "TESTS: PASS ($1 tests)" | tee -a $L; step "TESTS: PASS ($1 tests)"; fi
+# The count in the standard form the release guard reads, taken from the JUnit XML above (never typed by hand).
+echo "$1 tests completed, $2 failed" | tee -a $L
 fi
 if [ -z "${ONLY:-}" ] || [ "$APK_ONLY" = "1" ] || [ "${FORCE_APK:-0}" = "1" ] || { [ "$WANT_APK" = "1" ] && [ "${RC:-1}" -eq 0 ]; }; then
   step "assemble"
