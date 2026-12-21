@@ -1,0 +1,18 @@
+{
+ "version": "0.47.63",
+ "versionCode": 513,
+ "commit": "1b3d7a3",
+ "builtAt": "2026-12-21T11:02:07+02:00",
+ "apk": {
+  "url": "https://github.com/AbdoAlaa2025/wird-releases/releases/download/v0.47.63-vc513/wird-513-signed.apk",
+  "size": 162940400,
+  "sha256": "9f2c443694f46eb99e3c29fd0c0dc285b0d35c56a09fde9e463a72e39c82adc4"
+ },
+ "tests": {
+  "run": 82,
+  "failed": 0,
+  "result": "PASS"
+ },
+ "log": "https://wird-download.pages.dev/tests.log",
+ "logMirror": "https://abdoalaa2025.github.io/wird-releases/tests.log"
+}
