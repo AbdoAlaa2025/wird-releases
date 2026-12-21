@@ -101,10 +101,12 @@ python3 "$HERE/signing_guard.py" --apk "$APK" --registry "$tmp/fp.json" \
         --proof "$tmp/test-proof.json" --repo "$REPO" --require-proof
 
 echo "— الرفع"
+# Draft first, then the assets, then publish: there is never a moment where the release is public without its proof.
 if ! gh release view "$TAG" --repo "$REPO" >/dev/null 2>&1; then
-  gh release create "$TAG" --repo "$REPO" --title "$TAG" --notes "release $TAG"
+  gh release create "$TAG" --repo "$REPO" --draft --title "$TAG" --notes "release $TAG"
 fi
 gh release upload "$TAG" "$APK" "$tmp/test-proof.json" --repo "$REPO" --clobber
+gh release edit "$TAG" --repo "$REPO" --draft=false >/dev/null
 
 echo "— التأكد إن الإصدار منشور مش draft"
 public=0
@@ -141,6 +143,20 @@ if [ -n "$CL" ] && [ "$CL" != "0" ] && [ "$CL" != "$LOCAL_SIZE" ]; then
   echo "::error::حجم لينك التحميل ($CL) مش حجم الملف ($LOCAL_SIZE)" >&2; exit 1
 fi
 echo "   التحميل شغال: $API_SIZE بايت (content-length=${CL:-غير معروف — الحجم من API مطابق})"
+
+# Post-publish proof: download the asset from its real link and require the size, the sha256 and a clean zip.
+# A 200 alone is not proof — Pages and GitHub can both answer 200 with a page instead of a file.
+echo "— فحص ما بعد النشر (تنزيل حقيقي)"
+DL="$tmp/dl-verify.apk"
+if ! curl -fsSL -H "Authorization: token ${GH_TOKEN}" -H "Accept: application/octet-stream" "$URL" -o "$DL"; then
+  echo "::error::التحميل من لينك الأصل فشل — مفيش نشر مكتمل" >&2; exit 7
+fi
+DL_SIZE="$(stat -c%s "$DL" 2>/dev/null || stat -f%z "$DL")"
+DL_SHA="$(sha256sum "$DL" | cut -d' ' -f1)"
+[ "$DL_SIZE" = "$LOCAL_SIZE" ] || { echo "::error::حجم الملف المنزّل $DL_SIZE مش $LOCAL_SIZE" >&2; exit 7; }
+[ "$DL_SHA" = "$APK_SHA256" ] || { echo "::error::بصمة الملف المنزّل $DL_SHA مش $APK_SHA256" >&2; exit 7; }
+unzip -tq "$DL" >/dev/null 2>&1 || { echo "::error::الملف المنزّل مش zip سليم" >&2; exit 7; }
+echo "   المنزّل: $DL_SIZE بايت · ${DL_SHA:0:16} · zip سليم"
 
 echo "— تشغيل البوابة من main على الإصدار (مش من كوميت التاج)"
 gh workflow run signing-guard.yml --repo "$REPO" --ref main -f tag="$TAG"
