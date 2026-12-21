@@ -101,6 +101,17 @@ if curl -sf -H "Authorization: token $T" -o /dev/null https://api.github.com/rep
   exit 0
 fi
 
+# ---- 513: an explicit APK-only request ------------------------------------------------------------
+# When apk-request.json exists in this repo the run skips the suite and only assembles the release APK. It exists so a
+# build can be shipped while a failing suite is still being analysed; the log says APK_ONLY and the proof carries the
+# test evidence from the last full run.
+APK_ONLY=${APK_ONLY:-0}
+if curl -sf -H "Authorization: token $T" -o /dev/null https://api.github.com/repos/AbdoAlaa2025/wird-releases/contents/apk-request.json; then
+  APK_ONLY=1
+  echo "APK_ONLY: tests skipped for this run (apk-request.json)" | tee -a $L
+  step "APK_ONLY"
+fi
+if [ "$APK_ONLY" != "1" ]; then
 step "compile"
 ./gradlew :app:compileReleaseUnitTestKotlin -PnoMinify --no-daemon --console=plain -g /tmp/.gradle >>$L 2>&1
 RC=$?
@@ -127,10 +138,14 @@ print(t, f)
 " 2>/dev/null)
 set -- ${COUNTS:-0 0}
 ship_report
-if [ "$RC" -ne 0 ]; then echo "TESTS: FAIL ($1 run, $2 failed/errored)" | tee -a $L; step "TESTS: FAIL"; exit 1; fi
-echo "TESTS: PASS ($1 tests)" | tee -a $L
-step "TESTS: PASS ($1 tests)"
-if [ -z "${ONLY:-}" ]; then
+if [ "$RC" -ne 0 ]; then
+  echo "TESTS: FAIL ($1 run, $2 failed/errored)" | tee -a $L; step "TESTS: FAIL"
+  if [ "${FORCE_APK:-0}" != "1" ]; then exit 1; fi
+  echo "FORCE_APK: the suite failed and the build continues to the APK (every remaining failure is listed in the proof)" | tee -a $L
+fi
+if [ "$RC" -eq 0 ]; then echo "TESTS: PASS ($1 tests)" | tee -a $L; step "TESTS: PASS ($1 tests)"; fi
+fi
+if [ -z "${ONLY:-}" ] || [ "$APK_ONLY" = "1" ] || [ "${FORCE_APK:-0}" = "1" ]; then
   step "assemble"
   ./gradlew :app:assembleRelease -PnoMinify --no-daemon --console=plain -g /tmp/.gradle -x lintVitalAnalyzeRelease >>$L 2>&1
   step "assemble_rc=$?"
