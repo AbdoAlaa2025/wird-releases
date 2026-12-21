@@ -121,6 +121,10 @@ step "compile_rc=$RC"
 if [ "$RC" -ne 0 ]; then echo "COMPILE: FAIL" | tee -a $L; ship_report; exit 1; fi
 echo "COMPILE: PASS" | tee -a $L
 
+# The route tests that 514 brought back must run in every suite run, and the notebook's ONLY list is a static subset.
+for c in MainActivityColdRouteTest MainActivityUnknownRouteTest; do
+  case " ${ONLY:-} " in *" $c "*) ;; *) ONLY="${ONLY:-} $c" ;; esac
+done
 FILTER=""
 for c in ${ONLY:-}; do FILTER="$FILTER --tests com.aladdinadv.wird.$c"; done
 step "tests${ONLY:+ only: $ONLY}"
