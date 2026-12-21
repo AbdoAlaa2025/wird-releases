@@ -45,6 +45,13 @@ jobs:
       - name: release apk
         working-directory: src
         run: ./gradlew --no-daemon --console=plain assembleRelease -PnoMinify -x lintVitalAnalyzeRelease
+      - name: حارس النسخة — النشر بيقف لو الرقم مش متطابق
+        run: |
+          set -euo pipefail
+          curl -fsSL -o /tmp/version_audit.py https://raw.githubusercontent.com/AbdoAlaa2025/update-notify-proof/main/tools/version_audit.py
+          APK=$(ls src/app/build/outputs/apk/release/*.apk | head -1)
+          echo "checking $APK"
+          python3 /tmp/version_audit.py "$APK"
       - uses: actions/upload-artifact@v4
         with:
           name: wird-apk
