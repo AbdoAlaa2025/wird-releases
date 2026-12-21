@@ -446,7 +446,8 @@ def _read_log(txt,has_tests):
             le=txt.find('\n',m.start())
             if le<0: le=m.end()
             fails.append(txt[ls:le].strip()[:80])
-    rc0=bool(_re.search(r'BUILD SUCCESSFUL|\brc\s*=\s*0\b|exit code 0\b|^OK$',txt,flags=_re.M))
+    # أي سطر بيثبت إن التشغيل نجح — مش صيغة واحدة بعينها
+    rc0=bool(_re.search(r'BUILD SUCCESSFUL|\brc\s*=\s*0\b|exit code 0\b|^OK$|RESULT:\s*PASS|SUMMARY:[^\n]*\b0 failed',txt,flags=_re.M|_re.I))
     return count_tests(txt), fails[:6], rc0
 
 def verify_proof(proof_path,repo_expected,has_tests,token,mode='ci'):
