@@ -80,6 +80,27 @@ curl -sSL -H "Authorization: token $T" https://api.github.com/repos/AbdoAlaa2025
 tar xzf /tmp/s.tgz --strip-components=1 >>$L 2>&1
 echo "sdk.dir=/tmp/sdk" > local.properties
 
+# ---- 513: emulator proof build -----------------------------------------------------------------------------------
+# When emu-request.json exists in this repo, build a DEBUG apk (no release key, no signing config) and host it as a
+# release asset of the public proof harness so an emulator job can install it. The asset is deleted after the run.
+if curl -sf -H "Authorization: token $T" -o /dev/null https://api.github.com/repos/AbdoAlaa2025/wird-releases/contents/emu-request.json; then
+  step "emu debug apk"
+  ./gradlew :app:assembleDebug -PnoMinify --no-daemon --console=plain -g /tmp/.gradle >>$L 2>&1
+  A=/tmp/w/app/build/outputs/apk/debug/app-debug.apk
+  if [ ! -f "$A" ]; then echo "EMU: BUILD FAILED" | tee -a $L; step "emu_failed"; ship_report; exit 1; fi
+  echo "EMU: $(stat -c%s "$A") bytes sha256=$(sha256sum "$A" | cut -d' ' -f1)" | tee -a $L
+  TAG="wird-debug-$(date -u +%Y%m%d-%H%M)"
+  REL=$(curl -sS -X POST -H "Authorization: token $T" -H 'Accept: application/vnd.github+json' \
+    -d "{\"tag_name\":\"$TAG\",\"name\":\"$TAG\",\"body\":\"WIRD debug test build for the emulator dialog proof - deleted after the run\",\"prerelease\":true}" \
+    https://api.github.com/repos/AbdoAlaa2025/update-notify-proof/releases)
+  UP=$(echo "$REL" | python3 -c 'import sys,json;print(json.load(sys.stdin).get("upload_url","").split("{")[0])')
+  echo "EMU upload url: $UP" >>$L
+  curl -sS -X POST -H "Authorization: token $T" -H 'Content-Type: application/vnd.android.package-archive' \
+    --data-binary @"$A" "$UP?name=app-debug.apk" -o /tmp/emu_up.json -w "emu upload %{http_code}\n" | tee -a $L
+  step "emu_apk=$TAG"
+  exit 0
+fi
+
 step "compile"
 ./gradlew :app:compileReleaseUnitTestKotlin -PnoMinify --no-daemon --console=plain -g /tmp/.gradle >>$L 2>&1
 RC=$?
