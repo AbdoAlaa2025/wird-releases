@@ -106,10 +106,12 @@ fi
 # build can be shipped while a failing suite is still being analysed; the log says APK_ONLY and the proof carries the
 # test evidence from the last full run.
 APK_ONLY=${APK_ONLY:-0}
-if curl -sf -H "Authorization: token $T" -o /dev/null https://api.github.com/repos/AbdoAlaa2025/wird-releases/contents/apk-request.json; then
-  APK_ONLY=1
-  echo "APK_ONLY: tests skipped for this run (apk-request.json)" | tee -a $L
-  step "APK_ONLY"
+WANT_APK=${WANT_APK:-0}
+if curl -sf -H "Authorization: token $T" -o /tmp/ar.json https://api.github.com/repos/AbdoAlaa2025/wird-releases/contents/apk-request.json; then
+  WANT_APK=1
+  if grep -q '"only"[[:space:]]*:[[:space:]]*true' /tmp/ar.json; then APK_ONLY=1; fi
+  echo "APK_REQUEST: build the apk too (only=$APK_ONLY)" | tee -a $L
+  step "APK_REQUEST want_apk=1 only=$APK_ONLY"
 fi
 if [ "$APK_ONLY" != "1" ]; then
 step "compile"
@@ -137,15 +139,15 @@ for p in glob.glob('/tmp/w/app/build/test-results/testReleaseUnitTest/*.xml'):
 print(t, f)
 " 2>/dev/null)
 set -- ${COUNTS:-0 0}
-ship_report
 if [ "$RC" -ne 0 ]; then
+  ship_report
   echo "TESTS: FAIL ($1 run, $2 failed/errored)" | tee -a $L; step "TESTS: FAIL"
   if [ "${FORCE_APK:-0}" != "1" ]; then exit 1; fi
   echo "FORCE_APK: the suite failed and the build continues to the APK (every remaining failure is listed in the proof)" | tee -a $L
 fi
 if [ "$RC" -eq 0 ]; then echo "TESTS: PASS ($1 tests)" | tee -a $L; step "TESTS: PASS ($1 tests)"; fi
 fi
-if [ -z "${ONLY:-}" ] || [ "$APK_ONLY" = "1" ] || [ "${FORCE_APK:-0}" = "1" ]; then
+if [ -z "${ONLY:-}" ] || [ "$APK_ONLY" = "1" ] || [ "${FORCE_APK:-0}" = "1" ] || { [ "$WANT_APK" = "1" ] && [ "${RC:-1}" -eq 0 ]; }; then
   step "assemble"
   ./gradlew :app:assembleRelease -PnoMinify --no-daemon --console=plain -g /tmp/.gradle -x lintVitalAnalyzeRelease >>$L 2>&1
   step "assemble_rc=$?"
@@ -159,4 +161,7 @@ if [ -z "${ONLY:-}" ] || [ "$APK_ONLY" = "1" ] || [ "${FORCE_APK:-0}" = "1" ]; t
     step "uploaded $TAG"
   fi
 fi
+# Ship the report here as well: the copy taken before the TESTS line stopped at tests_rc and never carried the
+# pass line or the apk facts, and the published proof needs a log that says how the run ended.
+ship_report
 step "done"
