@@ -48,7 +48,7 @@ if [ "$RC" -ne 0 ]; then
 fi
 echo "COMPILE: PASS" | tee -a $L
 step "tests"
-./gradlew :app:testReleaseUnitTest -PnoMinify --no-daemon --console=plain -g /tmp/.gradle >>$L 2>&1
+./gradlew :app:testReleaseUnitTest -PnoMinify --no-daemon --console=plain -g /tmp/.gradle >>$L 2>&1 || exit 1
 RC=$?
 step "tests_rc=$RC"
 COUNTS=$(python3 -c "

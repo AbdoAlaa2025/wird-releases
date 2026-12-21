@@ -9,7 +9,7 @@ echo "sdk.dir=/tmp/sdk" > local.properties
 {
   echo "=== commit ==="
   echo "5002ef2 (511)"
-  ./gradlew :app:testReleaseUnitTest --tests "com.aladdinadv.wird.DesignAShotsTest" --tests "com.aladdinadv.wird.GalleryPinTest" \
+  ./gradlew :app:testReleaseUnitTest --tests "com.aladdinadv.wird.DesignAShotsTest" --tests "com.aladdinadv.wird.GalleryPinTest" \ || exit 1
     -PnoMinify --no-daemon --console=plain -g /tmp/.gradle 2>&1 | tail -40
 } > /tmp/chk.log 2>&1
 echo "CHK_DONE"

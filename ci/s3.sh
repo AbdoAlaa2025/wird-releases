@@ -125,8 +125,11 @@ FILTER=""
 for c in ${ONLY:-}; do FILTER="$FILTER --tests com.aladdinadv.wird.$c"; done
 step "tests${ONLY:+ only: $ONLY}"
 # shellcheck disable=SC2086
-./gradlew :app:testReleaseUnitTest -PnoMinify --no-daemon --console=plain -g /tmp/.gradle $FILTER >>$L 2>&1
-RC=$?
+run_suite() {
+  # shellcheck disable=SC2086
+  ./gradlew :app:testReleaseUnitTest -PnoMinify --no-daemon --console=plain -g /tmp/.gradle $FILTER >>$L 2>&1 || return 1
+}
+if run_suite; then RC=0; else RC=1; fi
 step "tests_rc=$RC"
 COUNTS=$(python3 -c "
 import glob,re

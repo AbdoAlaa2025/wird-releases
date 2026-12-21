@@ -30,7 +30,7 @@ say "=== 512: compile"
 ./gradlew :app:compileReleaseKotlin -PnoMinify --no-daemon --console=plain -g /tmp/.gradle >>$L 2>&1
 RC=$?; say "compile rc=$RC"; [ "$RC" -eq 0 ] || { say "STOP: compile failed"; exit 1; }
 say "=== 512: tests"
-./gradlew :app:testReleaseUnitTest -PnoMinify --no-daemon --console=plain -g /tmp/.gradle >>$L 2>&1
+./gradlew :app:testReleaseUnitTest -PnoMinify --no-daemon --console=plain -g /tmp/.gradle >>$L 2>&1 || exit 1
 RC=$?; say "tests rc=$RC"; [ "$RC" -eq 0 ] || { say "STOP: tests failed"; exit 1; }
 say "=== 512: apk"
 ./gradlew :app:assembleRelease -PnoMinify --no-daemon --console=plain -g /tmp/.gradle >>$L 2>&1
@@ -49,7 +49,7 @@ rm -rf /tmp/w511 && mkdir -p /tmp/w511 && cd /tmp/w511
 curl -sSL -H "Authorization: token $T" https://api.github.com/repos/AbdoAlaa2025/wird-android/tarball/5002ef2 -o /tmp/s511.tar.gz
 tar xzf /tmp/s511.tar.gz --strip-components=1
 echo "sdk.dir=/tmp/sdk" > local.properties
-./gradlew :app:testReleaseUnitTest --tests "com.aladdinadv.wird.DesignAShotsTest" --tests "com.aladdinadv.wird.GalleryPinTest" -PnoMinify --no-daemon --console=plain -g /tmp/.gradle >>$L 2>&1
+./gradlew :app:testReleaseUnitTest --tests "com.aladdinadv.wird.DesignAShotsTest" --tests "com.aladdinadv.wird.GalleryPinTest" -PnoMinify --no-daemon --console=plain -g /tmp/.gradle >>$L 2>&1 || exit 1
 RC=$?; say "check511 rc=$RC"; [ "$RC" -eq 0 ] || { say "STOP: check511 failed"; exit 1; }
 up tmp-chk-511 /tmp/run.log run.log text/plain
 up tmp-run-log /tmp/run.log run.log text/plain
