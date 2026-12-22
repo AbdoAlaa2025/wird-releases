@@ -18,9 +18,25 @@ SHARD=$(echo "$req" | python3 -c "import sys,json,base64;d=json.load(sys.stdin);
 step "mode=$MODE shard=$SHARD"
 
 ensure_release() {
-  api "https://api.github.com/repos/$REPO/releases/tags/$CACHE_TAG" | grep -q '"id"' && return 0
-  api -X POST -d "{\"tag_name\":\"$CACHE_TAG\",\"name\":\"$CACHE_TAG\",\"body\":\"build caches for sharded test runs — deleted when the run is done\",\"prerelease\":true}" \
-    "https://api.github.com/repos/$REPO/releases" >/dev/null
+  # drafts are invisible to releases/tags/<tag>, and this repo ends up with draft releases,
+  # so drop stale drafts with our tag and force the new one to be published.
+  api "https://api.github.com/repos/$REPO/releases?per_page=50" | python3 - "$CACHE_TAG" > /tmp/delids <<'PY2'
+import sys,json
+tag=sys.argv[1]
+try: d=json.load(sys.stdin)
+except Exception: d=[]
+for r in d:
+    if r.get('tag_name')==tag and r.get('draft'): print(r['id'])
+PY2
+  while read -r id; do [ -n "$id" ] && api -X DELETE "https://api.github.com/repos/$REPO/releases/$id" >/dev/null; done < /tmp/delids
+  local rid
+  rid=$(api "https://api.github.com/repos/$REPO/releases/tags/$CACHE_TAG" | python3 -c 'import sys,json;print(json.load(sys.stdin).get("id",""))' 2>/dev/null)
+  if [ -z "$rid" ]; then
+    rid=$(api -X POST -d "{\"tag_name\":\"$CACHE_TAG\",\"name\":\"$CACHE_TAG\",\"body\":\"build caches for sharded test runs\",\"draft\":false,\"prerelease\":true}" \
+      "https://api.github.com/repos/$REPO/releases" | python3 -c 'import sys,json;print(json.load(sys.stdin).get("id",""))')
+    api -X PATCH -d '{"draft":false}' "https://api.github.com/repos/$REPO/releases/$rid" >/dev/null
+  fi
+  step "cache release id=$rid"
 }
 upload() { # file name
   local up; up=$(api "https://api.github.com/repos/$REPO/releases/tags/$CACHE_TAG" | python3 -c 'import sys,json;print(json.load(sys.stdin)["upload_url"].split("{")[0])')
