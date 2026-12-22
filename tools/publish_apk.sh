@@ -84,6 +84,18 @@ TESTS_COUNT="$(python3 "$HERE/signing_guard.py" --apk "$APK" --registry "$tmp/fp
 case "$TESTS_COUNT" in ''|*[!0-9]*) TESTS_COUNT=0;; esac
 echo "   عدد التستات: $TESTS_COUNT"
 
+echo "— بوابة الرن الكامل"
+# رن مخصص (18 كلاس / 82 تست) عدّى البوابة قبل كده وهو مش السويت الكامل،
+# فكلاس بره القايمة ممكن يكون مكسور ومحدش شايفه. من هنا مفيش نشر من رن مخصص.
+MIN_TESTS="${MIN_TESTS:-0}"
+if [ -f "$HERE/full-suite-baseline.json" ]; then
+  B="$(python3 -c 'import json,sys;print(int(json.load(open(sys.argv[1])).get("min_tests",0)))' "$HERE/full-suite-baseline.json" 2>/dev/null || echo 0)"
+  if [ "${B:-0}" -gt "$MIN_TESTS" ]; then MIN_TESTS="$B"; fi
+fi
+echo "   الحد الأدنى للسويت الكامل: $MIN_TESTS تست"
+python3 "$HERE/verify_suite_full.py" --log-url "$LOG_URL" --count "$TESTS_COUNT" --min-tests "$MIN_TESTS" \
+  || { echo "::error::بوابة الرن الكامل رفضت — اللوج مش من رن كامل. مفيش نشر." >&2; exit 9; }
+
 APK_SHA256="$(sha256sum "$APK" | cut -d' ' -f1)"
 python3 - "$tmp/test-proof.json" "$REPO" "$HAS_TESTS" "$TESTS_COUNT" "$TESTS_CMD" "$BUILD_CMD" "$LOG_URL" "$APK_SHA256" "$DIRTY_JSON" <<'PY'
 import json,sys,datetime
