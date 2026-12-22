@@ -147,7 +147,7 @@ if [ "$MODE" = "build" ]; then
   [ "$RC" -ne 0 ] && { echo "COMPILE: FAIL" | tee -a $L; ship_log; exit 1; }
   echo "COMPILE: PASS" | tee -a $L
   step "tar build cache"
-  tar czf /tmp/cache-build.tgz -C /tmp .gradle w/app/build 2>>$L
+  tar czf /tmp/cache-build.tgz --exclude='*/build/test-results' --exclude='*/build/reports' -C /tmp .gradle w/app/build 2>>$L
   step "build tar $(stat -c%s /tmp/cache-build.tgz 2>/dev/null || echo 0)"
   upload /tmp/cache-build.tgz cache-build.tgz
   echo "BUILD: OK" | tee -a $L
@@ -189,18 +189,27 @@ RC=$?; step "compile_rc=$RC"
 echo "COMPILE: PASS" | tee -a $L
 if [ "$HAVE_BUILD_CACHE" = "0" ]; then
   step "tar build cache"
-  tar czf /tmp/cache-build.tgz -C /tmp .gradle w/app/build 2>>$L
+  tar czf /tmp/cache-build.tgz --exclude='*/build/test-results' --exclude='*/build/reports' -C /tmp .gradle w/app/build 2>>$L
   step "build tar $(stat -c%s /tmp/cache-build.tgz 2>/dev/null || echo 0)"
   upload /tmp/cache-build.tgz cache-build.tgz
 fi
 step "tests"
 # shellcheck disable=SC2086
-./gradlew :app:testReleaseUnitTest -PnoMinify --no-daemon --console=plain -g /tmp/.gradle $FILTER >>$L 2>&1
+# A restored build cache can leave another shard's XMLs in test-results; the count below globs that directory, so
+# it must start empty or the number belongs to a different shard.
+rm -rf /tmp/w/app/build/test-results /tmp/w/app/build/reports
+./gradlew :app:testReleaseUnitTest --rerun -PnoMinify --no-daemon --console=plain -g /tmp/.gradle $FILTER >>$L 2>&1
 RC=$?
+# The build cache carries app/build with it, so a restored cache can let Gradle answer :app:testReleaseUnitTest
+# FROM-CACHE - a real number from an older run. That is not a run, so it stops here instead of printing one.
+if grep -qE ":app:testReleaseUnitTest (FROM-CACHE|UP-TO-DATE)" $L; then
+  echo "TESTS: NOT RUN - the test task was served from cache, the number would be stale" | tee -a $L
+  exit 1
+fi
 ADS_RC=0
 if [ "$SHARD" = "0" ]; then
   step "ads tests"
-  ./gradlew :ads:testDebugUnitTest -PnoMinify --no-daemon --console=plain -g /tmp/.gradle >>$L 2>&1
+  ./gradlew :ads:testDebugUnitTest --rerun -PnoMinify --no-daemon --console=plain -g /tmp/.gradle >>$L 2>&1
   ADS_RC=$?
   [ "$ADS_RC" -ne 0 ] && RC=1
 fi
