@@ -5,3 +5,5 @@
 [17:18:04] shard.sh 10635 bytes
 [17:18:05] restore
 [17:18:05] restore
+[17:18:08] missing asset cache-sdk.tgz
+[17:18:08] missing asset cache-sdk.tgz
