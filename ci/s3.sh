@@ -59,17 +59,22 @@ PY
 }
 
 # ---- sharded suite (Colab) ---------------------------------------------------------
-# shard-request.json in wird-releases switches the run to ci/shard.sh: it restores the
-# cached SDK from a release, runs one shard of test classes, and ships that shard's log.
-if curl -sf -H "Authorization: token $T" -o /dev/null https://api.github.com/repos/AbdoAlaa2025/wird-releases/contents/shard-request.json; then
-  echo "HOOK: shard-request found" | tee -a $L
+# shard-request.json switches the run to ci/shard.sh. The marker is read with a tolerant
+# check: curl -f treats a 403 (secondary rate limit) as failure, and that silently sent a
+# sharded run down the full-suite path. Every branch writes build-state so progress is visible.
+step "start"
+SR=$(curl -sS -H "Authorization: token $T" "https://api.github.com/repos/AbdoAlaa2025/wird-releases/contents/shard-request.json" 2>/dev/null)
+step "marker len=${#SR}"
+if echo "$SR" | grep -q '"mode"'; then
+  step "shard mode"
   curl -sSL -H "Authorization: token $T" -H "Accept: application/vnd.github.raw" "https://api.github.com/repos/AbdoAlaa2025/wird-releases/contents/ci/shard.sh?ref=main" -o /tmp/shard.sh >>$L 2>&1
-  echo "HOOK: fetch rc=$? size=$(stat -c%s /tmp/shard.sh 2>/dev/null || echo 0)" | tee -a $L
-  head -c 100 /tmp/shard.sh | tee -a $L; echo | tee -a $L
-  bash -x /tmp/shard.sh 2>&1 | head -80 | tee -a $L
-  echo "HOOK: shard done" | tee -a $L
+  step "shard fetched $(stat -c%s /tmp/shard.sh 2>/dev/null || echo 0) bytes"
+  bash /tmp/shard.sh >>$L 2>&1
+  step "shard exit $?"
+  ship_report
   exit 0
 fi
+step "normal path"
 
 export JAVA_HOME=$(ls -d /tmp/jdk-17* 2>/dev/null | head -1)
 if [ -z "${JAVA_HOME:-}" ] || [ ! -x "$JAVA_HOME/bin/java" ]; then
