@@ -53,3 +53,7 @@ BUILD SUCCESSFUL in 43s
 22 actionable tasks: 5 executed, 17 from cache
 [18:42:03] compile_rc=0
 [18:42:03] compile_rc=0
+COMPILE: PASS
+COMPILE: PASS
+[18:42:05] tar build cache
+[18:42:05] tar build cache
