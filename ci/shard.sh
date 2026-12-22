@@ -9,7 +9,7 @@ L=/tmp/b.log
 REPO=AbdoAlaa2025/wird-releases
 SRC=AbdoAlaa2025/wird-android
 CACHE_TAG=${CACHE_TAG:-wird-test-cache}
-step() { echo "[$(date -u +%H:%M:%S)] $*" | tee -a $L; }
+step() { echo "[$(date -u +%H:%M:%S)] $*" | tee -a $L >&2; }
 api() { curl -sS -H "Authorization: token $T" -H 'Accept: application/vnd.github+json' "$@"; }
 
 req=$(api "https://api.github.com/repos/$REPO/contents/shard-request.json")
