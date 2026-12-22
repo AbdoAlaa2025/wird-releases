@@ -52,14 +52,14 @@ find_asset() {
 tag,name=sys.argv[1],sys.argv[2]
 try: d=json.load(open("/tmp/rels.json"))
 except Exception: d=[]
+up=""
 for r in d:
     if r.get("tag_name")!=tag: continue
-    up=r.get("upload_url","").split("{")[0]
+    if not up: up=r.get("upload_url","").split("{")[0]
     for a in r.get("assets",[]):
         if a["name"]==name:
-            print(a["id"], up); sys.exit()
-    print("", up); sys.exit()
-print("", "")' "$CACHE_TAG" "$1"
+            print(a["id"], r.get("upload_url","").split("{")[0]); sys.exit()
+print("", up)' "$CACHE_TAG" "$1"
 }
 ensure_release() {
   local rel; rel=$(find_rel)
