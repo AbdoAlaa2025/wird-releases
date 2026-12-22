@@ -30,6 +30,7 @@ api() { curl -sS -H "Authorization: token $T" -H 'Accept: application/vnd.github
 req=$(api "https://api.github.com/repos/$REPO/contents/shard-request.json")
 MODE=$(echo "$req" | python3 -c "import sys,json,base64;d=json.load(sys.stdin);print(json.loads(base64.b64decode(d['content']).decode()).get('mode',''))" 2>/dev/null)
 SHARD=$(echo "$req" | python3 -c "import sys,json,base64;d=json.load(sys.stdin);print(json.loads(base64.b64decode(d['content']).decode()).get('shard',0))" 2>/dev/null)
+ONLYONE=$(echo "$req" | python3 -c "import sys,json,base64;d=json.load(sys.stdin);print(json.loads(base64.b64decode(d['content']).decode()).get('only',''))" 2>/dev/null)
 step "mode=$MODE shard=$SHARD req_len=${#req}"
 step "shard.sh $(stat -c%s /tmp/shard.sh 2>/dev/null || echo 0) bytes"
 
@@ -142,9 +143,7 @@ if [ "$MODE" = "build" ]; then
   [ "$RC" -ne 0 ] && { echo "COMPILE: FAIL" | tee -a $L; ship_log; exit 1; }
   echo "COMPILE: PASS" | tee -a $L
   step "tar build cache"
-  tar czf /tmp/cache-build.tgz -C /tmp .gradle 2>>$L
-  tar rf /tmp/cache-build.tgz -C /tmp/w app/build 2>>$L || true
-  gzip -f /tmp/cache-build.tgz 2>>$L || true
+  tar czf /tmp/cache-build.tgz -C /tmp .gradle w/app/build 2>>$L
   step "build tar $(stat -c%s /tmp/cache-build.tgz 2>/dev/null || echo 0)"
   upload /tmp/cache-build.tgz cache-build.tgz
   echo "BUILD: OK" | tee -a $L
@@ -161,6 +160,11 @@ export PATH=$JAVA_HOME/bin:$PATH
 step "restored $(date -u +%H:%M:%S)"
 fetch_src
 step "source $(curl -sS -H "Authorization: token $T" https://api.github.com/repos/$SRC/branches/work/479-next | python3 -c 'import sys,json;print(json.load(sys.stdin)["commit"]["sha"][:7])')"
+HAVE_BUILD_CACHE=0
+if download cache-build.tgz /tmp/cache-build.tgz; then
+  tar xzf /tmp/cache-build.tgz -C /tmp >>$L 2>&1 && HAVE_BUILD_CACHE=1
+fi
+step "build cache: $HAVE_BUILD_CACHE"
 FILTER=$(python3 - "$SHARD" <<'PY'
 import sys, os, glob, hashlib
 n = int(sys.argv[1]); total = int(os.environ.get('SHARDS', '5'))
@@ -172,12 +176,19 @@ print(' '.join('--tests com.aladdinadv.wird.' + c for c in buckets[n]))
 print('SHARD_CLASSES=%d' % len(buckets[n]), file=sys.stderr)
 PY
 )
+if [ -n "$ONLYONE" ]; then FILTER="--tests com.aladdinadv.wird.$ONLYONE"; echo "ONLY: $ONLYONE" | tee -a $L; fi
 echo "SHARD: $SHARD of ${SHARDS:-5} — $(echo $FILTER | wc -w) filters" | tee -a $L
 step "compile"
 ./gradlew :app:compileReleaseUnitTestKotlin -PnoMinify --no-daemon --console=plain -g /tmp/.gradle >>$L 2>&1
 RC=$?; step "compile_rc=$RC"
 [ "$RC" -ne 0 ] && { echo "COMPILE: FAIL" | tee -a $L; exit 1; }
 echo "COMPILE: PASS" | tee -a $L
+if [ "$HAVE_BUILD_CACHE" = "0" ]; then
+  step "tar build cache"
+  tar czf /tmp/cache-build.tgz -C /tmp .gradle w/app/build 2>>$L
+  step "build tar $(stat -c%s /tmp/cache-build.tgz 2>/dev/null || echo 0)"
+  upload /tmp/cache-build.tgz cache-build.tgz
+fi
 step "tests"
 # shellcheck disable=SC2086
 ./gradlew :app:testReleaseUnitTest -PnoMinify --no-daemon --console=plain -g /tmp/.gradle $FILTER >>$L 2>&1
