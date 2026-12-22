@@ -59,6 +59,9 @@ jobs:
       - name: فحص سكربتات البناء (تستات بتفشل من غير ما توقف)
         run: python3 tools/test_rc_scan.py --root .
 
+      - name: فحص زرار التحميل (لازم يرجّع نفس ملف المانيفست)
+        run: python3 tools/check_download_button.py
+
       - name: فحص إعدادات تصدير Godot (مفتاح debug)
         run: |
           set -euo pipefail
