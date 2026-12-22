@@ -63,7 +63,7 @@ PY
 # cached SDK from a release, runs one shard of test classes, and ships that shard's log.
 if curl -sf -H "Authorization: token $T" -o /dev/null https://api.github.com/repos/AbdoAlaa2025/wird-releases/contents/shard-request.json; then
   step "shard mode"
-  curl -sSL -H "Authorization: token $T" https://raw.githubusercontent.com/AbdoAlaa2025/wird-releases/main/ci/shard.sh -o /tmp/shard.sh >>$L 2>&1
+  curl -sSL -H "Authorization: token $T" -H "Accept: application/vnd.github.raw" "https://api.github.com/repos/AbdoAlaa2025/wird-releases/contents/ci/shard.sh?ref=main" -o /tmp/shard.sh >>$L 2>&1
   echo "SHARD_SCRIPT $(stat -c%s /tmp/shard.sh)" | tee -a $L
   bash /tmp/shard.sh
   echo "SHARD_EXIT $?" | tee -a $L
