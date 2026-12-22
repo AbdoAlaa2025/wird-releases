@@ -9,6 +9,8 @@
 # الدليل هو اللوج المنشور على لينك عام: الحارس بينزّله ويقراه بنفسه،
 # وياخد منه عدد التستات و rc=0 وعلامات الفشل.
 # وبعد الرفع: الإصدار لازم يبقى منشور مش draft، والملف لازم ينزل فعلًا.
+# و version.json لازم يبقى مرفوع جوه الإصدار — التطبيق بيقراه من
+# releases/latest/download/version.json، ولو مش موجود التحديث بيموت بـ404.
 set -euo pipefail
 
 APK="${1:?استخدام: LOG_URL=... TESTS_CMD=... BUILD_CMD=... tools/publish_apk.sh <apk> <tag> [owner/repo]}"
@@ -100,12 +102,20 @@ echo "— الحارس بيتأكد من اللوج ومن الإثبات"
 python3 "$HERE/signing_guard.py" --apk "$APK" --registry "$tmp/fp.json" \
         --proof "$tmp/test-proof.json" --repo "$REPO" --require-proof
 
+echo "— تجهيز version.json (التطبيق بيقراه من releases/latest/download/version.json)"
+# الغياب هنا هو اللي وقّف تحديث وِرد: إصدار 513 اترفع من غير version.json،
+# فالتطبيق جاله 404 وحوّله لرسالة «الملف مش مطابق».
+python3 "$HERE/make_version_json.py" --apk "$APK" --tag "$TAG" --repo "$REPO" \
+        ${NOTES_AR:+--notes "$NOTES_AR"} > "$tmp/version.json" || { echo "::error::مقدرتش أبني version.json" >&2; exit 8; }
+cat "$tmp/version.json"; echo
+VC="$(python3 -c 'import json,sys;print(json.load(open(sys.argv[1]))["versionCode"])' "$tmp/version.json")"
+
 echo "— الرفع"
 # Draft first, then the assets, then publish: there is never a moment where the release is public without its proof.
 if ! gh release view "$TAG" --repo "$REPO" >/dev/null 2>&1; then
   gh release create "$TAG" --repo "$REPO" --draft --title "$TAG" --notes "release $TAG"
 fi
-gh release upload "$TAG" "$APK" "$tmp/test-proof.json" --repo "$REPO" --clobber
+gh release upload "$TAG" "$APK" "$tmp/test-proof.json" "$tmp/version.json" --repo "$REPO" --clobber
 gh release edit "$TAG" --repo "$REPO" --draft=false >/dev/null
 
 echo "— التأكد إن الإصدار منشور مش draft"
@@ -177,6 +187,11 @@ else
   fi
   echo "   البوابة عدّت"
 fi
+
+echo "— التأكد إن مانيفست التطبيق بيرجّع 200 ومطابق للـAPK (ده اللي بيقفله المستخدم)"
+python3 "$HERE/verify_version_json.py" \
+        --url "https://github.com/$REPO/releases/latest/download/version.json" \
+        --apk "$APK" --version-code "$VC" || exit 8
 
 gh release view "$TAG" --repo "$REPO" --json isDraft,assets --jq '"isDraft=\(.isDraft)", (.assets[] | "  \(.name)  \(.size) bytes")'
 echo "تم الرفع والنشر: $TAG"
