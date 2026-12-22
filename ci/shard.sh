@@ -1,0 +1,121 @@
+#!/bin/bash
+# shard.sh — WIRD test suite in pieces that fit a Colab session.
+# mode=prime : download JDK+SDK, compile, then upload the caches to a release so later sessions skip the setup.
+# mode=shard : restore the caches, run one shard of test classes, upload the shard log + junit xml.
+# The notebook cell runs ci/s3.sh; s3.sh delegates here when shard-request.json exists.
+set -u
+L=/tmp/b.log
+: > $L
+REPO=AbdoAlaa2025/wird-releases
+SRC=AbdoAlaa2025/wird-android
+CACHE_TAG=${CACHE_TAG:-wird-test-cache}
+step() { echo "[$(date -u +%H:%M:%S)] $*" | tee -a $L; }
+api() { curl -sS -H "Authorization: token $T" -H 'Accept: application/vnd.github+json' "$@"; }
+
+req=$(api "https://api.github.com/repos/$REPO/contents/shard-request.json")
+MODE=$(echo "$req" | python3 -c "import sys,json,base64;d=json.load(sys.stdin);print(json.loads(base64.b64decode(d['content']).decode()).get('mode',''))" 2>/dev/null)
+SHARD=$(echo "$req" | python3 -c "import sys,json,base64;d=json.load(sys.stdin);print(json.loads(base64.b64decode(d['content']).decode()).get('shard',0))" 2>/dev/null)
+step "mode=$MODE shard=$SHARD"
+
+ensure_release() {
+  api "https://api.github.com/repos/$REPO/releases/tags/$CACHE_TAG" | grep -q '"id"' && return 0
+  api -X POST -d "{\"tag_name\":\"$CACHE_TAG\",\"name\":\"$CACHE_TAG\",\"body\":\"build caches for sharded test runs — deleted when the run is done\",\"prerelease\":true}" \
+    "https://api.github.com/repos/$REPO/releases" >/dev/null
+}
+upload() { # file name
+  local up; up=$(api "https://api.github.com/repos/$REPO/releases/tags/$CACHE_TAG" | python3 -c 'import sys,json;print(json.load(sys.stdin)["upload_url"].split("{")[0])')
+  local id; id=$(api "https://api.github.com/repos/$REPO/releases/tags/$CACHE_TAG" | python3 -c "import sys,json;a=[x for x in json.load(sys.stdin)['assets'] if x['name']=='$2'];print(a[0]['id'] if a else '')")
+  [ -n "$id" ] && api -X DELETE "https://api.github.com/repos/$REPO/releases/assets/$id" >/dev/null
+  curl -sS -X POST -H "Authorization: token $T" -H 'Content-Type: application/octet-stream' \
+    --data-binary @"$1" "$up?name=$2" -o /tmp/up.json -w "upload $2 %{http_code}\n" | tee -a $L
+}
+download() { # name dest
+  local id; id=$(api "https://api.github.com/repos/$REPO/releases/tags/$CACHE_TAG" | python3 -c "import sys,json;a=[x for x in json.load(sys.stdin)['assets'] if x['name']=='$1'];print(a[0]['id'] if a else '')")
+  [ -z "$id" ] && { step "missing asset $1"; return 1; }
+  curl -sSL -H "Authorization: token $T" -H 'Accept: application/octet-stream' \
+    "https://api.github.com/repos/$REPO/releases/assets/$id" -o "$2" -w "download $1 %{http_code} %{size_download}\n" | tee -a $L
+}
+
+setup_jdk_sdk() {
+  export JAVA_HOME=$(ls -d /tmp/jdk-17* 2>/dev/null | head -1)
+  if [ -z "${JAVA_HOME:-}" ] || [ ! -x "$JAVA_HOME/bin/java" ]; then
+    step "jdk"; curl -sSL -o /tmp/j.tgz "https://api.adoptium.net/v3/binary/latest/17/ga/linux/x64/jdk/hotspot/normal/eclipse" >>$L 2>&1
+    mkdir -p /tmp/jdk && tar xzf /tmp/j.tgz -C /tmp/jdk --strip-components=1 >>$L 2>&1
+    export JAVA_HOME=/tmp/jdk
+  fi
+  export PATH=$JAVA_HOME/bin:$PATH
+  if [ ! -x /tmp/sdk/build-tools/35.0.0/aapt2 ]; then
+    step "sdk"; curl -sSL -o /tmp/c.zip https://dl.google.com/android/repository/commandlinetools-linux-11076708_latest.zip >>$L 2>&1
+    mkdir -p /tmp/cmdt && unzip -q -o /tmp/c.zip -d /tmp/cmdt >>$L 2>&1
+    yes | /tmp/cmdt/cmdline-tools/bin/sdkmanager --sdk_root=/tmp/sdk --licenses >>$L 2>&1
+    /tmp/cmdt/cmdline-tools/bin/sdkmanager --sdk_root=/tmp/sdk "platforms;android-35" "build-tools;35.0.0" >>$L 2>&1
+  fi
+}
+
+fetch_src() {
+  rm -rf /tmp/w && mkdir -p /tmp/w && cd /tmp/w
+  curl -sSL -H "Authorization: token $T" "https://api.github.com/repos/$SRC/tarball/work/479-next" -o /tmp/s.tgz >>$L 2>&1
+  tar xzf /tmp/s.tgz --strip-components=1 >>$L 2>&1
+  echo "sdk.dir=/tmp/sdk" > local.properties
+}
+
+if [ "$MODE" = "prime" ]; then
+  ensure_release
+  setup_jdk_sdk
+  step "tar sdk"; tar czf /tmp/cache-sdk.tgz -C /tmp sdk 2>>$L; step "sdk tar $(stat -c%s /tmp/cache-sdk.tgz)"
+  upload /tmp/cache-sdk.tgz cache-sdk.tgz
+  step "prime done"; echo "PRIME: OK" | tee -a $L; exit 0
+fi
+
+# ---- shard mode -------------------------------------------------------------------
+step "restore"
+download cache-sdk.tgz /tmp/cache-sdk.tgz || { echo "SHARD: NO_CACHE" | tee -a $L; exit 3; }
+tar xzf /tmp/cache-sdk.tgz -C /tmp >>$L 2>&1
+export JAVA_HOME=$(ls -d /tmp/jdk-17* 2>/dev/null | head -1); [ -z "${JAVA_HOME:-}" ] && { mkdir -p /tmp/jdk; curl -sSL -o /tmp/j.tgz "https://api.adoptium.net/v3/binary/latest/17/ga/linux/x64/jdk/hotspot/normal/eclipse" >>$L 2>&1; tar xzf /tmp/j.tgz -C /tmp/jdk --strip-components=1 >>$L 2>&1; export JAVA_HOME=/tmp/jdk; }
+export PATH=$JAVA_HOME/bin:$PATH
+step "restored $(date -u +%H:%M:%S)"
+fetch_src
+step "source $(curl -sS -H "Authorization: token $T" https://api.github.com/repos/$SRC/branches/work/479-next | python3 -c 'import sys,json;print(json.load(sys.stdin)["commit"]["sha"][:7])')"
+FILTER=$(python3 - "$SHARD" <<'PY'
+import sys, os, glob, hashlib
+n = int(sys.argv[1]); total = int(os.environ.get('SHARDS', '5'))
+classes = sorted({os.path.basename(p)[:-3] for p in glob.glob('/tmp/w/app/src/test/java/**/*Test.kt', recursive=True)})
+buckets = [[] for _ in range(total)]
+for c in classes:
+    buckets[int(hashlib.md5(c.encode()).hexdigest(), 16) % total].append(c)
+print(' '.join('--tests com.aladdinadv.wird.' + c for c in buckets[n]))
+print('SHARD_CLASSES=%d' % len(buckets[n]), file=sys.stderr)
+PY
+)
+echo "SHARD: $SHARD of ${SHARDS:-5} — $(echo $FILTER | wc -w) filters" | tee -a $L
+step "compile"
+./gradlew :app:compileReleaseUnitTestKotlin -PnoMinify --no-daemon --console=plain -g /tmp/.gradle >>$L 2>&1
+RC=$?; step "compile_rc=$RC"
+[ "$RC" -ne 0 ] && { echo "COMPILE: FAIL" | tee -a $L; exit 1; }
+echo "COMPILE: PASS" | tee -a $L
+step "tests"
+# shellcheck disable=SC2086
+./gradlew :app:testReleaseUnitTest -PnoMinify --no-daemon --console=plain -g /tmp/.gradle $FILTER >>$L 2>&1
+RC=$?
+COUNTS=$(python3 -c "
+import glob,re
+t=f=0
+for p in glob.glob('/tmp/w/app/build/test-results/testReleaseUnitTest/*.xml'):
+    s=open(p,encoding='utf-8',errors='replace').read(4000)
+    m=re.search(r'<testsuite[^>]*tests=\"(\d+)\".*?failures=\"(\d+)\".*?errors=\"(\d+)\"', s, re.S)
+    if m: t+=int(m.group(1)); f+=int(m.group(2))+int(m.group(3))
+print(t, f)" 2>/dev/null)
+set -- ${COUNTS:-0 0}
+echo "SHARD: $SHARD tests=$1 failed=$2 rc=$RC" | tee -a $L
+echo "$1 tests completed, $2 failed" | tee -a $L
+# ship the shard result
+R=/tmp/report; rm -rf $R; mkdir -p $R
+cp /tmp/w/app/build/test-results/testReleaseUnitTest/*.xml $R/ 2>/dev/null
+cp $L $R/build.log 2>/dev/null
+grep -A8 " FAILED$" $L > $R/failures.txt 2>/dev/null
+(cd $R && zip -q -r /tmp/report.zip .)
+TAG="shard-$SHARD-$(date -u +%Y%m%d-%H%M)"
+REL=$(api -X POST -d "{\"tag_name\":\"$TAG\",\"name\":\"$TAG\",\"body\":\"shard $SHARD\",\"prerelease\":true}" "https://api.github.com/repos/$REPO/releases")
+UP=$(echo "$REL" | python3 -c 'import sys,json;print(json.load(sys.stdin).get("upload_url","").split("{")[0])')
+[ -n "$UP" ] && curl -sS -X POST -H "Authorization: token $T" -H 'Content-Type: application/zip' --data-binary @/tmp/report.zip "$UP?name=report.zip" -o /tmp/a.json -w "report %{http_code}\n" | tee -a $L
+step "done"; exit 0
