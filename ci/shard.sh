@@ -76,8 +76,10 @@ upload() { # file name
   out=$(find_asset "$2"); id=${out%% *}; up=${out##* }
   [ -n "$id" ] && api -X DELETE "https://api.github.com/repos/$REPO/releases/assets/$id" >/dev/null
   [ -z "$up" ] && { step "no upload url for $2"; return 1; }
+  # -T streams the file from disk; --data-binary loaded the whole build cache (1.1 GB) into memory and died with
+  # "out of memory" on every run, so the cache was never written.
   curl -sS -X POST -H "Authorization: token $T" -H 'Content-Type: application/octet-stream' \
-    --data-binary @"$1" "$up?name=$2" -o /tmp/up.json -w "upload $2 %{http_code} %{size_upload}\n" | tee -a $L
+    -T "$1" "$up?name=$2" -o /tmp/up.json -w "upload $2 %{http_code} %{size_upload}\n" | tee -a $L
 }
 download() { # name dest
   local out id
