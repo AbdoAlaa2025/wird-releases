@@ -68,3 +68,7 @@ COMPILE: PASS
 [18:33:46] tar build cache
 [18:35:14] build tar 1117196904
 [18:35:14] build tar 1117196904
+curl: option --data-binary: out of memory
+curl: try 'curl --help' or 'curl --manual' for more information
+[18:35:18] tests
+[18:35:18] tests
