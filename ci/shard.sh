@@ -19,33 +19,32 @@ step "mode=$MODE shard=$SHARD req_len=${#req}"
 step "shard.sh $(stat -c%s /tmp/shard.sh 2>/dev/null || echo 0) bytes"
 
 # Every release in this repo ends up as a draft (a workflow flips it), and releases/tags/<tag>
-# cannot see drafts. So resolve the cache release and its assets through the list endpoint.
+# cannot see drafts. Resolve through the list endpoint. NOTE: a heredoc beats a pipe for stdin,
+# so the JSON is written to a file and read with python3 -c.
 find_rel() {
-  api "https://api.github.com/repos/$REPO/releases?per_page=40" | python3 - "$CACHE_TAG" <<'PY2'
-import sys,json
+  api "https://api.github.com/repos/$REPO/releases?per_page=40" -o /tmp/rels.json
+  python3 -c 'import json,sys
 tag=sys.argv[1]
-try: d=json.load(sys.stdin)
+try: d=json.load(open("/tmp/rels.json"))
 except Exception: d=[]
 for r in d:
-    if r.get('tag_name')==tag:
-        print(r['id'], r.get('upload_url','').split('{')[0]); break
-PY2
+    if r.get("tag_name")==tag:
+        print(r["id"], r.get("upload_url","").split("{")[0]); break' "$CACHE_TAG"
 }
-find_asset() { # name -> "<asset_id> <upload_url>"
-  api "https://api.github.com/repos/$REPO/releases?per_page=40" | python3 - "$CACHE_TAG" "$1" <<'PY2'
-import sys,json
+find_asset() {
+  api "https://api.github.com/repos/$REPO/releases?per_page=40" -o /tmp/rels.json
+  python3 -c 'import json,sys
 tag,name=sys.argv[1],sys.argv[2]
-try: d=json.load(sys.stdin)
+try: d=json.load(open("/tmp/rels.json"))
 except Exception: d=[]
 for r in d:
-    if r.get('tag_name')!=tag: continue
-    up=r.get('upload_url','').split('{')[0]
-    for a in r.get('assets',[]):
-        if a['name']==name:
-            print(a['id'], up); sys.exit()
-    print('', up); sys.exit()
-print('', '')
-PY2
+    if r.get("tag_name")!=tag: continue
+    up=r.get("upload_url","").split("{")[0]
+    for a in r.get("assets",[]):
+        if a["name"]==name:
+            print(a["id"], up); sys.exit()
+    print("", up); sys.exit()
+print("", "")' "$CACHE_TAG" "$1"
 }
 ensure_release() {
   local rel; rel=$(find_rel)
