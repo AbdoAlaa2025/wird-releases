@@ -58,35 +58,15 @@ PY
   fi
 }
 
-# ---- drive probe (Colab only) -------------------------------------------------
-# Marker file in wird-releases: drive-probe.json. When present this run only checks
-# that Drive can be mounted, how much space is free, and that a file can be written.
-if curl -sf -H "Authorization: token $T" -o /dev/null https://api.github.com/repos/AbdoAlaa2025/wird-releases/contents/drive-probe.json; then
-  echo "PROBE: start" | tee -a $L
-  python3 - <<'PROBE' 2>&1 | tee -a $L
-import os, shutil, subprocess, sys
-try:
-    from google.colab import drive
-    drive.mount('/content/drive')
-    print('MOUNT_OK', flush=True)
-except Exception as e:
-    print('MOUNT_FAIL', type(e).__name__, str(e)[:200], flush=True)
-try:
-    t,u,f = shutil.disk_usage('/content/drive')
-    print('DRIVE_FREE_GB', round(f/1e9,2), 'TOTAL_GB', round(t/1e9,2), flush=True)
-    open('/content/drive/MyDrive/wird-ci-probe.txt','w').write('ok')
-    print('DRIVE_WRITE_OK', flush=True)
-except Exception as e:
-    print('DRIVE_FAIL', type(e).__name__, str(e)[:200], flush=True)
-try:
-    t,u,f = shutil.disk_usage('/content')
-    print('LOCAL_FREE_GB', round(f/1e9,2), flush=True)
-except Exception as e:
-    print('LOCAL_FAIL', e, flush=True)
-PROBE
-  echo "PROBE: done" | tee -a $L
-  ship_report
-  step "probe done"
+# ---- sharded suite (Colab) ---------------------------------------------------------
+# shard-request.json in wird-releases switches the run to ci/shard.sh: it restores the
+# cached SDK from a release, runs one shard of test classes, and ships that shard's log.
+if curl -sf -H "Authorization: token $T" -o /dev/null https://api.github.com/repos/AbdoAlaa2025/wird-releases/contents/shard-request.json; then
+  step "shard mode"
+  curl -sSL -H "Authorization: token $T" https://raw.githubusercontent.com/AbdoAlaa2025/wird-releases/main/ci/shard.sh -o /tmp/shard.sh >>$L 2>&1
+  echo "SHARD_SCRIPT $(stat -c%s /tmp/shard.sh)" | tee -a $L
+  bash /tmp/shard.sh
+  echo "SHARD_EXIT $?" | tee -a $L
   exit 0
 fi
 
