@@ -62,11 +62,12 @@ PY
 # shard-request.json in wird-releases switches the run to ci/shard.sh: it restores the
 # cached SDK from a release, runs one shard of test classes, and ships that shard's log.
 if curl -sf -H "Authorization: token $T" -o /dev/null https://api.github.com/repos/AbdoAlaa2025/wird-releases/contents/shard-request.json; then
-  step "shard mode"
+  echo "HOOK: shard-request found" | tee -a $L
   curl -sSL -H "Authorization: token $T" -H "Accept: application/vnd.github.raw" "https://api.github.com/repos/AbdoAlaa2025/wird-releases/contents/ci/shard.sh?ref=main" -o /tmp/shard.sh >>$L 2>&1
-  echo "SHARD_SCRIPT $(stat -c%s /tmp/shard.sh)" | tee -a $L
-  bash /tmp/shard.sh
-  echo "SHARD_EXIT $?" | tee -a $L
+  echo "HOOK: fetch rc=$? size=$(stat -c%s /tmp/shard.sh 2>/dev/null || echo 0)" | tee -a $L
+  head -c 100 /tmp/shard.sh | tee -a $L; echo | tee -a $L
+  bash -x /tmp/shard.sh 2>&1 | head -80 | tee -a $L
+  echo "HOOK: shard done" | tee -a $L
   exit 0
 fi
 
