@@ -114,6 +114,8 @@ ship_log() {
   local R=/tmp/report; rm -rf $R; mkdir -p $R
   cp $L $R/build.log 2>/dev/null
   cp /tmp/w/app/build/test-results/testReleaseUnitTest/*.xml $R/ 2>/dev/null
+cp /tmp/w/ads/build/test-results/testDebugUnitTest/*.xml $R/ 2>/dev/null
+echo "ADS_RC=$ADS_RC" >> $R/ads.txt 2>/dev/null
   grep -A8 " FAILED$" $L > $R/failures.txt 2>/dev/null
   (cd $R && zip -q -r /tmp/report.zip .)
   local TAG="diag-$(date -u +%Y%m%d-%H%M)"
@@ -193,10 +195,20 @@ step "tests"
 # shellcheck disable=SC2086
 ./gradlew :app:testReleaseUnitTest -PnoMinify --no-daemon --console=plain -g /tmp/.gradle $FILTER >>$L 2>&1
 RC=$?
-COUNTS=$(python3 -c "
-import glob,re
+ADS_RC=0
+if [ "$SHARD" = "0" ]; then
+  step "ads tests"
+  ./gradlew :ads:testDebugUnitTest -PnoMinify --no-daemon --console=plain -g /tmp/.gradle >>$L 2>&1
+  ADS_RC=$?
+  [ "$ADS_RC" -ne 0 ] && RC=1
+fi
+COUNTS=$(SHARD="$SHARD" python3 -c "
+import glob,re,os
 t=f=0
-for p in glob.glob('/tmp/w/app/build/test-results/testReleaseUnitTest/*.xml'):
+dirs=['/tmp/w/app/build/test-results/testReleaseUnitTest']
+if os.environ.get('SHARD')=='0': dirs.append('/tmp/w/ads/build/test-results/testDebugUnitTest')
+for d in dirs:
+  for p in glob.glob(d+'/*.xml'):
     s=open(p,encoding='utf-8',errors='replace').read(4000)
     m=re.search(r'<testsuite[^>]*tests=\"(\d+)\".*?failures=\"(\d+)\".*?errors=\"(\d+)\"', s, re.S)
     if m: t+=int(m.group(1)); f+=int(m.group(2))+int(m.group(3))
@@ -207,6 +219,8 @@ echo "$1 tests completed, $2 failed" | tee -a $L
 # ship the shard result
 R=/tmp/report; rm -rf $R; mkdir -p $R
 cp /tmp/w/app/build/test-results/testReleaseUnitTest/*.xml $R/ 2>/dev/null
+cp /tmp/w/ads/build/test-results/testDebugUnitTest/*.xml $R/ 2>/dev/null
+echo "ADS_RC=$ADS_RC" >> $R/ads.txt 2>/dev/null
 cp $L $R/build.log 2>/dev/null
 grep -A8 " FAILED$" $L > $R/failures.txt 2>/dev/null
 (cd $R && zip -q -r /tmp/report.zip .)
