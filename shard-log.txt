@@ -11,3 +11,5 @@ download cache-sdk.tgz 200 322784005
 [18:40:59] restored 18:40:59
 [18:41:12] source fe87a8a
 [18:41:12] source fe87a8a
+[18:41:14] missing asset cache-build.tgz
+[18:41:14] missing asset cache-build.tgz
