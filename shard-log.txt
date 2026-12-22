@@ -11,3 +11,8 @@ download cache-sdk.tgz 200 322784005
 [17:20:45] restored 17:20:45
 [17:20:58] source 29429d5
 [17:20:58] source 29429d5
+SHARD_CLASSES=104
+SHARD: 0 of 5 — 208 filters
+SHARD: 0 of 5 — 208 filters
+[17:21:00] compile
+[17:21:00] compile
