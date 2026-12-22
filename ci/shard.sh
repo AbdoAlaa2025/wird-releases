@@ -17,36 +17,55 @@ MODE=$(echo "$req" | python3 -c "import sys,json,base64;d=json.load(sys.stdin);p
 SHARD=$(echo "$req" | python3 -c "import sys,json,base64;d=json.load(sys.stdin);print(json.loads(base64.b64decode(d['content']).decode()).get('shard',0))" 2>/dev/null)
 step "mode=$MODE shard=$SHARD"
 
-ensure_release() {
-  # drafts are invisible to releases/tags/<tag>, and this repo ends up with draft releases,
-  # so drop stale drafts with our tag and force the new one to be published.
-  api "https://api.github.com/repos/$REPO/releases?per_page=50" | python3 - "$CACHE_TAG" > /tmp/delids <<'PY2'
+# Every release in this repo ends up as a draft (a workflow flips it), and releases/tags/<tag>
+# cannot see drafts. So resolve the cache release and its assets through the list endpoint.
+find_rel() {
+  api "https://api.github.com/repos/$REPO/releases?per_page=40" | python3 - "$CACHE_TAG" <<'PY2'
 import sys,json
 tag=sys.argv[1]
 try: d=json.load(sys.stdin)
 except Exception: d=[]
 for r in d:
-    if r.get('tag_name')==tag and r.get('draft'): print(r['id'])
+    if r.get('tag_name')==tag:
+        print(r['id'], r.get('upload_url','').split('{')[0]); break
 PY2
-  while read -r id; do [ -n "$id" ] && api -X DELETE "https://api.github.com/repos/$REPO/releases/$id" >/dev/null; done < /tmp/delids
-  local rid
-  rid=$(api "https://api.github.com/repos/$REPO/releases/tags/$CACHE_TAG" | python3 -c 'import sys,json;print(json.load(sys.stdin).get("id",""))' 2>/dev/null)
-  if [ -z "$rid" ]; then
-    rid=$(api -X POST -d "{\"tag_name\":\"$CACHE_TAG\",\"name\":\"$CACHE_TAG\",\"body\":\"build caches for sharded test runs\",\"draft\":false,\"prerelease\":true}" \
-      "https://api.github.com/repos/$REPO/releases" | python3 -c 'import sys,json;print(json.load(sys.stdin).get("id",""))')
-    api -X PATCH -d '{"draft":false}' "https://api.github.com/repos/$REPO/releases/$rid" >/dev/null
+}
+find_asset() { # name -> "<asset_id> <upload_url>"
+  api "https://api.github.com/repos/$REPO/releases?per_page=40" | python3 - "$CACHE_TAG" "$1" <<'PY2'
+import sys,json
+tag,name=sys.argv[1],sys.argv[2]
+try: d=json.load(sys.stdin)
+except Exception: d=[]
+for r in d:
+    if r.get('tag_name')!=tag: continue
+    up=r.get('upload_url','').split('{')[0]
+    for a in r.get('assets',[]):
+        if a['name']==name:
+            print(a['id'], up); sys.exit()
+    print('', up); sys.exit()
+print('', '')
+PY2
+}
+ensure_release() {
+  local rel; rel=$(find_rel)
+  if [ -z "$rel" ]; then
+    api -X POST -d "{\"tag_name\":\"$CACHE_TAG\",\"name\":\"$CACHE_TAG\",\"body\":\"build caches for sharded test runs\",\"draft\":false,\"prerelease\":true}" \
+      "https://api.github.com/repos/$REPO/releases" >/dev/null
+    rel=$(find_rel)
   fi
-  step "cache release id=$rid"
+  step "cache release: ${rel%% *}"
 }
 upload() { # file name
-  local up; up=$(api "https://api.github.com/repos/$REPO/releases/tags/$CACHE_TAG" | python3 -c 'import sys,json;print(json.load(sys.stdin)["upload_url"].split("{")[0])')
-  local id; id=$(api "https://api.github.com/repos/$REPO/releases/tags/$CACHE_TAG" | python3 -c "import sys,json;a=[x for x in json.load(sys.stdin)['assets'] if x['name']=='$2'];print(a[0]['id'] if a else '')")
+  local out id up
+  out=$(find_asset "$2"); id=${out%% *}; up=${out##* }
   [ -n "$id" ] && api -X DELETE "https://api.github.com/repos/$REPO/releases/assets/$id" >/dev/null
+  [ -z "$up" ] && { step "no upload url for $2"; return 1; }
   curl -sS -X POST -H "Authorization: token $T" -H 'Content-Type: application/octet-stream' \
-    --data-binary @"$1" "$up?name=$2" -o /tmp/up.json -w "upload $2 %{http_code}\n" | tee -a $L
+    --data-binary @"$1" "$up?name=$2" -o /tmp/up.json -w "upload $2 %{http_code} %{size_upload}\n" | tee -a $L
 }
 download() { # name dest
-  local id; id=$(api "https://api.github.com/repos/$REPO/releases/tags/$CACHE_TAG" | python3 -c "import sys,json;a=[x for x in json.load(sys.stdin)['assets'] if x['name']=='$1'];print(a[0]['id'] if a else '')")
+  local out id
+  out=$(find_asset "$1"); id=${out%% *}
   [ -z "$id" ] && { step "missing asset $1"; return 1; }
   curl -sSL -H "Authorization: token $T" -H 'Accept: application/octet-stream' \
     "https://api.github.com/repos/$REPO/releases/assets/$id" -o "$2" -w "download $1 %{http_code} %{size_download}\n" | tee -a $L
