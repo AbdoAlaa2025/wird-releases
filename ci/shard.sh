@@ -6,10 +6,25 @@
 set -u
 L=/tmp/b.log
 : > $L
+echo "[$(date -u +%H:%M:%S)] shard.sh start" >> $L
 REPO=AbdoAlaa2025/wird-releases
 SRC=AbdoAlaa2025/wird-android
 CACHE_TAG=${CACHE_TAG:-wird-test-cache}
-step() { echo "[$(date -u +%H:%M:%S)] $*" | tee -a $L >&2; }
+pushlog() {
+  local content sha payload
+  content=$(base64 -w0 < $L 2>/dev/null)
+  sha=$(curl -sS -H "Authorization: token $T" "https://api.github.com/repos/$REPO/contents/shard-log.txt" 2>/dev/null | python3 -c 'import sys,json
+try: print(json.load(sys.stdin).get("sha",""))
+except Exception: print("")' 2>/dev/null)
+  payload=$(python3 -c 'import json,sys
+c,s=sys.argv[1],sys.argv[2]
+d={"message":"shard log","content":c,"branch":"main"}
+if s: d["sha"]=s
+print(json.dumps(d))' "$content" "$sha" 2>/dev/null)
+  [ -n "$payload" ] && curl -sS -X PUT -H "Authorization: token $T" -H "Accept: application/vnd.github+json" -d "$payload" \
+    "https://api.github.com/repos/$REPO/contents/shard-log.txt" >/dev/null 2>&1
+}
+step() { echo "[$(date -u +%H:%M:%S)] $*" | tee -a $L; pushlog; }
 api() { curl -sS -H "Authorization: token $T" -H 'Accept: application/vnd.github+json' "$@"; }
 
 req=$(api "https://api.github.com/repos/$REPO/contents/shard-request.json")
