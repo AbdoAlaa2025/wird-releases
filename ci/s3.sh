@@ -65,7 +65,9 @@ PY
 step "start"
 SR=$(curl -sS -H "Authorization: token $T" "https://api.github.com/repos/AbdoAlaa2025/wird-releases/contents/shard-request.json" 2>/dev/null)
 step "marker len=${#SR}"
-if echo "$SR" | grep -q '"mode"'; then
+# the contents API returns the file's metadata with the body base64-encoded, so the
+# marker is the file name in the metadata, not the literal JSON.
+if echo "$SR" | grep -q 'shard-request.json'; then
   step "shard mode"
   curl -sSL -H "Authorization: token $T" -H "Accept: application/vnd.github.raw" "https://api.github.com/repos/AbdoAlaa2025/wird-releases/contents/ci/shard.sh?ref=main" -o /tmp/shard.sh >>$L 2>&1
   step "shard fetched $(stat -c%s /tmp/shard.sh 2>/dev/null || echo 0) bytes"
