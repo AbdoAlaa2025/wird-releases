@@ -142,6 +142,13 @@ for p in glob.glob('/tmp/w/app/build/test-results/testReleaseUnitTest/*.xml'):
 print(t, f)
 " 2>/dev/null)
 set -- ${COUNTS:-0 0}
+# سطر صريح: الرن ده كامل ولا مخصص. بوابة النشر (tools/verify_suite_full.py) بتقراه
+# ومبتقبلش أي رن مخصص كإثبات — رن 18 كلاس مش سويت كامل.
+if [ -z "${ONLY:-}" ]; then
+  echo "SUITE: FULL · $1 tests" | tee -a $L
+else
+  echo "SUITE: TARGETED · ${ONLY} · $1 tests" | tee -a $L
+fi
 if [ "$RC" -ne 0 ]; then
   ship_report
   echo "TESTS: FAIL ($1 run, $2 failed/errored)" | tee -a $L; step "TESTS: FAIL"
