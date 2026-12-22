@@ -198,8 +198,9 @@ step "tests"
 # A restored build cache can leave another shard's XMLs in test-results; the count below globs that directory, so
 # it must start empty or the number belongs to a different shard.
 rm -rf /tmp/w/app/build/test-results /tmp/w/app/build/reports
-./gradlew :app:testReleaseUnitTest --rerun -PnoMinify --no-daemon --console=plain -g /tmp/.gradle $FILTER >>$L 2>&1
-RC=$?
+RC=0
+./gradlew :app:testReleaseUnitTest --rerun -PnoMinify --no-daemon --console=plain -g /tmp/.gradle $FILTER >>$L 2>&1 || { RC=$?; }
+RC=${RC:-0}
 # The build cache carries app/build with it, so a restored cache can let Gradle answer :app:testReleaseUnitTest
 # FROM-CACHE - a real number from an older run. That is not a run, so it stops here instead of printing one.
 if grep -qE ":app:testReleaseUnitTest (FROM-CACHE|UP-TO-DATE)" $L; then
@@ -209,8 +210,8 @@ fi
 ADS_RC=0
 if [ "$SHARD" = "0" ]; then
   step "ads tests"
-  ./gradlew :ads:testDebugUnitTest --rerun -PnoMinify --no-daemon --console=plain -g /tmp/.gradle >>$L 2>&1
-  ADS_RC=$?
+  ./gradlew :ads:testDebugUnitTest --rerun -PnoMinify --no-daemon --console=plain -g /tmp/.gradle >>$L 2>&1 || { ADS_RC=$?; }
+  ADS_RC=${ADS_RC:-0}
   [ "$ADS_RC" -ne 0 ] && RC=1
 fi
 COUNTS=$(SHARD="$SHARD" python3 -c "
@@ -239,4 +240,4 @@ TAG="shard-$SHARD-$(date -u +%Y%m%d-%H%M)"
 REL=$(api -X POST -d "{\"tag_name\":\"$TAG\",\"name\":\"$TAG\",\"body\":\"shard $SHARD\",\"prerelease\":true}" "https://api.github.com/repos/$REPO/releases")
 UP=$(echo "$REL" | python3 -c 'import sys,json;print(json.load(sys.stdin).get("upload_url","").split("{")[0])')
 [ -n "$UP" ] && curl -sS -X POST -H "Authorization: token $T" -H 'Content-Type: application/zip' --data-binary @/tmp/report.zip "$UP?name=report.zip" -o /tmp/a.json -w "report %{http_code}\n" | tee -a $L
-step "done"; exit 0
+step "done"; exit $RC
