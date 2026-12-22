@@ -15,7 +15,8 @@ api() { curl -sS -H "Authorization: token $T" -H 'Accept: application/vnd.github
 req=$(api "https://api.github.com/repos/$REPO/contents/shard-request.json")
 MODE=$(echo "$req" | python3 -c "import sys,json,base64;d=json.load(sys.stdin);print(json.loads(base64.b64decode(d['content']).decode()).get('mode',''))" 2>/dev/null)
 SHARD=$(echo "$req" | python3 -c "import sys,json,base64;d=json.load(sys.stdin);print(json.loads(base64.b64decode(d['content']).decode()).get('shard',0))" 2>/dev/null)
-step "mode=$MODE shard=$SHARD"
+step "mode=$MODE shard=$SHARD req_len=${#req}"
+step "shard.sh $(stat -c%s /tmp/shard.sh 2>/dev/null || echo 0) bytes"
 
 # Every release in this repo ends up as a draft (a workflow flips it), and releases/tags/<tag>
 # cannot see drafts. So resolve the cache release and its assets through the list endpoint.
@@ -94,6 +95,18 @@ fetch_src() {
   echo "sdk.dir=/tmp/sdk" > local.properties
 }
 
+ship_log() {
+  local R=/tmp/report; rm -rf $R; mkdir -p $R
+  cp $L $R/build.log 2>/dev/null
+  cp /tmp/w/app/build/test-results/testReleaseUnitTest/*.xml $R/ 2>/dev/null
+  grep -A8 " FAILED$" $L > $R/failures.txt 2>/dev/null
+  (cd $R && zip -q -r /tmp/report.zip .)
+  local TAG="diag-$(date -u +%Y%m%d-%H%M)"
+  local REL; REL=$(api -X POST -d "{\"tag_name\":\"$TAG\",\"name\":\"$TAG\",\"body\":\"diag\",\"prerelease\":true}" "https://api.github.com/repos/$REPO/releases")
+  local UP; UP=$(echo "$REL" | python3 -c 'import sys,json;print(json.load(sys.stdin).get("upload_url","").split("{")[0])' 2>/dev/null)
+  [ -n "$UP" ] && curl -sS -X POST -H "Authorization: token $T" -H 'Content-Type: application/zip' --data-binary @/tmp/report.zip "$UP?name=report.zip" -o /tmp/a.json -w "diag report %{http_code}\n" | tee -a $L
+}
+
 if [ "$MODE" = "prime" ]; then
   ensure_release
   setup_jdk_sdk
@@ -104,7 +117,7 @@ fi
 
 # ---- shard mode -------------------------------------------------------------------
 step "restore"
-download cache-sdk.tgz /tmp/cache-sdk.tgz || { echo "SHARD: NO_CACHE" | tee -a $L; exit 3; }
+if ! download cache-sdk.tgz /tmp/cache-sdk.tgz; then echo "SHARD: NO_CACHE" | tee -a $L; ship_log; exit 3; fi
 tar xzf /tmp/cache-sdk.tgz -C /tmp >>$L 2>&1
 export JAVA_HOME=$(ls -d /tmp/jdk-17* 2>/dev/null | head -1); [ -z "${JAVA_HOME:-}" ] && { mkdir -p /tmp/jdk; curl -sSL -o /tmp/j.tgz "https://api.adoptium.net/v3/binary/latest/17/ga/linux/x64/jdk/hotspot/normal/eclipse" >>$L 2>&1; tar xzf /tmp/j.tgz -C /tmp/jdk --strip-components=1 >>$L 2>&1; export JAVA_HOME=/tmp/jdk; }
 export PATH=$JAVA_HOME/bin:$PATH
