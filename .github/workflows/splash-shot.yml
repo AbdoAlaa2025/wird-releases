@@ -1,0 +1,75 @@
+name: splash-shot
+# Takes a real device screenshot of the opening screen: boots an Android emulator, installs the APK,
+# launches it, and captures the first seconds of the launch. Artifacts only - this never creates a
+# release and never uploads the APK anywhere.
+on:
+  workflow_dispatch:
+    inputs:
+      apk_url:
+        description: Direct download URL of the signed APK to install
+        required: true
+      version:
+        description: Version label to print in the artifact name
+        required: true
+        default: dev
+      wait_ms:
+        description: How long to wait after launch before the first shot
+        required: false
+        default: "1200"
+jobs:
+  shot:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - name: Download the APK
+        run: |
+          set -e
+          curl -sSL -o app.apk "${{ inputs.apk_url }}"
+          ls -l app.apk
+          unzip -t app.apk >/dev/null && echo "APK zip OK"
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Boot emulator, install, launch, screenshot
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          target: google_apis
+          arch: x86_64
+          profile: pixel_6
+          disable-animations: false
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
+          script: |
+            set -e
+            adb wait-for-device
+            adb shell settings put global window_animation_scale 1
+            adb shell settings put global transition_animation_scale 1
+            adb shell settings put global animator_duration_scale 1
+            adb install -r app.apk
+            PKG=$(adb shell pm list packages | grep -i wird | head -1 | cut -d: -f2 | tr -d '\r')
+            echo "package: $PKG"
+            adb shell am force-stop "$PKG"
+            adb logcat -c
+            adb shell am start -n "$PKG/com.aladdinadv.wird.MainActivity" || adb shell monkey -p "$PKG" -c android.intent.category.LAUNCHER 1
+            sleep 0.4
+            adb exec-out screencap -p > shot-1.png
+            sleep 0.6
+            adb exec-out screencap -p > shot-2.png
+            sleep 1.2
+            adb exec-out screencap -p > shot-3.png
+            sleep 2.0
+            adb exec-out screencap -p > shot-4.png
+            adb shell dumpsys package "$PKG" | grep -E "versionCode|versionName" | head -4 > version.txt
+            adb shell wm size >> version.txt
+            ls -l shot-*.png
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: splash-shot-${{ inputs.version }}
+          path: |
+            shot-*.png
+            version.txt
+          if-no-files-found: warn
