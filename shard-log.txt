@@ -117,3 +117,52 @@ BUILD SUCCESSFUL in 1m 19s
 32 actionable tasks: 9 executed, 1 from cache, 22 up-to-date
 [18:36:40] ads tests
 [18:36:40] ads tests
+To honour the JVM settings for this build a single-use Daemon process will be forked. For more on this, please refer to https://docs.gradle.org/8.11.1/userguide/gradle_daemon.html#sec:disabling_the_daemon in the Gradle documentation.
+Daemon will be stopped at the end of the build 
+> Task :ads:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :ads:preBuild UP-TO-DATE
+> Task :ads:preDebugBuild UP-TO-DATE
+> Task :ads:checkDebugAarMetadata
+> Task :ads:generateDebugResValues FROM-CACHE
+> Task :ads:mapDebugSourceSetPaths
+> Task :ads:generateDebugResources
+> Task :ads:mergeDebugResources
+> Task :ads:packageDebugResources
+> Task :ads:parseDebugLocalResources
+> Task :ads:createDebugCompatibleScreenManifests
+> Task :ads:extractDeepLinksDebug
+> Task :ads:processDebugMainManifest
+> Task :ads:processDebugManifest
+> Task :ads:processDebugManifestForPackage
+> Task :ads:processDebugResources
+> Task :ads:compileDebugKotlin
+w: file:///tmp/w/ads/src/main/java/com/aladdinadv/wirdads/AdsMedia.kt:46:21 'constructor(): MediaRecorder' is deprecated. Deprecated in Java.
+
+> Task :ads:javaPreCompileDebug FROM-CACHE
+> Task :ads:compileDebugJavaWithJavac NO-SOURCE
+> Task :ads:bundleDebugClassesToRuntimeJar
+> Task :ads:bundleDebugClassesToCompileJar
+> Task :ads:compileDebugUnitTestKotlin
+> Task :ads:preDebugUnitTestBuild UP-TO-DATE
+> Task :ads:javaPreCompileDebugUnitTest FROM-CACHE
+> Task :ads:compileDebugUnitTestJavaWithJavac NO-SOURCE
+> Task :ads:mergeDebugShaders
+> Task :ads:compileDebugShaders NO-SOURCE
+> Task :ads:generateDebugAssets UP-TO-DATE
+> Task :ads:mergeDebugAssets
+> Task :ads:packageDebugUnitTestForUnitTest
+> Task :ads:generateDebugUnitTestConfig
+> Task :ads:processDebugJavaRes
+> Task :ads:processDebugUnitTestJavaRes
+> Task :ads:testDebugUnitTest
+
+BUILD SUCCESSFUL in 3m 3s
+26 actionable tasks: 23 executed, 3 from cache
+SHARD: 0 tests=80 failed=0 rc=0
+SHARD: 0 tests=80 failed=0 rc=0
+80 tests completed, 0 failed
+80 tests completed, 0 failed
+report 201
+report 201
+[18:39:51] done
+[18:39:51] done
