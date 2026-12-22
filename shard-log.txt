@@ -109,3 +109,50 @@ BUILD SUCCESSFUL in 7m 56s
 32 actionable tasks: 9 executed, 1 from cache, 22 up-to-date
 [19:28:43] ads tests
 [19:28:43] ads tests
+To honour the JVM settings for this build a single-use Daemon process will be forked. For more on this, please refer to https://docs.gradle.org/8.11.1/userguide/gradle_daemon.html#sec:disabling_the_daemon in the Gradle documentation.
+Daemon will be stopped at the end of the build 
+> Task :ads:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :ads:preBuild UP-TO-DATE
+> Task :ads:preDebugBuild UP-TO-DATE
+> Task :ads:checkDebugAarMetadata
+> Task :ads:generateDebugResValues FROM-CACHE
+> Task :ads:mapDebugSourceSetPaths
+> Task :ads:generateDebugResources FROM-CACHE
+> Task :ads:mergeDebugResources FROM-CACHE
+> Task :ads:packageDebugResources FROM-CACHE
+> Task :ads:parseDebugLocalResources FROM-CACHE
+> Task :ads:createDebugCompatibleScreenManifests
+> Task :ads:extractDeepLinksDebug FROM-CACHE
+> Task :ads:processDebugMainManifest FROM-CACHE
+> Task :ads:processDebugManifest FROM-CACHE
+> Task :ads:processDebugManifestForPackage FROM-CACHE
+> Task :ads:processDebugResources FROM-CACHE
+> Task :ads:compileDebugKotlin FROM-CACHE
+> Task :ads:javaPreCompileDebug FROM-CACHE
+> Task :ads:compileDebugJavaWithJavac NO-SOURCE
+> Task :ads:bundleDebugClassesToRuntimeJar
+> Task :ads:bundleDebugClassesToCompileJar
+> Task :ads:compileDebugUnitTestKotlin FROM-CACHE
+> Task :ads:preDebugUnitTestBuild UP-TO-DATE
+> Task :ads:javaPreCompileDebugUnitTest FROM-CACHE
+> Task :ads:compileDebugUnitTestJavaWithJavac NO-SOURCE
+> Task :ads:mergeDebugShaders
+> Task :ads:compileDebugShaders NO-SOURCE
+> Task :ads:generateDebugAssets UP-TO-DATE
+> Task :ads:mergeDebugAssets
+> Task :ads:packageDebugUnitTestForUnitTest
+> Task :ads:generateDebugUnitTestConfig
+> Task :ads:processDebugJavaRes
+> Task :ads:processDebugUnitTestJavaRes
+> Task :ads:testDebugUnitTest
+
+BUILD SUCCESSFUL in 1m 22s
+26 actionable tasks: 12 executed, 14 from cache
+SHARD: 0 tests=513 failed=0 rc=0
+SHARD: 0 tests=513 failed=0 rc=0
+513 tests completed, 0 failed
+513 tests completed, 0 failed
+report 201
+report 201
+[19:30:13] done
+[19:30:13] done
