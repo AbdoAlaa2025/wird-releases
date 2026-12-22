@@ -115,6 +115,29 @@ if [ "$MODE" = "prime" ]; then
   step "prime done"; echo "PRIME: OK" | tee -a $L; exit 0
 fi
 
+if [ "$MODE" = "build" ]; then
+  ensure_release
+  download cache-sdk.tgz /tmp/cache-sdk.tgz || { echo "BUILD: NO_SDK_CACHE" | tee -a $L; ship_log; exit 3; }
+  tar xzf /tmp/cache-sdk.tgz -C /tmp >>$L 2>&1
+  export JAVA_HOME=/tmp/jdk; export PATH=$JAVA_HOME/bin:$PATH
+  step "restored sdk $(date -u +%H:%M:%S)"
+  fetch_src
+  step "compile"
+  ./gradlew :app:compileReleaseUnitTestKotlin -PnoMinify --no-daemon --console=plain -g /tmp/.gradle >>$L 2>&1
+  RC=$?; step "compile_rc=$RC"
+  [ "$RC" -ne 0 ] && { echo "COMPILE: FAIL" | tee -a $L; ship_log; exit 1; }
+  echo "COMPILE: PASS" | tee -a $L
+  step "tar build cache"
+  tar czf /tmp/cache-build.tgz -C /tmp .gradle 2>>$L
+  tar rf /tmp/cache-build.tgz -C /tmp/w app/build 2>>$L || true
+  gzip -f /tmp/cache-build.tgz 2>>$L || true
+  step "build tar $(stat -c%s /tmp/cache-build.tgz 2>/dev/null || echo 0)"
+  upload /tmp/cache-build.tgz cache-build.tgz
+  echo "BUILD: OK" | tee -a $L
+  ship_log
+  exit 0
+fi
+
 # ---- shard mode -------------------------------------------------------------------
 step "restore"
 if ! download cache-sdk.tgz /tmp/cache-sdk.tgz; then echo "SHARD: NO_CACHE" | tee -a $L; ship_log; exit 3; fi
