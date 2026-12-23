@@ -11,3 +11,7 @@ download cache-sdk.tgz 200 322784005
 [11:49:21] restored 11:49:21
 [11:49:33] source cfe15d6
 [11:49:33] source cfe15d6
+download cache-build.tgz 200 1124913127
+download cache-build.tgz 200 1124913127
+[11:50:19] build cache: 1
+[11:50:19] build cache: 1
