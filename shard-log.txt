@@ -15,3 +15,9 @@ download cache-build.tgz 200 1124913127
 download cache-build.tgz 200 1124913127
 [19:59:29] build cache: 1
 [19:59:29] build cache: 1
+SLICE=53-65 of 13
+SHARD_CLASSES=13
+SHARD: 4 of 5 — 26 filters
+SHARD: 4 of 5 — 26 filters
+[19:59:31] compile
+[19:59:31] compile
