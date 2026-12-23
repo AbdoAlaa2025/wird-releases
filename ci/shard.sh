@@ -42,7 +42,7 @@ step "shard.sh $(stat -c%s /tmp/shard.sh 2>/dev/null || echo 0) bytes"
 # cannot see drafts. Resolve through the list endpoint. NOTE: a heredoc beats a pipe for stdin,
 # so the JSON is written to a file and read with python3 -c.
 find_rel() {
-  api "https://api.github.com/repos/$REPO/releases?per_page=40" -o /tmp/rels.json
+  api "https://api.github.com/repos/$REPO/releases?per_page=100" -o /tmp/rels.json
   python3 -c 'import json,sys
 tag=sys.argv[1]
 try: d=json.load(open("/tmp/rels.json"))
@@ -52,7 +52,7 @@ for r in d:
         print(r["id"], r.get("upload_url","").split("{")[0]); break' "$CACHE_TAG"
 }
 find_asset() {
-  api "https://api.github.com/repos/$REPO/releases?per_page=40" -o /tmp/rels.json
+  api "https://api.github.com/repos/$REPO/releases?per_page=100" -o /tmp/rels.json
   python3 -c 'import json,sys
 tag,name=sys.argv[1],sys.argv[2]
 try: d=json.load(open("/tmp/rels.json"))
