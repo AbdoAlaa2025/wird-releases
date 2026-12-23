@@ -34,6 +34,7 @@ ONLYONE=$(echo "$req" | python3 -c "import sys,json,base64;d=json.load(sys.stdin
 PART=$(echo "$req" | python3 -c "import sys,json,base64;d=json.load(sys.stdin);print(json.loads(base64.b64decode(d['content']).decode()).get('part',0))" 2>/dev/null)
 PART=${PART:-0}
 SLICE=$(echo "$req" | python3 -c "import sys,json,base64;d=json.load(sys.stdin);print(json.loads(base64.b64decode(d['content']).decode()).get('slice',''))" 2>/dev/null)
+REQ_TIMEOUT=$(echo "$req" | python3 -c "import sys,json,base64;d=json.load(sys.stdin);print(json.loads(base64.b64decode(d['content']).decode()).get('timeout',''))" 2>/dev/null)
 step "mode=$MODE shard=$SHARD req_len=${#req}"
 step "shard.sh $(stat -c%s /tmp/shard.sh 2>/dev/null || echo 0) bytes"
 
@@ -219,7 +220,7 @@ rm -rf /tmp/w/app/build/test-results /tmp/w/app/build/reports
 RC=0
 # سقف زمني للرن كله: كلاس بيهنج ما يصحّ يوقف الشارد ويعطّل كل اللي بعده. لما السقف يضرب،
 # السطر اللي بعده بيطبع اسم الكلاس اللي مالوش XML — يعني اللي علّق.
-TEST_TIMEOUT=${TEST_TIMEOUT:-600}
+TEST_TIMEOUT=${TEST_TIMEOUT:-${REQ_TIMEOUT:-600}}
 timeout -s KILL "$TEST_TIMEOUT" ./gradlew :app:testReleaseUnitTest --rerun -PnoMinify --no-daemon --console=plain -g /tmp/.gradle $FILTER >>$L 2>&1 || { RC=$?; }
 if [ "$RC" = "137" ] || [ "$RC" = "124" ]; then
   echo "TESTS: TIMEOUT after ${TEST_TIMEOUT}s - the classes below never wrote a result; the first one hung" | tee -a $L
