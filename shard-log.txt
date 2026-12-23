@@ -58,3 +58,106 @@ COMPILE: PASS
 COMPILE: PASS
 [17:19:39] tests
 [17:19:39] tests
+To honour the JVM settings for this build a single-use Daemon process will be forked. For more on this, please refer to https://docs.gradle.org/8.11.1/userguide/gradle_daemon.html#sec:disabling_the_daemon in the Gradle documentation.
+Daemon will be stopped at the end of the build 
+> Task :app:buildKotlinToolingMetadata UP-TO-DATE
+> Task :app:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :app:preBuild UP-TO-DATE
+> Task :app:preReleaseBuild UP-TO-DATE
+> Task :app:generateReleaseBuildConfig UP-TO-DATE
+> Task :app:checkReleaseAarMetadata UP-TO-DATE
+> Task :app:generateReleaseResValues UP-TO-DATE
+> Task :app:mapReleaseSourceSetPaths UP-TO-DATE
+> Task :app:generateReleaseResources UP-TO-DATE
+> Task :app:mergeReleaseResources UP-TO-DATE
+> Task :app:packageReleaseResources UP-TO-DATE
+> Task :app:parseReleaseLocalResources UP-TO-DATE
+> Task :app:createReleaseCompatibleScreenManifests UP-TO-DATE
+> Task :app:extractDeepLinksRelease UP-TO-DATE
+> Task :app:processReleaseMainManifest UP-TO-DATE
+> Task :app:processReleaseManifest UP-TO-DATE
+> Task :app:processReleaseManifestForPackage UP-TO-DATE
+> Task :app:processReleaseResources UP-TO-DATE
+> Task :app:kspReleaseKotlin UP-TO-DATE
+> Task :app:compileReleaseKotlin UP-TO-DATE
+> Task :app:javaPreCompileRelease UP-TO-DATE
+> Task :app:compileReleaseJavaWithJavac UP-TO-DATE
+> Task :app:bundleReleaseClassesToRuntimeJar
+> Task :app:bundleReleaseClassesToCompileJar UP-TO-DATE
+> Task :app:kspReleaseUnitTestKotlin UP-TO-DATE
+> Task :app:compileReleaseUnitTestKotlin UP-TO-DATE
+> Task :app:preReleaseUnitTestBuild UP-TO-DATE
+> Task :app:javaPreCompileReleaseUnitTest FROM-CACHE
+> Task :app:compileReleaseUnitTestJavaWithJavac FROM-CACHE
+> Task :app:mergeReleaseShaders
+> Task :app:compileReleaseShaders NO-SOURCE
+> Task :app:generateReleaseAssets UP-TO-DATE
+> Task :app:mergeReleaseAssets
+> Task :app:packageReleaseUnitTestForUnitTest
+> Task :app:generateReleaseUnitTestConfig
+> Task :app:processReleaseJavaRes
+> Task :app:processReleaseUnitTestJavaRes
+> Task :app:testReleaseUnitTest
+/tmp/shard.sh: line 224: 72570 Killed                  timeout -s KILL "$TEST_TIMEOUT" ./gradlew :app:testReleaseUnitTest --rerun -PnoMinify --no-daemon --console=plain -g /tmp/.gradle $FILTER >> $L 2>&1
+TESTS: TIMEOUT after 300s - the classes below never wrote a result; the first one hung
+TESTS: TIMEOUT after 300s - the classes below never wrote a result; the first one hung
+HANGING: KidsMemorizeTest
+HANGING: KidsMemorizeTest
+HANGING: KidsMoreGamesSmokeTest
+HANGING: KidsMoreGamesSmokeTest
+HANGING: KidsRoundLogTest
+HANGING: KidsRoundLogTest
+HANGING: KidsWeeklyTest
+HANGING: KidsWeeklyTest
+HANGING: MainActivityRouteTest
+HANGING: MainActivityRouteTest
+HANGING: MediaPacksTest
+HANGING: MediaPacksTest
+HANGING: MosqueModeTest
+HANGING: MosqueModeTest
+HANGING: MosquesMapsLinkTest
+HANGING: MosquesMapsLinkTest
+HANGING: NamesQuizTest
+HANGING: NamesQuizTest
+HANGING: PaLogicTest
+HANGING: PaLogicTest
+HANGING: PbBackupAndroidTest
+HANGING: PbBackupAndroidTest
+HANGING: PcShotTest
+HANGING: PcShotTest
+HANGING: PermissionChecklistTest
+HANGING: PermissionChecklistTest
+HANGING: PrayerPrefsTest
+HANGING: PrayerPrefsTest
+HANGING: QuizRulesTest
+HANGING: QuizRulesTest
+HANGING: QuranShotsTest
+HANGING: QuranShotsTest
+HANGING: QuranStructureTest
+HANGING: QuranStructureTest
+HANGING: QuranWordSearchTest
+HANGING: QuranWordSearchTest
+HANGING: ReaderStyleTest
+HANGING: ReaderStyleTest
+HANGING: RectRadiusTest
+HANGING: RectRadiusTest
+HANGING: ReminderCoreTest
+HANGING: ReminderCoreTest
+HANGING: RiyadDataTest
+HANGING: RiyadDataTest
+HANGING: SchoolAudioDuration511Test
+HANGING: SchoolAudioDuration511Test
+HANGING: SchoolAudioVorbis511Test
+HANGING: SchoolAudioVorbis511Test
+HANGING: SectionArtTest
+HANGING: SectionArtTest
+HANGING: StageHearts455Test
+HANGING: StageHearts455Test
+SHARD: 4 tests=0 failed=0 rc=137
+SHARD: 4 tests=0 failed=0 rc=137
+0 tests completed, 0 failed
+0 tests completed, 0 failed
+report 201
+report 201
+[17:24:48] done
+[17:24:48] done
