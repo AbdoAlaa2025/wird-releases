@@ -1,9 +1,3 @@
-[15:35:19] shard.sh start
-[15:35:19] mode=shard shard=3 req_len=1035
-[15:35:19] mode=shard shard=3 req_len=1035
-[15:35:21] shard.sh 14976 bytes
-[15:35:21] shard.sh 14976 bytes
-[15:35:22] restore
-[15:35:22] restore
-[15:35:24] missing asset cache-sdk.tgz
-[15:35:24] missing asset cache-sdk.tgz
+[15:37:36] shard.sh start
+[15:37:36] mode=shard shard=3 req_len=1035
+[15:37:36] mode=shard shard=3 req_len=1035
