@@ -15,3 +15,9 @@ download cache-sdk.tgz 200 322784005
 [15:18:05] missing asset cache-build.tgz
 [15:18:06] build cache: 0
 [15:18:06] build cache: 0
+SLICE=44-49 of 6
+SHARD_CLASSES=6
+SHARD: 3 of 5 — 12 filters
+SHARD: 3 of 5 — 12 filters
+[15:18:08] compile
+[15:18:08] compile
