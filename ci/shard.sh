@@ -221,7 +221,24 @@ RC=0
 # سقف زمني للرن كله: كلاس بيهنج ما يصحّ يوقف الشارد ويعطّل كل اللي بعده. لما السقف يضرب،
 # السطر اللي بعده بيطبع اسم الكلاس اللي مالوش XML — يعني اللي علّق.
 TEST_TIMEOUT=${TEST_TIMEOUT:-${REQ_TIMEOUT:-600}}
-timeout -s KILL "$TEST_TIMEOUT" ./gradlew :app:testReleaseUnitTest --rerun -PnoMinify --no-daemon --console=plain -g /tmp/.gradle $FILTER >>$L 2>&1 || { RC=$?; }
+if [ -n "$ONLYONE" ]; then
+  # A hung class prints nothing, so a TIMEOUT line alone never names the blocking frame. Run the single class in the
+  # background and dump the Gradle test worker's threads while it hangs.
+  timeout -s KILL "$TEST_TIMEOUT" ./gradlew :app:testReleaseUnitTest --rerun -PnoMinify --no-daemon --console=plain -g /tmp/.gradle $FILTER >>$L 2>&1 &
+  GP=$!
+  sleep 150
+  DUMPED=0
+  PIDS=$("$JAVA_HOME/bin/jps" -l 2>/dev/null | awk '/GradleWorkerMain/{print $1}')
+  [ -z "$PIDS" ] && PIDS=$(pgrep -f GradleWorkerMain 2>/dev/null)
+  for p in $PIDS; do
+    echo "DUMP: worker $p" | tee -a $L
+    "$JAVA_HOME/bin/jstack" "$p" >>$L 2>&1 && DUMPED=1
+  done
+  [ "$DUMPED" = "0" ] && echo "DUMP: no test worker process found" | tee -a $L
+  wait $GP || RC=$?
+else
+  timeout -s KILL "$TEST_TIMEOUT" ./gradlew :app:testReleaseUnitTest --rerun -PnoMinify --no-daemon --console=plain -g /tmp/.gradle $FILTER >>$L 2>&1 || { RC=$?; }
+fi
 if [ "$RC" = "137" ] || [ "$RC" = "124" ]; then
   echo "TESTS: TIMEOUT after ${TEST_TIMEOUT}s - the classes below never wrote a result; the first one hung" | tee -a $L
   for c in $(echo $FILTER | tr ' ' '\n' | grep -v '^--tests$' | sed 's/com.aladdinadv.wird.//'); do
