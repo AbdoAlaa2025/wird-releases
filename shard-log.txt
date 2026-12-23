@@ -3,3 +3,5 @@
 [23:35:01] mode=shard shard=1 req_len=1013
 [23:35:03] shard.sh 15758 bytes
 [23:35:03] shard.sh 15758 bytes
+[23:35:05] restore
+[23:35:05] restore
