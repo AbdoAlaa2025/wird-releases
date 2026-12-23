@@ -1,1 +1,1 @@
-{"mode":"shard","shard":3,"only":"KidsHubShotTest.hubRender","timeout":200}
+{"mode":"shard","shard":3,"timeout":900}
