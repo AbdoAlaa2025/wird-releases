@@ -33,6 +33,7 @@ SHARD=$(echo "$req" | python3 -c "import sys,json,base64;d=json.load(sys.stdin);
 ONLYONE=$(echo "$req" | python3 -c "import sys,json,base64;d=json.load(sys.stdin);print(json.loads(base64.b64decode(d['content']).decode()).get('only',''))" 2>/dev/null)
 PART=$(echo "$req" | python3 -c "import sys,json,base64;d=json.load(sys.stdin);print(json.loads(base64.b64decode(d['content']).decode()).get('part',0))" 2>/dev/null)
 PART=${PART:-0}
+SLICE=$(echo "$req" | python3 -c "import sys,json,base64;d=json.load(sys.stdin);print(json.loads(base64.b64decode(d['content']).decode()).get('slice',''))" 2>/dev/null)
 step "mode=$MODE shard=$SHARD req_len=${#req}"
 step "shard.sh $(stat -c%s /tmp/shard.sh 2>/dev/null || echo 0) bytes"
 
@@ -171,7 +172,7 @@ if download cache-build.tgz /tmp/cache-build.tgz; then
   tar xzf /tmp/cache-build.tgz -C /tmp >>$L 2>&1 && HAVE_BUILD_CACHE=1
 fi
 step "build cache: $HAVE_BUILD_CACHE"
-FILTER=$(PART="$PART" python3 - "$SHARD" <<'PY'
+FILTER=$(PART="$PART" SLICE="$SLICE" python3 - "$SHARD" <<'PY'
 import sys, os, glob, hashlib
 n = int(sys.argv[1]); total = int(os.environ.get('SHARDS', '5'))
 classes = sorted({os.path.basename(p)[:-3] for p in glob.glob('/tmp/w/app/src/test/java/**/*Test.kt', recursive=True)})
@@ -179,6 +180,13 @@ buckets = [[] for _ in range(total)]
 for c in classes:
     buckets[int(hashlib.md5(c.encode()).hexdigest(), 16) % total].append(c)
 mine = buckets[n]
+sl = os.environ.get('SLICE', '') or ''
+if sl and '-' in sl:
+    # A bisect slice, 1-based and inclusive, over the shard's own class list: used to find the one
+    # class that never returns without re-running the whole shard each time.
+    a, b = sl.split('-', 1)
+    mine = mine[max(0, int(a) - 1):int(b)]
+    print('SLICE=%s of %d' % (sl, len(mine)), file=sys.stderr)
 part = int(os.environ.get('PART', '0') or 0)
 if part in (1, 2) and len(mine) > 1:
     # A shard that runs longer than a browser session is split in two: same classes, same total,
