@@ -122,10 +122,19 @@ python3 "$HERE/make_version_json.py" --apk "$APK" --tag "$TAG" --repo "$REPO" \
 cat "$tmp/version.json"; echo
 VC="$(python3 -c 'import json,sys;print(json.load(open(sys.argv[1]))["versionCode"])' "$tmp/version.json")"
 
+echo "— بوابة وصف الإصدار"
+# شاشة «الجديد في النسخة» في التطبيق بتقرا جسم الإصدار. إصدار جسمه «release vX» معناه شاشة فاضية عند
+# المستخدم مهما اتصلح في الكود، فالبوابة دي بتوقف الرفع قبل ما يحصل — زي بوابة التستات بالظبط.
+NOTES_FILE="${NOTES_FILE:-docs/CHANGELOG_PENDING_AR.md}"
+python3 "$HERE/notes_gate.py" --file "$NOTES_FILE" --tag "$TAG" || {
+  echo "::error::مفيش وصف تغيير للإصدار $TAG — اكتب سطر عربي في $NOTES_FILE الأول." >&2; exit 1; }
+
 echo "— الرفع"
 # Draft first, then the assets, then publish: there is never a moment where the release is public without its proof.
 if ! gh release view "$TAG" --repo "$REPO" >/dev/null 2>&1; then
-  gh release create "$TAG" --repo "$REPO" --draft --title "$TAG" --notes "release $TAG"
+  gh release create "$TAG" --repo "$REPO" --draft --title "$TAG" --notes-file "$NOTES_FILE"
+else
+  gh release edit "$TAG" --repo "$REPO" --notes-file "$NOTES_FILE"
 fi
 gh release upload "$TAG" "$APK" "$tmp/test-proof.json" "$tmp/version.json" --repo "$REPO" --clobber
 gh release edit "$TAG" --repo "$REPO" --draft=false >/dev/null
