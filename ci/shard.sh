@@ -209,7 +209,16 @@ step "tests"
 # it must start empty or the number belongs to a different shard.
 rm -rf /tmp/w/app/build/test-results /tmp/w/app/build/reports
 RC=0
-./gradlew :app:testReleaseUnitTest --rerun -PnoMinify --no-daemon --console=plain -g /tmp/.gradle $FILTER >>$L 2>&1 || { RC=$?; }
+# سقف زمني للرن كله: كلاس بيهنج ما يصحّ يوقف الشارد ويعطّل كل اللي بعده. لما السقف يضرب،
+# السطر اللي بعده بيطبع اسم الكلاس اللي مالوش XML — يعني اللي علّق.
+TEST_TIMEOUT=${TEST_TIMEOUT:-600}
+timeout -s KILL "$TEST_TIMEOUT" ./gradlew :app:testReleaseUnitTest --rerun -PnoMinify --no-daemon --console=plain -g /tmp/.gradle $FILTER >>$L 2>&1 || { RC=$?; }
+if [ "$RC" = "137" ] || [ "$RC" = "124" ]; then
+  echo "TESTS: TIMEOUT after ${TEST_TIMEOUT}s - the classes below never wrote a result; the first one hung" | tee -a $L
+  for c in $(echo $FILTER | tr ' ' '\n' | grep -v '^--tests$' | sed 's/com.aladdinadv.wird.//'); do
+    [ -f "/tmp/w/app/build/test-results/testReleaseUnitTest/TEST-com.aladdinadv.wird.$c.xml" ] || echo "HANGING: $c" | tee -a $L
+  done
+fi
 RC=${RC:-0}
 # The build cache carries app/build with it, so a restored cache can let Gradle answer :app:testReleaseUnitTest
 # FROM-CACHE - a real number from an older run. That is not a run, so it stops here instead of printing one.
