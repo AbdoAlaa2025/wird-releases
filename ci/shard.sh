@@ -31,6 +31,8 @@ req=$(api "https://api.github.com/repos/$REPO/contents/shard-request.json")
 MODE=$(echo "$req" | python3 -c "import sys,json,base64;d=json.load(sys.stdin);print(json.loads(base64.b64decode(d['content']).decode()).get('mode',''))" 2>/dev/null)
 SHARD=$(echo "$req" | python3 -c "import sys,json,base64;d=json.load(sys.stdin);print(json.loads(base64.b64decode(d['content']).decode()).get('shard',0))" 2>/dev/null)
 ONLYONE=$(echo "$req" | python3 -c "import sys,json,base64;d=json.load(sys.stdin);print(json.loads(base64.b64decode(d['content']).decode()).get('only',''))" 2>/dev/null)
+PART=$(echo "$req" | python3 -c "import sys,json,base64;d=json.load(sys.stdin);print(json.loads(base64.b64decode(d['content']).decode()).get('part',0))" 2>/dev/null)
+PART=${PART:-0}
 step "mode=$MODE shard=$SHARD req_len=${#req}"
 step "shard.sh $(stat -c%s /tmp/shard.sh 2>/dev/null || echo 0) bytes"
 
@@ -169,15 +171,23 @@ if download cache-build.tgz /tmp/cache-build.tgz; then
   tar xzf /tmp/cache-build.tgz -C /tmp >>$L 2>&1 && HAVE_BUILD_CACHE=1
 fi
 step "build cache: $HAVE_BUILD_CACHE"
-FILTER=$(python3 - "$SHARD" <<'PY'
+FILTER=$(PART="$PART" python3 - "$SHARD" <<'PY'
 import sys, os, glob, hashlib
 n = int(sys.argv[1]); total = int(os.environ.get('SHARDS', '5'))
 classes = sorted({os.path.basename(p)[:-3] for p in glob.glob('/tmp/w/app/src/test/java/**/*Test.kt', recursive=True)})
 buckets = [[] for _ in range(total)]
 for c in classes:
     buckets[int(hashlib.md5(c.encode()).hexdigest(), 16) % total].append(c)
-print(' '.join('--tests com.aladdinadv.wird.' + c for c in buckets[n]))
-print('SHARD_CLASSES=%d' % len(buckets[n]), file=sys.stderr)
+mine = buckets[n]
+part = int(os.environ.get('PART', '0') or 0)
+if part in (1, 2) and len(mine) > 1:
+    # A shard that runs longer than a browser session is split in two: same classes, same total,
+    # just two runs that each finish before the session is released for being idle.
+    half = len(mine) // 2
+    mine = mine[:half] if part == 1 else mine[half:]
+    print('PART=%d of %d' % (part, len(mine)), file=sys.stderr)
+print(' '.join('--tests com.aladdinadv.wird.' + c for c in mine))
+print('SHARD_CLASSES=%d' % len(mine), file=sys.stderr)
 PY
 )
 if [ -n "$ONLYONE" ]; then FILTER="--tests com.aladdinadv.wird.$ONLYONE"; echo "ONLY: $ONLYONE" | tee -a $L; fi
