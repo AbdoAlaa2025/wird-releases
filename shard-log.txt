@@ -73,3 +73,262 @@ COMPILE: PASS
 COMPILE: PASS
 [19:21:44] tests
 [19:21:44] tests
+To honour the JVM settings for this build a single-use Daemon process will be forked. For more on this, please refer to https://docs.gradle.org/8.11.1/userguide/gradle_daemon.html#sec:disabling_the_daemon in the Gradle documentation.
+Daemon will be stopped at the end of the build 
+> Task :app:buildKotlinToolingMetadata UP-TO-DATE
+> Task :app:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :app:preBuild UP-TO-DATE
+> Task :app:preReleaseBuild UP-TO-DATE
+> Task :app:generateReleaseBuildConfig UP-TO-DATE
+> Task :app:checkReleaseAarMetadata UP-TO-DATE
+> Task :app:generateReleaseResValues UP-TO-DATE
+> Task :app:mapReleaseSourceSetPaths UP-TO-DATE
+> Task :app:generateReleaseResources UP-TO-DATE
+> Task :app:mergeReleaseResources UP-TO-DATE
+> Task :app:packageReleaseResources UP-TO-DATE
+> Task :app:parseReleaseLocalResources UP-TO-DATE
+> Task :app:createReleaseCompatibleScreenManifests UP-TO-DATE
+> Task :app:extractDeepLinksRelease UP-TO-DATE
+> Task :app:processReleaseMainManifest UP-TO-DATE
+> Task :app:processReleaseManifest UP-TO-DATE
+> Task :app:processReleaseManifestForPackage UP-TO-DATE
+> Task :app:processReleaseResources UP-TO-DATE
+> Task :app:kspReleaseKotlin UP-TO-DATE
+> Task :app:compileReleaseKotlin UP-TO-DATE
+> Task :app:javaPreCompileRelease UP-TO-DATE
+> Task :app:compileReleaseJavaWithJavac UP-TO-DATE
+> Task :app:bundleReleaseClassesToRuntimeJar
+> Task :app:bundleReleaseClassesToCompileJar UP-TO-DATE
+> Task :app:kspReleaseUnitTestKotlin UP-TO-DATE
+> Task :app:compileReleaseUnitTestKotlin UP-TO-DATE
+> Task :app:preReleaseUnitTestBuild UP-TO-DATE
+> Task :app:javaPreCompileReleaseUnitTest FROM-CACHE
+> Task :app:compileReleaseUnitTestJavaWithJavac
+> Task :app:mergeReleaseShaders
+> Task :app:compileReleaseShaders NO-SOURCE
+> Task :app:generateReleaseAssets UP-TO-DATE
+> Task :app:mergeReleaseAssets
+> Task :app:packageReleaseUnitTestForUnitTest
+> Task :app:generateReleaseUnitTestConfig
+> Task :app:processReleaseJavaRes
+> Task :app:processReleaseUnitTestJavaRes
+> Task :app:testReleaseUnitTest
+/tmp/shard.sh: line 224:  6637 Killed                  timeout -s KILL "$TEST_TIMEOUT" ./gradlew :app:testReleaseUnitTest --rerun -PnoMinify --no-daemon --console=plain -g /tmp/.gradle $FILTER >> $L 2>&1
+TESTS: TIMEOUT after 1800s - the classes below never wrote a result; the first one hung
+TESTS: TIMEOUT after 1800s - the classes below never wrote a result; the first one hung
+HANGING: AdhanPersistTest
+HANGING: AdhanPersistTest
+HANGING: AdhanSoundPathTest
+HANGING: AdhanSoundPathTest
+HANGING: AdhanStatusTest
+HANGING: AdhanStatusTest
+HANGING: AdhkarAdherenceTest
+HANGING: AdhkarAdherenceTest
+HANGING: AppDesignSettingsTest
+HANGING: AppDesignSettingsTest
+HANGING: AsbabTest
+HANGING: AsbabTest
+HANGING: AutoBackupTest
+HANGING: AutoBackupTest
+HANGING: Batch489Test
+HANGING: Batch489Test
+HANGING: Batch491Test
+HANGING: Batch491Test
+HANGING: BatteryRingTest
+HANGING: BatteryRingTest
+HANGING: BookSpeakerTest
+HANGING: BookSpeakerTest
+HANGING: BrandingTest
+HANGING: BrandingTest
+HANGING: BundledStickersTest
+HANGING: BundledStickersTest
+HANGING: CairoExactTest
+HANGING: CairoExactTest
+HANGING: ChallengeStages462Test
+HANGING: ChallengeStages462Test
+HANGING: ChallengeStages463Test
+HANGING: ChallengeStages463Test
+HANGING: ChallengesTest
+HANGING: ChallengesTest
+HANGING: CharStickerPacksTest
+HANGING: CharStickerPacksTest
+HANGING: ClockCircleTest
+HANGING: ClockCircleTest
+HANGING: CollectionsTest
+HANGING: CollectionsTest
+HANGING: ColorGenTest
+HANGING: ColorGenTest
+HANGING: ColorStudioTest
+HANGING: ColorStudioTest
+HANGING: ContentScreensRenderTest
+HANGING: ContentScreensRenderTest
+HANGING: ContrastTest
+HANGING: ContrastTest
+HANGING: DStarsTest
+HANGING: DStarsTest
+HANGING: DailyReminderPostTest
+HANGING: DailyReminderPostTest
+HANGING: DataKeysTest
+HANGING: DataKeysTest
+HANGING: DateConvertTest
+HANGING: DateConvertTest
+HANGING: DesignDShotsTest
+HANGING: DesignDShotsTest
+HANGING: DesignPreviewTest
+HANGING: DesignPreviewTest
+HANGING: DesignTemplatesTest
+HANGING: DesignTemplatesTest
+HANGING: DhikrTest
+HANGING: DhikrTest
+HANGING: DhikrWidgetSectionTest
+HANGING: DhikrWidgetSectionTest
+HANGING: DoneWidgetsRenderTest
+HANGING: DoneWidgetsRenderTest
+HANGING: DrivingModeTest
+HANGING: DrivingModeTest
+HANGING: DuaDownloadsTest
+HANGING: DuaDownloadsTest
+HANGING: FirstRunTourTest
+HANGING: FirstRunTourTest
+HANGING: FridayListTest
+HANGING: FridayListTest
+HANGING: GpsPlaceTest
+HANGING: GpsPlaceTest
+HANGING: GuidanceRenderTest
+HANGING: GuidanceRenderTest
+HANGING: GuidesContentTest
+HANGING: GuidesContentTest
+HANGING: HajjCounterTest
+HANGING: HajjCounterTest
+HANGING: HalqaViewsTest
+HANGING: HalqaViewsTest
+HANGING: HijriWeekStripTest
+HANGING: HijriWeekStripTest
+HANGING: HijriYearTimelineTest
+HANGING: HijriYearTimelineTest
+HANGING: HomeLogicTest
+HANGING: HomeLogicTest
+HANGING: HomeTilesTest
+HANGING: HomeTilesTest
+HANGING: IconSets468Test
+HANGING: IconSets468Test
+HANGING: KeepAliveTest
+HANGING: KeepAliveTest
+HANGING: KidsBatch366Test
+HANGING: KidsBatch366Test
+HANGING: KidsHubNarrowTest
+HANGING: KidsHubNarrowTest
+HANGING: KidsHubSmokeTest
+HANGING: KidsHubSmokeTest
+HANGING: KidsMemorizeTest
+HANGING: KidsMemorizeTest
+HANGING: KidsMoreGamesSmokeTest
+HANGING: KidsMoreGamesSmokeTest
+HANGING: KidsRoundLogTest
+HANGING: KidsRoundLogTest
+HANGING: KidsWeeklyTest
+HANGING: KidsWeeklyTest
+HANGING: MainActivityRouteTest
+HANGING: MainActivityRouteTest
+HANGING: MediaPacksTest
+HANGING: MediaPacksTest
+HANGING: MosqueModeTest
+HANGING: MosqueModeTest
+HANGING: MosquesMapsLinkTest
+HANGING: MosquesMapsLinkTest
+HANGING: NamesQuizTest
+HANGING: NamesQuizTest
+HANGING: PaLogicTest
+HANGING: PaLogicTest
+HANGING: PbBackupAndroidTest
+HANGING: PbBackupAndroidTest
+HANGING: PcShotTest
+HANGING: PcShotTest
+HANGING: PermissionChecklistTest
+HANGING: PermissionChecklistTest
+HANGING: PrayerPrefsTest
+HANGING: PrayerPrefsTest
+HANGING: QuizRulesTest
+HANGING: QuizRulesTest
+HANGING: QuranShotsTest
+HANGING: QuranShotsTest
+HANGING: QuranStructureTest
+HANGING: QuranStructureTest
+HANGING: QuranWordSearchTest
+HANGING: QuranWordSearchTest
+HANGING: ReaderStyleTest
+HANGING: ReaderStyleTest
+HANGING: RectRadiusTest
+HANGING: RectRadiusTest
+HANGING: ReminderCoreTest
+HANGING: ReminderCoreTest
+HANGING: RiyadDataTest
+HANGING: RiyadDataTest
+HANGING: SchoolAudioDuration511Test
+HANGING: SchoolAudioDuration511Test
+HANGING: SchoolAudioVorbis511Test
+HANGING: SchoolAudioVorbis511Test
+HANGING: SectionArtTest
+HANGING: SectionArtTest
+HANGING: StageHearts455Test
+HANGING: StageHearts455Test
+HANGING: StageHearts456Test
+HANGING: StageHearts456Test
+HANGING: StageMap457Test
+HANGING: StageMap457Test
+HANGING: StageModelTest
+HANGING: StageModelTest
+HANGING: StoriesTest
+HANGING: StoriesTest
+HANGING: StoryQuizTest
+HANGING: StoryQuizTest
+HANGING: StyleCards488Test
+HANGING: StyleCards488Test
+HANGING: StyleCardsTest
+HANGING: StyleCardsTest
+HANGING: TabletLandscapeRenderTest
+HANGING: TabletLandscapeRenderTest
+HANGING: TajweedTest
+HANGING: TajweedTest
+HANGING: TasbeehWidgetDataTest
+HANGING: TasbeehWidgetDataTest
+HANGING: UpdateBannerTest
+HANGING: UpdateBannerTest
+HANGING: UpdateInstallPathTest
+HANGING: UpdateInstallPathTest
+HANGING: VerseCardLayoutGuard511Test
+HANGING: VerseCardLayoutGuard511Test
+HANGING: VerseOfDayTest
+HANGING: VerseOfDayTest
+HANGING: VoiceNoteTest
+HANGING: VoiceNoteTest
+HANGING: WakeChallengeTest
+HANGING: WakeChallengeTest
+HANGING: WeekStripTest
+HANGING: WeekStripTest
+HANGING: WelcomeShotsTest
+HANGING: WelcomeShotsTest
+HANGING: WidgetBoundsAuditTest
+HANGING: WidgetBoundsAuditTest
+HANGING: WidgetGalleryTest
+HANGING: WidgetGalleryTest
+HANGING: WidgetResizeTest
+HANGING: WidgetResizeTest
+HANGING: WidgetStyleTest
+HANGING: WidgetStyleTest
+HANGING: WindowLayoutTest
+HANGING: WindowLayoutTest
+HANGING: WirdChallenges372Test
+HANGING: WirdChallenges372Test
+HANGING: WirdPlanLegacySeedTest
+HANGING: WirdPlanLegacySeedTest
+HANGING: WirdPlanTest
+HANGING: WirdPlanTest
+SHARD: 4 tests=0 failed=0 rc=137
+SHARD: 4 tests=0 failed=0 rc=137
+0 tests completed, 0 failed
+0 tests completed, 0 failed
+report 201
+report 201
+[19:51:49] done
+[19:51:49] done
