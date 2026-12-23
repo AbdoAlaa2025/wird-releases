@@ -1,1 +1,1 @@
-{"mode":"shard","shard":4,"timeout":1800}
+{"mode":"shard","shard":4,"slice":"53-78","timeout":600}
