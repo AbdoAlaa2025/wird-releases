@@ -5,3 +5,7 @@
 [16:27:33] shard.sh 14978 bytes
 [16:27:34] restore
 [16:27:34] restore
+download cache-sdk.tgz 200 322784005
+download cache-sdk.tgz 200 322784005
+[16:27:56] restored 16:27:56
+[16:27:56] restored 16:27:56
