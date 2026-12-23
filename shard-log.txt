@@ -15,3 +15,10 @@ download cache-build.tgz 200 1124913127
 download cache-build.tgz 200 1124913127
 [13:50:22] build cache: 1
 [13:50:22] build cache: 1
+SHARD_CLASSES=81
+ONLY: KidsGamesATest
+ONLY: KidsGamesATest
+SHARD: 2 of 5 — 2 filters
+SHARD: 2 of 5 — 2 filters
+[13:50:23] compile
+[13:50:23] compile
