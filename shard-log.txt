@@ -1,22 +1,3 @@
-[20:44:03] shard.sh start
-[20:44:04] mode=shard shard=4 req_len=1013
-[20:44:04] mode=shard shard=4 req_len=1013
-[20:44:06] shard.sh 14978 bytes
-[20:44:06] shard.sh 14978 bytes
-[20:44:07] restore
-[20:44:07] restore
-download cache-sdk.tgz 200 322784005
-download cache-sdk.tgz 200 322784005
-[20:44:28] restored 20:44:28
-[20:44:28] restored 20:44:28
-[20:44:39] source 0d079f9
-[20:44:39] source 0d079f9
-download cache-build.tgz 200 1124913127
-download cache-build.tgz 200 1124913127
-[20:45:14] build cache: 1
-[20:45:14] build cache: 1
-SHARD_CLASSES=104
-SHARD: 4 of 5 — 208 filters
-SHARD: 4 of 5 — 208 filters
-[20:45:16] compile
-[20:45:16] compile
+[20:46:35] shard.sh start
+[20:46:36] mode=shard shard=4 req_len=1055
+[20:46:36] mode=shard shard=4 req_len=1055
