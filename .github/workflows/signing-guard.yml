@@ -104,7 +104,7 @@ jobs:
           true
 
       - name: فحص إثبات التستات (لازم مربوط بـrun من GitHub)
-        if: github.event_name == 'release' || inputs.tag != ''
+        if: (github.event_name == 'release' && github.event.action != 'edited') || inputs.tag != ''
         run: |
           set -euo pipefail
           mkdir -p /tmp/proof
@@ -146,7 +146,7 @@ jobs:
           echo "— الإثبات شكله سليم؛ الحارس هيتأكد من الـrun من GitHub بنفسه"
 
       - name: فحص أصول الإصدار
-        if: github.event_name == 'release' || inputs.tag != ''
+        if: (github.event_name == 'release' && github.event.action != 'edited') || inputs.tag != ''
         env:
           GITHUB_TOKEN: ${{ github.token }}
         run: |
@@ -170,7 +170,7 @@ jobs:
       - name: فحص التتابع الفعلي (مقارنة بالـAPK المنشور اللي قبله)
         # التتابع مش الشهادة بس: نفس applicationId، نفس الشهادة (أو سلسلة تدوير
         # بتوصل من شهادة المنشور القديم)، وversionCode أكبر. أي واحدة تفشل = رفض.
-        if: github.event_name == 'release' || inputs.tag != ''
+        if: (github.event_name == 'release' && github.event.action != 'edited') || inputs.tag != ''
         env:
           GITHUB_TOKEN: ${{ github.token }}
         run: |
@@ -257,7 +257,8 @@ jobs:
           exit $rc
 
       - name: إيقاف النشر لو الحارس رفض
-        if: failure() && (github.event_name == 'release' || inputs.tag != '')
+        # تعديل الوصف مش تعديل على الـAPK: حدث release: edited عمره ما يرجّع إصدار منشور draft.
+        if: failure() && ((github.event_name == 'release' && github.event.action == 'published') || inputs.tag != '')
         run: |
           gh release edit "${{ env.REL_TAG }}" --draft
           echo "::error::الإصدار ${{ env.REL_TAG }} رجع draft — مش منشور لحد ما يتصلح"
