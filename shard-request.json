@@ -1,1 +1,1 @@
-{"mode":"shard","shard":4,"slice":"53-78","timeout":300}
+{"mode":"shard","shard":4,"only":"MainActivityRouteTest","timeout":240}
