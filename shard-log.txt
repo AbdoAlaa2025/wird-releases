@@ -21,3 +21,7 @@ tar: Error is not recoverable: exiting now
 [20:55:14] restored 20:55:14
 [20:55:26] source 13ff85f
 [20:55:26] source 13ff85f
+download cache-build.tgz 200 1124913127
+download cache-build.tgz 200 1124913127
+[20:55:54] build cache: 1
+[20:55:54] build cache: 1
