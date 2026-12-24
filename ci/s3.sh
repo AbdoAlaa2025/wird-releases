@@ -26,6 +26,24 @@ PY
   python3 -c "import json;d=json.load(open('/tmp/put.json'));open('/tmp/sha.json','w').write(json.dumps({'sha':d['content']['sha']}))" 2>/dev/null
 }
 
+# ---- storage: clean at the START of every run -------------------------------------------------
+# The runner's /workspace has a 1 GB budget and run 30 hit it in the middle of a build. Cleaning when the warning
+# appears is too late, so every run starts by removing the previous run's leftovers. What this run downloads for
+# itself comes after this point, and the running script plus the log are left alone.
+clean_previous_run() {
+  local p b
+  for p in /workspace/*; do
+    [ -e "$p" ] || continue
+    b=$(basename "$p")
+    case "$b" in s3.sh|s2.sh|shard.sh|*.log) continue;; esac
+    rm -rf "$p" 2>/dev/null || true
+  done
+  rm -rf /tmp/w /tmp/report /tmp/report.zip 2>/dev/null || true
+  rm -f /tmp/cache-sdk.tgz /tmp/cache-build.tgz /tmp/s.tgz 2>/dev/null || true
+  df -h /workspace /tmp 2>/dev/null | sed 's/^/   /'
+}
+step "clean"; clean_previous_run >>$L 2>&1; step "clean done"
+
 # ---- collect and ship the evidence ------------------------------------------------
 ship_report() {
   R=/tmp/report; rm -rf $R; mkdir -p $R

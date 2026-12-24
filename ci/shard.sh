@@ -40,6 +40,24 @@ REQ_TIMEOUT=$(echo "$req" | python3 -c "import sys,json,base64;d=json.load(sys.s
 step "mode=$MODE shard=$SHARD req_len=${#req}"
 step "shard.sh $(stat -c%s /tmp/shard.sh 2>/dev/null || echo 0) bytes"
 
+# ---- storage: clean at the START of every run -------------------------------------------------
+# The runner's /workspace has a 1 GB budget and run 30 hit it in the middle of a build. Cleaning when the warning
+# appears is too late, so every run starts by removing the previous run's leftovers. What this run downloads for
+# itself comes after this point, and the running script plus the log are left alone.
+clean_previous_run() {
+  local p b
+  for p in /workspace/*; do
+    [ -e "$p" ] || continue
+    b=$(basename "$p")
+    case "$b" in s3.sh|s2.sh|shard.sh|*.log) continue;; esac
+    rm -rf "$p" 2>/dev/null || true
+  done
+  rm -rf /tmp/w /tmp/report /tmp/report.zip 2>/dev/null || true
+  rm -f /tmp/cache-sdk.tgz /tmp/cache-build.tgz /tmp/s.tgz 2>/dev/null || true
+  df -h /workspace /tmp 2>/dev/null | sed 's/^/   /'
+}
+step "clean"; clean_previous_run >>$L 2>&1; step "clean done"
+
 # Every release in this repo ends up as a draft (a workflow flips it), and releases/tags/<tag>
 # cannot see drafts. Resolve through the list endpoint. NOTE: a heredoc beats a pipe for stdin,
 # so the JSON is written to a file and read with python3 -c.
