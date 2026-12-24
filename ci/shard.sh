@@ -210,7 +210,10 @@ step "build cache: $HAVE_BUILD_CACHE"
 FILTER=$(PART="$PART" SLICE="$SLICE" python3 - "$SHARD" <<'PY'
 import sys, os, glob, hashlib
 n = int(sys.argv[1]); total = int(os.environ.get('SHARDS', '5'))
-classes = sorted({os.path.basename(p)[:-3] for p in glob.glob('/tmp/w/app/src/test/java/**/*Test.kt', recursive=True)})
+# The filter needs the fully qualified name. A bare basename matched nothing for every class in a
+# subpackage (audio/, content/, util/, extra/, ...): 82 classes / 467 tests never ran in any shard.
+ROOT = '/tmp/w/app/src/test/java/'
+classes = sorted({p[len(ROOT):-3].replace('/', '.') for p in glob.glob(ROOT + '**/*Test.kt', recursive=True)})
 buckets = [[] for _ in range(total)]
 for c in classes:
     buckets[int(hashlib.md5(c.encode()).hexdigest(), 16) % total].append(c)
@@ -229,7 +232,7 @@ if part in (1, 2) and len(mine) > 1:
     half = len(mine) // 2
     mine = mine[:half] if part == 1 else mine[half:]
     print('PART=%d of %d' % (part, len(mine)), file=sys.stderr)
-print(' '.join('--tests com.aladdinadv.wird.' + c for c in mine))
+print(' '.join('--tests ' + c for c in mine))
 print('SHARD_CLASSES=%d' % len(mine), file=sys.stderr)
 PY
 )
@@ -237,7 +240,9 @@ if [ -n "$ONLYONE" ]; then
   # `only` may name more than one class, comma separated, so a diagnostic run can put a class next to the class that
   # runs before it in a shard and reproduce an order-dependent failure.
   FILTER=""
-  for c in $(echo "$ONLYONE" | tr ',' ' '); do FILTER="$FILTER --tests com.aladdinadv.wird.$c"; done
+  for c in $(echo "$ONLYONE" | tr ',' ' '); do
+    case "$c" in *.*) FILTER="$FILTER --tests $c";; *) FILTER="$FILTER --tests com.aladdinadv.wird.$c";; esac
+  done
   echo "ONLY: $ONLYONE" | tee -a $L
 fi
 echo "SHARD: $SHARD of ${SHARDS:-5} — $(echo $FILTER | wc -w) filters" | tee -a $L
@@ -281,8 +286,8 @@ else
 fi
 if [ "$RC" = "137" ] || [ "$RC" = "124" ]; then
   echo "TESTS: TIMEOUT after ${TEST_TIMEOUT}s - the classes below never wrote a result; the first one hung" | tee -a $L
-  for c in $(echo $FILTER | tr ' ' '\n' | grep -v '^--tests$' | sed 's/com.aladdinadv.wird.//'); do
-    [ -f "/tmp/w/app/build/test-results/testReleaseUnitTest/TEST-com.aladdinadv.wird.$c.xml" ] || echo "HANGING: $c" | tee -a $L
+  for c in $(echo $FILTER | tr ' ' '\n' | grep -v '^--tests$'); do
+    [ -f "/tmp/w/app/build/test-results/testReleaseUnitTest/TEST-$c.xml" ] || echo "HANGING: $c" | tee -a $L
   done
 fi
 RC=${RC:-0}
