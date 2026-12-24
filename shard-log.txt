@@ -25,3 +25,10 @@ download cache-build.tgz 200 1124913127
 download cache-build.tgz 200 1124913127
 [21:11:40] build cache: 1
 [21:11:40] build cache: 1
+SHARD_CLASSES=99
+ONLY: SplashGateTest,Splash2027Test,MainActivityRouteTest
+ONLY: SplashGateTest,Splash2027Test,MainActivityRouteTest
+SHARD: 1 of 5 — 6 filters
+SHARD: 1 of 5 — 6 filters
+[21:11:44] compile
+[21:11:44] compile
