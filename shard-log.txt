@@ -24,3 +24,84 @@ SHARD: 4 of 5 — 208 filters
 SHARD: 4 of 5 — 208 filters
 [19:58:46] compile
 [19:58:46] compile
+Downloading https://services.gradle.org/distributions/gradle-8.11.1-all.zip
+.....................10%......................20%......................30%......................40%......................50%......................60%......................70%......................80%......................90%......................100%
+To honour the JVM settings for this build a single-use Daemon process will be forked. For more on this, please refer to https://docs.gradle.org/8.11.1/userguide/gradle_daemon.html#sec:disabling_the_daemon in the Gradle documentation.
+Daemon will be stopped at the end of the build 
+Checking the license for package Android SDK Build-Tools 34 in /tmp/sdk/licenses
+License for package Android SDK Build-Tools 34 accepted.
+Preparing "Install Android SDK Build-Tools 34 v.34.0.0".
+"Install Android SDK Build-Tools 34 v.34.0.0" ready.
+Installing Android SDK Build-Tools 34 in /tmp/sdk/build-tools/34.0.0
+"Install Android SDK Build-Tools 34 v.34.0.0" complete.
+"Install Android SDK Build-Tools 34 v.34.0.0" finished.
+> Task :app:buildKotlinToolingMetadata
+> Task :app:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :app:preBuild UP-TO-DATE
+> Task :app:preReleaseBuild UP-TO-DATE
+> Task :app:generateReleaseBuildConfig FROM-CACHE
+> Task :app:checkReleaseAarMetadata
+> Task :app:generateReleaseResValues FROM-CACHE
+> Task :app:mapReleaseSourceSetPaths
+> Task :app:generateReleaseResources FROM-CACHE
+> Task :app:mergeReleaseResources FROM-CACHE
+> Task :app:packageReleaseResources FROM-CACHE
+> Task :app:parseReleaseLocalResources FROM-CACHE
+> Task :app:createReleaseCompatibleScreenManifests
+> Task :app:extractDeepLinksRelease FROM-CACHE
+> Task :app:processReleaseMainManifest FROM-CACHE
+> Task :app:processReleaseManifest FROM-CACHE
+> Task :app:processReleaseManifestForPackage FROM-CACHE
+> Task :app:processReleaseResources FROM-CACHE
+> Task :app:kspReleaseKotlin
+> Task :app:compileReleaseKotlin
+w: file:///tmp/w/app/src/main/java/com/aladdinadv/wird/audio/Service.kt:66:40 'static field FLAG_HANDLES_MEDIA_BUTTONS: Int' is deprecated. Deprecated in Java.
+w: file:///tmp/w/app/src/main/java/com/aladdinadv/wird/audio/Service.kt:66:89 'static field FLAG_HANDLES_TRANSPORT_CONTROLS: Int' is deprecated. Deprecated in Java.
+w: file:///tmp/w/app/src/main/java/com/aladdinadv/wird/extra/duas/DuaPlayer.kt:142:34 'fun requestAudioFocus(p0: AudioManager.OnAudioFocusChangeListener!, p1: Int, p2: Int): Int' is deprecated. Deprecated in Java.
+w: file:///tmp/w/app/src/main/java/com/aladdinadv/wird/extra/duas/DuaPlayer.kt:149:69 'fun abandonAudioFocus(p0: AudioManager.OnAudioFocusChangeListener!): Int' is deprecated. Deprecated in Java.
+w: file:///tmp/w/app/src/main/java/com/aladdinadv/wird/ui/components/Guidance.kt:83:23 Condition is always 'true'.
+w: file:///tmp/w/app/src/main/java/com/aladdinadv/wird/ui/components/Guidance.kt:93:23 Condition is always 'true'.
+w: file:///tmp/w/app/src/main/java/com/aladdinadv/wird/ui/components/HeroMediaLayer.kt:74:50 'val LocalLifecycleOwner: ProvidableCompositionLocal<LifecycleOwner>' is deprecated. Moved to lifecycle-runtime-compose library in androidx.lifecycle.compose package.
+w: file:///tmp/w/app/src/main/java/com/aladdinadv/wird/ui/components/HeroPicker.kt:83:50 'val LocalLifecycleOwner: ProvidableCompositionLocal<LifecycleOwner>' is deprecated. Moved to lifecycle-runtime-compose library in androidx.lifecycle.compose package.
+w: file:///tmp/w/app/src/main/java/com/aladdinadv/wird/ui/components/PackBackdrop.kt:59:64 'fun quadraticBezierTo(x1: Float, y1: Float, x2: Float, y2: Float): Unit' is deprecated. Use quadraticTo() for consistency with cubicTo().
+w: file:///tmp/w/app/src/main/java/com/aladdinadv/wird/ui/components/PackBackdrop.kt:59:113 'fun quadraticBezierTo(x1: Float, y1: Float, x2: Float, y2: Float): Unit' is deprecated. Use quadraticTo() for consistency with cubicTo().
+w: file:///tmp/w/app/src/main/java/com/aladdinadv/wird/ui/screens/HomeCards.kt:219:54 'val LocalLifecycleOwner: ProvidableCompositionLocal<LifecycleOwner>' is deprecated. Moved to lifecycle-runtime-compose library in androidx.lifecycle.compose package.
+w: file:///tmp/w/app/src/main/java/com/aladdinadv/wird/ui/screens/MosquesScreen.kt:85:50 'val LocalLifecycleOwner: ProvidableCompositionLocal<LifecycleOwner>' is deprecated. Moved to lifecycle-runtime-compose library in androidx.lifecycle.compose package.
+w: file:///tmp/w/app/src/main/java/com/aladdinadv/wird/ui/screens/MushafStyle.kt:107:105 'fun quadraticBezierTo(x1: Float, y1: Float, x2: Float, y2: Float): Unit' is deprecated. Use quadraticTo() for consistency with cubicTo().
+w: file:///tmp/w/app/src/main/java/com/aladdinadv/wird/ui/screens/MushafStyle.kt:109:91 'fun quadraticBezierTo(x1: Float, y1: Float, x2: Float, y2: Float): Unit' is deprecated. Use quadraticTo() for consistency with cubicTo().
+w: file:///tmp/w/app/src/main/java/com/aladdinadv/wird/ui/screens/PermissionChecklistScreen.kt:35:17 'val LocalLifecycleOwner: ProvidableCompositionLocal<LifecycleOwner>' is deprecated. Moved to lifecycle-runtime-compose library in androidx.lifecycle.compose package.
+w: file:///tmp/w/app/src/main/java/com/aladdinadv/wird/ui/screens/SplashScreen.kt:47:92 'fun quadraticBezierTo(x1: Float, y1: Float, x2: Float, y2: Float): Unit' is deprecated. Use quadraticTo() for consistency with cubicTo().
+w: file:///tmp/w/app/src/main/java/com/aladdinadv/wird/ui/screens/SplashScreen.kt:47:137 'fun quadraticBezierTo(x1: Float, y1: Float, x2: Float, y2: Float): Unit' is deprecated. Use quadraticTo() for consistency with cubicTo().
+w: file:///tmp/w/app/src/main/java/com/aladdinadv/wird/ui/screens/SplashScreen.kt:47:182 'fun quadraticBezierTo(x1: Float, y1: Float, x2: Float, y2: Float): Unit' is deprecated. Use quadraticTo() for consistency with cubicTo().
+w: file:///tmp/w/app/src/main/java/com/aladdinadv/wird/ui/screens/SplashScreen.kt:47:227 'fun quadraticBezierTo(x1: Float, y1: Float, x2: Float, y2: Float): Unit' is deprecated. Use quadraticTo() for consistency with cubicTo().
+w: file:///tmp/w/app/src/main/java/com/aladdinadv/wird/ui/screens/UpdateUi.kt:124:50 'val LocalLifecycleOwner: ProvidableCompositionLocal<LifecycleOwner>' is deprecated. Moved to lifecycle-runtime-compose library in androidx.lifecycle.compose package.
+w: file:///tmp/w/app/src/main/java/com/aladdinadv/wird/ui/screens/UpdateUi.kt:141:50 'val LocalLifecycleOwner: ProvidableCompositionLocal<LifecycleOwner>' is deprecated. Moved to lifecycle-runtime-compose library in androidx.lifecycle.compose package.
+w: file:///tmp/w/app/src/main/java/com/aladdinadv/wird/ui/screens/extra/FloatingTasbihScreen.kt:28:17 'val LocalLifecycleOwner: ProvidableCompositionLocal<LifecycleOwner>' is deprecated. Moved to lifecycle-runtime-compose library in androidx.lifecycle.compose package.
+w: file:///tmp/w/app/src/main/java/com/aladdinadv/wird/ui/screens/extra/GroupScreens.kt:120:21 'val LocalLifecycleOwner: ProvidableCompositionLocal<LifecycleOwner>' is deprecated. Moved to lifecycle-runtime-compose library in androidx.lifecycle.compose package.
+w: file:///tmp/w/app/src/main/java/com/aladdinadv/wird/ui/screens/extra/games/GmSnakeScreen.kt:78:40 Condition is always 'true'.
+w: file:///tmp/w/app/src/main/java/com/aladdinadv/wird/ui/screens/extra/games/GmTripleScreen.kt:78:51 Condition is always 'true'.
+w: file:///tmp/w/app/src/main/java/com/aladdinadv/wird/util/ColorGen.kt:39:32 'fun computeBounds(p0: RectF, p1: Boolean): Unit' is deprecated. Deprecated in Java.
+w: file:///tmp/w/app/src/main/java/com/aladdinadv/wird/util/DeviceLocation.kt:11:8 'class CancellationSignal : Any' is deprecated. Deprecated in Java.
+w: file:///tmp/w/app/src/main/java/com/aladdinadv/wird/util/DeviceLocation.kt:43:19 'constructor(): CancellationSignal' is deprecated. Deprecated in Java.
+w: file:///tmp/w/app/src/main/java/com/aladdinadv/wird/util/DeviceLocation.kt:46:35 'static fun getCurrentLocation(p0: LocationManager, p1: String, p2: CancellationSignal?, p3: Executor, p4: Consumer<Location!>): Unit' is deprecated. Deprecated in Java.
+w: file:///tmp/w/app/src/main/java/com/aladdinadv/wird/util/GpsPlace.kt:56:31 'fun getFromLocation(p0: Double, p1: Double, p2: Int): (MutableList<Address!>?..List<Address!>?)' is deprecated. Deprecated in Java.
+w: file:///tmp/w/app/src/main/java/com/aladdinadv/wird/widget/halqa/HalqaText.kt:103:30 Condition is always 'false'.
+
+> Task :app:javaPreCompileRelease FROM-CACHE
+> Task :app:compileReleaseJavaWithJavac
+> Task :app:bundleReleaseClassesToCompileJar
+> Task :app:kspReleaseUnitTestKotlin
+> Task :app:compileReleaseUnitTestKotlin
+w: file:///tmp/w/app/src/test/java/com/aladdinadv/wird/AdhanChainTest.kt:65:38 'val nextScheduledAlarm: ShadowAlarmManager.ScheduledAlarm?' is deprecated. Deprecated in Java.
+w: file:///tmp/w/app/src/test/java/com/aladdinadv/wird/AdhanChainTest.kt:66:84 'field showIntent: PendingIntent?' is deprecated. Deprecated in Java.
+w: file:///tmp/w/app/src/test/java/com/aladdinadv/wird/AdhanVoicesTest.kt:152:13 'fun withIntent(p0: Intent!): ServiceController<ReminderAudioService!>!' is deprecated. Deprecated in Java.
+w: file:///tmp/w/app/src/test/java/com/aladdinadv/wird/RecitationNotificationTest.kt:29:32 'fun <T : Parcelable!> getParcelable(p0: String?): T?' is deprecated. Deprecated in Java.
+w: file:///tmp/w/app/src/test/java/com/aladdinadv/wird/util/AdhanGuardAlarmTest.kt:36:88 'field showIntent: PendingIntent?' is deprecated. Deprecated in Java.
+w: file:///tmp/w/app/src/test/java/com/aladdinadv/wird/util/ReminderAudioTest.kt:76:11 'fun withIntent(p0: Intent!): ServiceController<ReminderAudioService!>!' is deprecated. Deprecated in Java.
+w: file:///tmp/w/app/src/test/java/com/aladdinadv/wird/util/ReminderSchedulerTest.kt:31:111 'field interval: Long' is deprecated. Deprecated in Java.
+w: Detected multiple Kotlin daemon sessions at 
+
+BUILD SUCCESSFUL in 6m 28s
+22 actionable tasks: 10 executed, 12 from cache
+[20:05:16] compile_rc=0
+[20:05:16] compile_rc=0
