@@ -125,3 +125,7 @@ COMPILE: PASS
 [01:37:52] tar build cache
 [01:39:01] build tar 924165586
 [01:39:01] build tar 924165586
+upload cache-build.tgz 201 924165586
+upload cache-build.tgz 201 924165586
+[01:39:52] tests
+[01:39:52] tests
