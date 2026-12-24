@@ -15,3 +15,10 @@ download cache-build.tgz 200 1124913127
 download cache-build.tgz 200 1124913127
 [00:50:23] build cache: 1
 [00:50:23] build cache: 1
+SHARD_CLASSES=82
+ONLY: ThemePackRenderTest
+ONLY: ThemePackRenderTest
+SHARD: 2 of 5 — 2 filters
+SHARD: 2 of 5 — 2 filters
+[00:50:25] compile
+[00:50:25] compile
