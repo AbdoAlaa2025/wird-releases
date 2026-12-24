@@ -201,7 +201,13 @@ print(' '.join('--tests com.aladdinadv.wird.' + c for c in mine))
 print('SHARD_CLASSES=%d' % len(mine), file=sys.stderr)
 PY
 )
-if [ -n "$ONLYONE" ]; then FILTER="--tests com.aladdinadv.wird.$ONLYONE"; echo "ONLY: $ONLYONE" | tee -a $L; fi
+if [ -n "$ONLYONE" ]; then
+  # `only` may name more than one class, comma separated, so a diagnostic run can put a class next to the class that
+  # runs before it in a shard and reproduce an order-dependent failure.
+  FILTER=""
+  for c in $(echo "$ONLYONE" | tr ',' ' '); do FILTER="$FILTER --tests com.aladdinadv.wird.$c"; done
+  echo "ONLY: $ONLYONE" | tee -a $L
+fi
 echo "SHARD: $SHARD of ${SHARDS:-5} — $(echo $FILTER | wc -w) filters" | tee -a $L
 step "compile"
 ./gradlew :app:compileReleaseUnitTestKotlin -PnoMinify --no-daemon --console=plain -g /tmp/.gradle >>$L 2>&1
