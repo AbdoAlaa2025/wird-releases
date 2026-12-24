@@ -54,20 +54,34 @@ for r in d:
         print(r["id"], r.get("upload_url","").split("{")[0]); break' "$CACHE_TAG"
 }
 find_asset() {
-  api "https://api.github.com/repos/$REPO/releases?per_page=100" -o /tmp/rels.json
-  python3 -c 'import json,sys
-tag,name=sys.argv[1],sys.argv[2]
-try: d=json.load(open("/tmp/rels.json"))
-except Exception: d=[]
-up=""
-for r in d:
-    if r.get("tag_name")!=tag: continue
-    if not up: up=r.get("upload_url","").split("{")[0]
-    for a in r.get("assets",[]):
-        if a["name"]==name:
-            print(a["id"], r.get("upload_url","").split("{")[0]); sys.exit()
-print("", up)' "$CACHE_TAG" "$1"
+  # 514: today's test-report releases pushed the cache release past the first page of the listing, and a 100-item
+  # first page then reported "missing asset cache-sdk.tgz" for every run. Walk the pages until the asset is found.
+  T="$T" REPO="$REPO" CACHE_TAG="$CACHE_TAG" ASSET="$1" python3 - <<'PY'
+import json, os, urllib.request
+tok = os.environ["T"]; repo = os.environ["REPO"]; tag = os.environ["CACHE_TAG"]; name = os.environ["ASSET"]
+up = ""
+for page in range(1, 9):
+    u = f"https://api.github.com/repos/{repo}/releases?per_page=100&page={page}"
+    r = urllib.request.Request(u, headers={"Authorization": "token " + tok})
+    try:
+        rels = json.load(urllib.request.urlopen(r))
+    except Exception:
+        break
+    if not rels:
+        break
+    for rel in rels:
+        if rel.get("tag_name") != tag:
+            continue
+        if not up:
+            up = rel.get("upload_url", "").split("{")[0]
+        for a in rel.get("assets", []):
+            if a["name"] == name:
+                print(a["id"], up)
+                raise SystemExit
+print("", up)
+PY
 }
+
 ensure_release() {
   local rel; rel=$(find_rel)
   if [ -z "$rel" ]; then
