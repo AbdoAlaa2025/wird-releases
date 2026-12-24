@@ -44,6 +44,35 @@ clean_previous_run() {
 }
 step "clean"; clean_previous_run >>$L 2>&1; step "clean done"
 
+# Java 17 is needed by Gradle 8.11. The adoptium download failed twice on 24 Dec (an HTML body instead of a gzip),
+# which killed two runs at the first Gradle call, so it is now retried, checked for a real gzip, and falls back to the
+# distribution's own package before the run gives up with a named reason.
+ensure_jdk() {
+  local cand i magic
+  for cand in /tmp/jdk /tmp/jdk-17* /usr/lib/jvm/java-17* /usr/lib/jvm/java-17-openjdk-amd64; do
+    [ -x "$cand/bin/java" ] && { export JAVA_HOME="$cand"; return 0; }
+  done
+  for i in 1 2 3; do
+    rm -rf /tmp/jdk /tmp/j.tgz
+    curl -fsSL --retry 2 --max-time 600 -o /tmp/j.tgz "https://api.adoptium.net/v3/binary/latest/17/ga/linux/x64/jdk/hotspot/normal/eclipse" >>$L 2>&1 || true
+    magic=$(head -c2 /tmp/j.tgz 2>/dev/null | od -An -tx1 2>/dev/null | tr -d ' \n')
+    if [ "$magic" = "1f8b" ]; then
+      mkdir -p /tmp/jdk && tar xzf /tmp/j.tgz -C /tmp/jdk --strip-components=1 >>$L 2>&1 && [ -x /tmp/jdk/bin/java ] && { export JAVA_HOME=/tmp/jdk; rm -f /tmp/j.tgz; return 0; }
+    fi
+    echo "JDK: attempt $i failed (magic=${magic:-none} size=$(stat -c%s /tmp/j.tgz 2>/dev/null || echo 0))" >>$L
+    sleep 5
+  done
+  if command -v apt-get >/dev/null 2>&1; then
+    echo "JDK: falling back to apt-get openjdk-17-jdk-headless" >>$L
+    (apt-get update -qq && apt-get install -y -qq openjdk-17-jdk-headless) >>$L 2>&1 || true
+    for cand in /usr/lib/jvm/java-17-openjdk-amd64 /usr/lib/jvm/java-17*; do
+      [ -x "$cand/bin/java" ] && { export JAVA_HOME="$cand"; return 0; }
+    done
+  fi
+  echo "JDK: FAIL - no Java 17 (adoptium download and apt both failed)" | tee -a $L
+  return 1
+}
+
 # ---- collect and ship the evidence ------------------------------------------------
 ship_report() {
   R=/tmp/report; rm -rf $R; mkdir -p $R
@@ -99,9 +128,8 @@ step "normal path"
 export JAVA_HOME=$(ls -d /tmp/jdk-17* 2>/dev/null | head -1)
 if [ -z "${JAVA_HOME:-}" ] || [ ! -x "$JAVA_HOME/bin/java" ]; then
   step "jdk"
-  curl -sSL -o /tmp/j.tgz "https://api.adoptium.net/v3/binary/latest/17/ga/linux/x64/jdk/hotspot/normal/eclipse" >>$L 2>&1
-  mkdir -p /tmp/jdk && tar xzf /tmp/j.tgz -C /tmp/jdk --strip-components=1 >>$L 2>&1
-  export JAVA_HOME=/tmp/jdk
+  ensure_jdk || { echo "JDK: FAIL" | tee -a $L; exit 1; }
+  step "jdk $JAVA_HOME"
 fi
 export PATH=$JAVA_HOME/bin:$PATH
 if [ ! -x /tmp/sdk/build-tools/35.0.0/aapt2 ]; then
