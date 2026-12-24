@@ -11,3 +11,7 @@ download cache-sdk.tgz 200 322784005
 [00:49:34] restored 00:49:34
 [00:49:46] source f995f08
 [00:49:46] source f995f08
+download cache-build.tgz 200 1124913127
+download cache-build.tgz 200 1124913127
+[00:50:23] build cache: 1
+[00:50:23] build cache: 1
