@@ -1,1 +1,1 @@
-{"mode":"shard","shard":2,"timeout":1800}
+{"mode":"shard","shard":0,"fork":"1","timeout":3600}
