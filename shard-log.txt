@@ -15,3 +15,10 @@ download cache-build.tgz 200 1124913127
 download cache-build.tgz 200 1124913127
 [16:55:55] build cache: 1
 [16:55:55] build cache: 1
+SHARD_CLASSES=82
+ONLY: TafsirRenderTest,ThemePackRenderTest
+ONLY: TafsirRenderTest,ThemePackRenderTest
+SHARD: 2 of 5 — 4 filters
+SHARD: 2 of 5 — 4 filters
+[16:55:56] compile
+[16:55:56] compile
