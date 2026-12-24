@@ -193,10 +193,18 @@ step "tests${ONLY:+ only: $ONLY}"
 # shellcheck disable=SC2086
 run_suite() {
   # shellcheck disable=SC2086
-  ./gradlew :app:testReleaseUnitTest -PnoMinify --no-daemon --console=plain -g /tmp/.gradle $FILTER >>$L 2>&1 || return 1
+  ./gradlew :app:testReleaseUnitTest -PnoMinify -PforkEvery=1 --no-daemon --console=plain -g /tmp/.gradle $FILTER >>$L 2>&1 || return 1
+}
+# The ads module has its own tests and no CI command ever ran them (main's note, 22 Dec). They run here, after the app
+# suite, and a failure counts as a failed run.
+run_ads() {
+  ./gradlew :ads:testDebugUnitTest --rerun -PnoMinify --no-daemon --console=plain -g /tmp/.gradle >>$L 2>&1 || return 1
 }
 if run_suite; then RC=0; else RC=1; fi
 step "tests_rc=$RC"
+ADS_RC=0
+if run_ads; then echo "ADS: PASS" | tee -a $L; else ADS_RC=1; echo "ADS: FAIL" | tee -a $L; RC=1; fi
+step "ads_rc=$ADS_RC"
 COUNTS=$(python3 -c "
 import glob,re
 t=f=0
@@ -218,9 +226,31 @@ fi
 # A green number only means something next to how much of the suite it covered: 82 classes in subpackages never
 # ran in a shard, and the total still looked green. So the log carries the class count that actually ran against
 # the count the source has, and the publish gate compares the two.
-EXPECTED_CLASSES=$(find /tmp/w/app/src/test/java -name '*Test.kt' -exec grep -l "@Test" {} + 2>/dev/null | wc -l)
-RAN_CLASSES=$(ls /tmp/w/app/build/test-results/testReleaseUnitTest/*.xml 2>/dev/null | wc -l)
+# Class coverage as sets, not counts: every test class on disk must appear in the results, with an inner class folded
+# back into its outer one so it cannot inflate the number. A class that never ran is named, and the run fails.
+CLASS_SETS=$(python3 - <<'PYKL'
+import glob, os
+root = '/tmp/w/app/src/test/java/'
+ran = set()
+for p in glob.glob('/tmp/w/app/build/test-results/testReleaseUnitTest/TEST-*.xml'):
+    ran.add(os.path.basename(p)[5:-4].split('$')[0])
+expected = set()
+for pattern, ext in (('**/*Test.kt', '.kt'), ('**/*Test.java', '.java')):
+    for p in glob.glob(root + pattern, recursive=True):
+        expected.add(p[len(root):-len(ext)].replace('/', '.'))
+missing = sorted(expected - ran)
+print('%d %d %s' % (len(ran & expected), len(expected), ','.join(missing)))
+PYKL
+)
+RAN_CLASSES=$(echo "$CLASS_SETS" | cut -d' ' -f1)
+EXPECTED_CLASSES=$(echo "$CLASS_SETS" | cut -d' ' -f2)
+MISSING_CLASSES=$(echo "$CLASS_SETS" | cut -d' ' -f3-)
 echo "CLASSES: $RAN_CLASSES of $EXPECTED_CLASSES ran" | tee -a $L
+if [ -n "${MISSING_CLASSES:-}" ]; then
+  echo "MISSING: $MISSING_CLASSES" | tee -a $L
+  echo "TESTS: FAIL - $((EXPECTED_CLASSES - RAN_CLASSES)) test classes never produced a result" | tee -a $L
+  RC=1
+fi
 if [ "$RC" -ne 0 ]; then
   ship_report
   echo "TESTS: FAIL ($1 run, $2 failed/errored)" | tee -a $L; step "TESTS: FAIL"

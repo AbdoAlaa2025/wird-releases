@@ -22,6 +22,8 @@ PASS = re.compile(r'TESTS:\s*PASS\s*\((\d+)\s+tests?\)')
 # How much of the suite the run actually touched. A green count that skipped 82 classes looked exactly
 # like a green count that covered everything, so the log now states both and the gate compares them.
 CLASSES = re.compile(r'CLASSES:\s*(\d+)\s+of\s+(\d+)\s+ran')
+# Named classes that produced no result at all: the set comparison the run prints when it finds any.
+MISSING = re.compile(r'^MISSING:\s*(.+)$', re.M)
 
 
 def fetch(url):
@@ -78,6 +80,10 @@ def main():
         return 9
     if ran != expected:
         print('مرفوض: %d كلاس اشتغل من %d في السويت — الرن غطى جزء منه بس.' % (ran, expected), file=sys.stderr)
+        return 9
+    miss = MISSING.search(text)
+    if miss:
+        print('مرفوض: كلاسات في الشجرة ما اشتغلتش: %s' % miss.group(1).strip(), file=sys.stderr)
         return 9
 
     print('SUITE: FULL · %d tests · %d/%d classes' % (n, ran, expected))
