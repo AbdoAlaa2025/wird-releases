@@ -187,6 +187,12 @@ if [ -z "${ONLY:-}" ]; then
 else
   echo "SUITE: TARGETED · ${ONLY} · $1 tests" | tee -a $L
 fi
+# A green number only means something next to how much of the suite it covered: 82 classes in subpackages never
+# ran in a shard, and the total still looked green. So the log carries the class count that actually ran against
+# the count the source has, and the publish gate compares the two.
+EXPECTED_CLASSES=$(find /tmp/w/app/src/test/java -name '*Test.kt' -exec grep -l "@Test" {} + 2>/dev/null | wc -l)
+RAN_CLASSES=$(ls /tmp/w/app/build/test-results/testReleaseUnitTest/*.xml 2>/dev/null | wc -l)
+echo "CLASSES: $RAN_CLASSES of $EXPECTED_CLASSES ran" | tee -a $L
 if [ "$RC" -ne 0 ]; then
   ship_report
   echo "TESTS: FAIL ($1 run, $2 failed/errored)" | tee -a $L; step "TESTS: FAIL"

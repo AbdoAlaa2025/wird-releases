@@ -19,6 +19,9 @@ TARGETED = re.compile(r'SUITE:\s*TARGETED|tests only:\s*\S', re.I)
 FULL = re.compile(r'SUITE:\s*FULL', re.I)
 COUNT = re.compile(r'(\d+)\s+tests completed,\s*(\d+)\s+failed')
 PASS = re.compile(r'TESTS:\s*PASS\s*\((\d+)\s+tests?\)')
+# How much of the suite the run actually touched. A green count that skipped 82 classes looked exactly
+# like a green count that covered everything, so the log now states both and the gate compares them.
+CLASSES = re.compile(r'CLASSES:\s*(\d+)\s+of\s+(\d+)\s+ran')
 
 
 def fetch(url):
@@ -65,7 +68,19 @@ def main():
               file=sys.stderr)
         return 9
 
-    print('SUITE: FULL · %d tests' % n)
+    m = CLASSES.search(text)
+    if not m:
+        print('مرفوض: اللوج مش فيه سطر CLASSES: كم كلاس اشتغل من كام — مش مثبت إن الرن غطى السويت كله.', file=sys.stderr)
+        return 9
+    ran, expected = int(m.group(1)), int(m.group(2))
+    if expected <= 0:
+        print('مرفوض: عدد كلاسات السويت في اللوج صفر.', file=sys.stderr)
+        return 9
+    if ran != expected:
+        print('مرفوض: %d كلاس اشتغل من %d في السويت — الرن غطى جزء منه بس.' % (ran, expected), file=sys.stderr)
+        return 9
+
+    print('SUITE: FULL · %d tests · %d/%d classes' % (n, ran, expected))
     return 0
 
 
