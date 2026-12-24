@@ -121,3 +121,7 @@ BUILD SUCCESSFUL in 9m 36s
 22 actionable tasks: 22 executed
 [01:15:40] compile_rc=0
 [01:15:40] compile_rc=0
+COMPILE: PASS
+COMPILE: PASS
+[01:15:42] tar build cache
+[01:15:42] tar build cache
