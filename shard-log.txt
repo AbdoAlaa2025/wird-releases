@@ -5,3 +5,11 @@
 [18:59:46] shard.sh 16843 bytes
 [18:59:47] restore
 [18:59:47] restore
+download cache-sdk.tgz 200 322784005
+download cache-sdk.tgz 200 322784005
+
+gzip: stdin: not in gzip format
+tar: Child returned status 1
+tar: Error is not recoverable: exiting now
+[18:59:58] restored 18:59:58
+[18:59:58] restored 18:59:58
