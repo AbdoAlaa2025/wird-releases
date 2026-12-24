@@ -30,6 +30,8 @@ api() { curl -sS -H "Authorization: token $T" -H 'Accept: application/vnd.github
 req=$(api "https://api.github.com/repos/$REPO/contents/shard-request.json")
 MODE=$(echo "$req" | python3 -c "import sys,json,base64;d=json.load(sys.stdin);print(json.loads(base64.b64decode(d['content']).decode()).get('mode',''))" 2>/dev/null)
 SHARD=$(echo "$req" | python3 -c "import sys,json,base64;d=json.load(sys.stdin);print(json.loads(base64.b64decode(d['content']).decode()).get('shard',0))" 2>/dev/null)
+FORK=$(echo "$req" | python3 -c "import sys,json,base64;d=json.load(sys.stdin);print(json.loads(base64.b64decode(d['content']).decode()).get('fork',''))" 2>/dev/null)
+[ -n "$FORK" ] && FORKARG="-PforkEvery=$FORK" || FORKARG=""
 ONLYONE=$(echo "$req" | python3 -c "import sys,json,base64;d=json.load(sys.stdin);print(json.loads(base64.b64decode(d['content']).decode()).get('only',''))" 2>/dev/null)
 PART=$(echo "$req" | python3 -c "import sys,json,base64;d=json.load(sys.stdin);print(json.loads(base64.b64decode(d['content']).decode()).get('part',0))" 2>/dev/null)
 PART=${PART:-0}
@@ -224,7 +226,7 @@ TEST_TIMEOUT=${TEST_TIMEOUT:-${REQ_TIMEOUT:-600}}
 if [ -n "$ONLYONE" ]; then
   # A hung class prints nothing, so a TIMEOUT line alone never names the blocking frame. Run the single class in the
   # background and dump the Gradle test worker's threads while it hangs.
-  timeout -s KILL "$TEST_TIMEOUT" ./gradlew :app:testReleaseUnitTest --rerun -PnoMinify --no-daemon --console=plain -g /tmp/.gradle $FILTER >>$L 2>&1 &
+  timeout -s KILL "$TEST_TIMEOUT" ./gradlew :app:testReleaseUnitTest --rerun -PnoMinify --no-daemon --console=plain -g /tmp/.gradle $FORKARG $FILTER >>$L 2>&1 &
   GP=$!
   sleep 150
   DUMPED=0
@@ -237,7 +239,7 @@ if [ -n "$ONLYONE" ]; then
   [ "$DUMPED" = "0" ] && echo "DUMP: no test worker process found" | tee -a $L
   wait $GP || RC=$?
 else
-  timeout -s KILL "$TEST_TIMEOUT" ./gradlew :app:testReleaseUnitTest --rerun -PnoMinify --no-daemon --console=plain -g /tmp/.gradle $FILTER >>$L 2>&1 || { RC=$?; }
+  timeout -s KILL "$TEST_TIMEOUT" ./gradlew :app:testReleaseUnitTest --rerun -PnoMinify --no-daemon --console=plain -g /tmp/.gradle $FORKARG $FILTER >>$L 2>&1 || { RC=$?; }
 fi
 if [ "$RC" = "137" ] || [ "$RC" = "124" ]; then
   echo "TESTS: TIMEOUT after ${TEST_TIMEOUT}s - the classes below never wrote a result; the first one hung" | tee -a $L
