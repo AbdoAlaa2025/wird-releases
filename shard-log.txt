@@ -13,3 +13,5 @@ tar: Child returned status 1
 tar: Error is not recoverable: exiting now
 [18:59:58] restored 18:59:58
 [18:59:58] restored 18:59:58
+[19:00:09] source 7e2447f
+[19:00:09] source 7e2447f
