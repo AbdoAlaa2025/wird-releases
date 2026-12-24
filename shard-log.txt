@@ -11,3 +11,5 @@ download cache-sdk.tgz 200 322784005
 [01:28:17] restored 01:28:17
 [01:28:28] source d62ca36
 [01:28:28] source d62ca36
+[01:28:30] missing asset cache-build.tgz
+[01:28:30] missing asset cache-build.tgz
