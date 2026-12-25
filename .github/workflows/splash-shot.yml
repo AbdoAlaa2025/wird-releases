@@ -16,6 +16,10 @@ on:
         description: How long to wait after launch before the first shot
         required: false
         default: "1200"
+      asset_id:
+        description: Release asset id to download with this workflow's token (works for a draft release)
+        required: false
+        default: ""
 jobs:
   shot:
     runs-on: ubuntu-latest
@@ -26,23 +30,30 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           APK_URL: ${{ inputs.apk_url }}
+          ASSET_ID: ${{ inputs.asset_id }}
         run: |
           set -e
-          # Every release in this repo is flipped to draft by the release guard, and a draft's assets answer 404 to an
-          # anonymous download (measured: a 9-byte "Not Found" body). So try the plain link first, then ask the API with
-          # this workflow's own token and follow the signed redirect.
-          curl -sSL -o app.apk "$APK_URL" || true
-          if [ ! -s app.apk ] || [ "$(stat -c%s app.apk)" -lt 100000 ]; then
-            TAG="$(echo "$APK_URL" | sed -E 's#.*/releases/download/([^/]+)/.*#\1#')"
-            NAME="$(basename "$APK_URL")"
-            ID="$(gh api "repos/$GITHUB_REPOSITORY/releases?per_page=100" \
-                  --jq ".[] | select(.tag_name==\"$TAG\") | .assets[] | select(.name==\"$NAME\") | .id" | head -1)"
-            echo "tag=$TAG name=$NAME asset=$ID"
-            [ -n "$ID" ] || { echo "::error::the apk asset was not found on $TAG"; exit 1; }
-            gh api -H "Accept: application/octet-stream" "repos/$GITHUB_REPOSITORY/releases/assets/$ID" > app.apk
+          # A draft release's assets answer 404 to anyone without a token (measured: a 9-byte "Not Found" body), and this
+          # repo flips every release to draft within seconds of it being published. So an asset id plus this workflow's
+          # own token is the route that always works; the plain link stays as the fallback for a published release.
+          if [ -n "${ASSET_ID:-}" ]; then
+            echo "downloading asset $ASSET_ID with the workflow token"
+            gh api -H "Accept: application/octet-stream" "repos/$GITHUB_REPOSITORY/releases/assets/$ASSET_ID" > app.apk
+          else
+            curl -sSL -o app.apk "$APK_URL" || true
+            if [ ! -s app.apk ] || [ "$(stat -c%s app.apk)" -lt 100000 ]; then
+              TAG="$(echo "$APK_URL" | sed -E 's#.*/releases/download/([^/]+)/.*#\1#')"
+              NAME="$(basename "$APK_URL")"
+              echo "plain link failed; asking the api for $NAME on $TAG"
+              ID="$(gh api "repos/$GITHUB_REPOSITORY/releases/tags/$TAG" --jq ".assets[] | select(.name==\"$NAME\") | .id" 2>/dev/null | head -1)"
+              echo "asset id: $ID"
+              [ -n "$ID" ] || { echo "::error::the apk asset was not found on $TAG"; exit 1; }
+              gh api -H "Accept: application/octet-stream" "repos/$GITHUB_REPOSITORY/releases/assets/$ID" > app.apk
+            fi
           fi
           ls -l app.apk
           unzip -t app.apk >/dev/null && echo "APK zip OK"
+
       - name: Enable KVM
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
