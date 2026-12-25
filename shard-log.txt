@@ -5,3 +5,7 @@
 [04:28:59] shard.sh 19610 bytes
 [04:29:01] clean
 [04:29:01] clean
+   Filesystem      Size  Used Avail Use% Mounted on
+   overlay         8.0T  5.6T  2.5T  70% /
+[04:29:02] clean done
+[04:29:02] clean done
