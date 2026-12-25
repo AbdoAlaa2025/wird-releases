@@ -229,15 +229,33 @@ fi
 # Class coverage as sets, not counts: every test class on disk must appear in the results, with an inner class folded
 # back into its outer one so it cannot inflate the number. A class that never ran is named, and the run fails.
 CLASS_SETS=$(python3 - <<'PYKL'
-import glob, os
+import glob, os, re
 root = '/tmp/w/app/src/test/java/'
+# What actually ran: one XML per class, with an inner class folded back into the outer one that declares it.
 ran = set()
 for p in glob.glob('/tmp/w/app/build/test-results/testReleaseUnitTest/TEST-*.xml'):
     ran.add(os.path.basename(p)[5:-4].split('$')[0])
+# What must run: every concrete test class the sources declare, named by its own package and class - not by its file
+# path. Files here hold several classes (KidsGamesAShotTest.kt declares the w320 and w411 variants), some hold a
+# differently named class (CollectionsTest.kt declares CollectionsDataTest), one sits in a directory its package does
+# not match, and one test is Java. Abstract bases are excluded: they never produce a result of their own.
+MOD = r'(?:internal|open|sealed|abstract|public|final|private|protected)\s+'
 expected = set()
-for pattern, ext in (('**/*Test.kt', '.kt'), ('**/*Test.java', '.java')):
+for pattern in ('**/*.kt', '**/*.java'):
     for p in glob.glob(root + pattern, recursive=True):
-        expected.add(p[len(root):-len(ext)].replace('/', '.'))
+        src = open(p, encoding='utf-8', errors='replace').read()
+        if '@Test' not in src:
+            continue
+        pkg = re.search(r'^\s*package\s+([\w.]+)', src, re.M)
+        pkg = pkg.group(1) if pkg else ''
+        for line in src.splitlines():
+            m = re.match(r'\s*(?:' + MOD + r')*class\s+(\w+)', line)
+            if not m or 'abstract' in line.split('class')[0]:
+                continue
+            name = m.group(1)
+            if not (name.endswith('Test') or name.endswith('Tests')):
+                continue
+            expected.add((pkg + '.' + name) if pkg else name)
 missing = sorted(expected - ran)
 print('%d %d %s' % (len(ran & expected), len(expected), ','.join(missing)))
 PYKL
