@@ -80,7 +80,10 @@ jobs:
             adb shell settings put global transition_animation_scale 1
             adb shell settings put global animator_duration_scale 1
             adb install -r app.apk
-            PKG=$(adb shell pm list packages | grep -i wird | head -1 | cut -d: -f2 | tr -d '\r')
+            # The package is known, so ask for it by name and fail loudly: run 51718733437 read an empty PKG from the
+            # list and `am force-stop ""` killed the step with "Argument expected after force-stop".
+            PKG=com.aladdinadv.wird
+            adb shell pm list packages | tr -d '\r' | grep -qx "package:$PKG" || { echo "::error::$PKG is not installed"; exit 1; }
             echo "package: $PKG"
             adb shell am force-stop "$PKG"
             adb logcat -c
