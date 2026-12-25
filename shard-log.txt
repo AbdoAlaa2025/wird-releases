@@ -1,34 +1,3 @@
-[00:22:05] shard.sh start
-[00:22:06] mode=shard shard=1 req_len=1071
-[00:22:06] mode=shard shard=1 req_len=1071
-[00:22:08] shard.sh 19610 bytes
-[00:22:08] shard.sh 19610 bytes
-[00:22:09] clean
-[00:22:09] clean
-   Filesystem      Size  Used Avail Use% Mounted on
-   overlay         8.0T  5.6T  2.5T  70% /
-[00:22:10] clean done
-[00:22:10] clean done
-[00:22:12] restore
-[00:22:12] restore
-download cache-sdk.tgz 200 322784005
-download cache-sdk.tgz 200 322784005
-[00:22:25] jdk
-[00:22:25] jdk
-[00:22:26] jdk /tmp/jdk
-[00:22:26] jdk /tmp/jdk
-[00:22:28] restored 00:22:28
-[00:22:28] restored 00:22:28
-[00:22:39] source 3ba7ca5
-[00:22:39] source 3ba7ca5
-download cache-build.tgz 200 1124913127
-download cache-build.tgz 200 1124913127
-[00:23:22] build cache: 1
-[00:23:22] build cache: 1
-SHARD_CLASSES=100
-ONLY: ReminderAlarmDiagTest
-ONLY: ReminderAlarmDiagTest
-SHARD: 1 of 5 — 2 filters
-SHARD: 1 of 5 — 2 filters
-[00:23:24] compile
-[00:23:24] compile
+[00:23:55] shard.sh start
+[00:23:57] mode=shard shard=1 req_len=1071
+[00:23:57] mode=shard shard=1 req_len=1071
