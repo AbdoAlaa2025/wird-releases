@@ -80,14 +80,14 @@ jobs:
             adb shell settings put global transition_animation_scale 1
             adb shell settings put global animator_duration_scale 1
             adb install -r app.apk
-            # The package is known, so ask for it by name and fail loudly: run 51718733437 read an empty PKG from the
-            # list and `am force-stop ""` killed the step with "Argument expected after force-stop".
-            PKG=com.aladdinadv.wird
-            adb shell pm list packages | tr -d '\r' | grep -qx "package:$PKG" || { echo "::error::$PKG is not installed"; exit 1; }
-            echo "package: $PKG"
-            adb shell am force-stop "$PKG"
+            # No shell variables: the emulator runner hands each line to its own `sh -c`, so a PKG set on one line is
+            # empty on the next (measured twice: `am force-stop ""` and then " is not installed"). The package name is
+            # written out on every line instead.
+            adb shell pm list packages | tr -d '\r' | grep -q "package:com.aladdinadv.wird" || { echo "::error::com.aladdinadv.wird is not installed"; exit 1; }
+            echo "package: com.aladdinadv.wird"
+            adb shell am force-stop com.aladdinadv.wird
             adb logcat -c
-            adb shell am start -n "$PKG/com.aladdinadv.wird.MainActivity" || adb shell monkey -p "$PKG" -c android.intent.category.LAUNCHER 1
+            adb shell am start -n com.aladdinadv.wird/com.aladdinadv.wird.MainActivity || adb shell monkey -p com.aladdinadv.wird -c android.intent.category.LAUNCHER 1
             sleep 0.4
             adb exec-out screencap -p > shot-1.png
             sleep 0.6
@@ -96,7 +96,7 @@ jobs:
             adb exec-out screencap -p > shot-3.png
             sleep 2.0
             adb exec-out screencap -p > shot-4.png
-            adb shell dumpsys package "$PKG" | grep -E "versionCode|versionName" | head -4 > version.txt
+            adb shell dumpsys package com.aladdinadv.wird | grep -E "versionCode|versionName" | head -4 > version.txt
             adb shell wm size >> version.txt
             ls -l shot-*.png
       - uses: actions/upload-artifact@v4
