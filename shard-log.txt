@@ -1,37 +1,37 @@
-[00:22:05] shard.sh start
-[00:22:06] mode=shard shard=1 req_len=1071
-[00:22:06] mode=shard shard=1 req_len=1071
-[00:22:08] shard.sh 19610 bytes
-[00:22:08] shard.sh 19610 bytes
-[00:22:09] clean
-[00:22:09] clean
+[00:23:55] shard.sh start
+[00:23:57] mode=shard shard=1 req_len=1071
+[00:23:57] mode=shard shard=1 req_len=1071
+[00:23:58] shard.sh 19610 bytes
+[00:23:58] shard.sh 19610 bytes
+[00:23:59] clean
+[00:23:59] clean
    Filesystem      Size  Used Avail Use% Mounted on
    overlay         8.0T  5.6T  2.5T  70% /
-[00:22:10] clean done
-[00:22:10] clean done
-[00:22:12] restore
-[00:22:12] restore
+[00:24:01] clean done
+[00:24:01] clean done
+[00:24:02] restore
+[00:24:02] restore
 download cache-sdk.tgz 200 322784005
 download cache-sdk.tgz 200 322784005
-[00:22:25] jdk
-[00:22:25] jdk
-[00:22:26] jdk /tmp/jdk
-[00:22:26] jdk /tmp/jdk
-[00:22:28] restored 00:22:28
-[00:22:28] restored 00:22:28
-[00:22:39] source 3ba7ca5
-[00:22:39] source 3ba7ca5
+[00:24:13] jdk
+[00:24:13] jdk
+[00:24:15] jdk /tmp/jdk
+[00:24:15] jdk /tmp/jdk
+[00:24:16] restored 00:24:16
+[00:24:16] restored 00:24:16
+[00:24:27] source 3ba7ca5
+[00:24:27] source 3ba7ca5
 download cache-build.tgz 200 1124913127
 download cache-build.tgz 200 1124913127
-[00:23:22] build cache: 1
-[00:23:22] build cache: 1
+[00:24:56] build cache: 1
+[00:24:56] build cache: 1
 SHARD_CLASSES=100
 ONLY: ReminderAlarmDiagTest
 ONLY: ReminderAlarmDiagTest
 SHARD: 1 of 5 — 2 filters
 SHARD: 1 of 5 — 2 filters
-[00:23:24] compile
-[00:23:24] compile
+[00:24:57] compile
+[00:24:57] compile
 Downloading https://services.gradle.org/distributions/gradle-8.11.1-all.zip
 .....................10%......................20%......................30%......................40%......................50%......................60%......................70%......................80%......................90%......................100%
 To honour the JVM settings for this build a single-use Daemon process will be forked. For more on this, please refer to https://docs.gradle.org/8.11.1/userguide/gradle_daemon.html#sec:disabling_the_daemon in the Gradle documentation.
@@ -117,11 +117,7 @@ w: file:///tmp/w/app/src/test/java/com/aladdinadv/wird/util/ReminderAudioTest.kt
 w: file:///tmp/w/app/src/test/java/com/aladdinadv/wird/util/ReminderSchedulerTest.kt:31:111 'field interval: Long' is deprecated. Deprecated in Java.
 w: Detected multiple Kotlin daemon sessions at 
 
-BUILD SUCCESSFUL in 6m 44s
+BUILD SUCCESSFUL in 7m 3s
 22 actionable tasks: 19 executed, 3 from cache
-[00:30:10] compile_rc=0
-[00:30:10] compile_rc=0
-COMPILE: PASS
-COMPILE: PASS
-[00:30:12] tests
-[00:30:12] tests
+[00:32:03] compile_rc=0
+[00:32:03] compile_rc=0
