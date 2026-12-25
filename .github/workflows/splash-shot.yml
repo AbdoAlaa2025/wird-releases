@@ -76,6 +76,7 @@ jobs:
           script: |
             set -e
             adb wait-for-device
+            adb shell settings put global hide_error_dialogs 1
             adb shell settings put global window_animation_scale 1
             adb shell settings put global transition_animation_scale 1
             adb shell settings put global animator_duration_scale 1
@@ -85,6 +86,7 @@ jobs:
             # written out on every line instead.
             adb shell pm list packages | tr -d '\r' | grep -q "package:com.aladdinadv.wird" || { echo "::error::com.aladdinadv.wird is not installed"; exit 1; }
             echo "package: com.aladdinadv.wird"
+            adb shell wm dismiss-keyguard || true
             adb shell am force-stop com.aladdinadv.wird
             adb logcat -c
             adb shell am start -n com.aladdinadv.wird/com.aladdinadv.wird.MainActivity || adb shell monkey -p com.aladdinadv.wird -c android.intent.category.LAUNCHER 1
@@ -96,6 +98,10 @@ jobs:
             adb exec-out screencap -p > shot-3.png
             sleep 2.0
             adb exec-out screencap -p > shot-4.png
+            sleep 4.0
+            adb exec-out screencap -p > shot-5.png
+            sleep 6.0
+            adb exec-out screencap -p > shot-6.png
             adb shell dumpsys package com.aladdinadv.wird | grep -E "versionCode|versionName" | head -4 > version.txt
             adb shell wm size >> version.txt
             ls -l shot-*.png
