@@ -2,10 +2,10 @@ name: splash-shot
 # Takes a real device screenshot of the opening screen: boots an Android emulator, installs the APK,
 # launches it, and captures the first seconds of the launch. Artifacts only - this never creates a
 # release and never uploads the APK anywhere.
-# The download step reads a release asset, so the token needs contents: read (without this block the repo default
-# is read-only and the API answers 403 "Resource not accessible by integration").
+# The download step reads a release asset of a release this repo has already flipped to draft, and a draft asset
+# needs contents: write on the workflow token (read answers 403 "Resource not accessible by integration").
 permissions:
-  contents: read
+  contents: write
 
 on:
   workflow_dispatch:
