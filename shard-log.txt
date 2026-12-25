@@ -1,3 +1,5 @@
 [06:24:10] shard.sh start
 [06:24:11] mode=shard shard=1 req_len=1114
 [06:24:11] mode=shard shard=1 req_len=1114
+[06:24:13] shard.sh 19610 bytes
+[06:24:13] shard.sh 19610 bytes
