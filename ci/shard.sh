@@ -302,18 +302,22 @@ TEST_TIMEOUT=${TEST_TIMEOUT:-${REQ_TIMEOUT:-600}}
 if [ -n "$ONLYONE" ]; then
   # A hung class prints nothing, so a TIMEOUT line alone never names the blocking frame. Run the single class in the
   # background and dump the Gradle test worker's threads while it hangs.
-  timeout -s KILL "$TEST_TIMEOUT" ./gradlew :app:testReleaseUnitTest --rerun -PnoMinify --no-daemon --console=plain -g /tmp/.gradle $FORKARG $FILTER >>$L 2>&1 &
-  GP=$!
-  sleep 150
-  DUMPED=0
-  PIDS=$("$JAVA_HOME/bin/jps" -l 2>/dev/null | awk '/GradleWorkerMain/{print $1}')
-  [ -z "$PIDS" ] && PIDS=$(pgrep -f GradleWorkerMain 2>/dev/null)
-  for p in $PIDS; do
-    echo "DUMP: worker $p" | tee -a $L
-    "$JAVA_HOME/bin/jstack" "$p" >>$L 2>&1 && DUMPED=1
-  done
-  [ "$DUMPED" = "0" ] && echo "DUMP: no test worker process found" | tee -a $L
-  wait $GP || RC=$?
+  # The dump runs in a subshell of its own so the test command below stays in the foreground and carries its own
+  # exit code on the line itself: the publish gate refuses a test command whose rc is not handled where it runs.
+  (
+    sleep 150
+    DUMPED=0
+    PIDS=$("$JAVA_HOME/bin/jps" -l 2>/dev/null | awk '/GradleWorkerMain/{print $1}')
+    [ -z "$PIDS" ] && PIDS=$(pgrep -f GradleWorkerMain 2>/dev/null)
+    for p in $PIDS; do
+      echo "DUMP: worker $p" | tee -a $L
+      "$JAVA_HOME/bin/jstack" "$p" >>$L 2>&1 && DUMPED=1
+    done
+    [ "$DUMPED" = "0" ] && echo "DUMP: no test worker process found" | tee -a $L
+  ) &
+  DUMPER=$!
+  timeout -s KILL "$TEST_TIMEOUT" ./gradlew :app:testReleaseUnitTest --rerun -PnoMinify --no-daemon --console=plain -g /tmp/.gradle $FORKARG $FILTER >>$L 2>&1 || { RC=$?; }
+  wait $DUMPER 2>/dev/null || true
 else
   timeout -s KILL "$TEST_TIMEOUT" ./gradlew :app:testReleaseUnitTest --rerun -PnoMinify --no-daemon --console=plain -g /tmp/.gradle $FORKARG $FILTER >>$L 2>&1 || { RC=$?; }
 fi
