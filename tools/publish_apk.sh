@@ -123,7 +123,7 @@ if [ -n "${DELTA_FROM:-}" ]; then
   gh release download "$DELTA_FROM" --repo "$REPO" --pattern '*.apk' --dir "$tmp/prev" --clobber >/dev/null 2>&1 \
     || { echo "::error::مش قادر أنزّل APK بتاع $DELTA_FROM" >&2; exit 1; }
   prev="$(ls "$tmp/prev"/*.apk | head -1)"
-  python3 tools/make_delta.py --old "$prev" --new "$APK" --out "$tmp/delta.bin" --json > "$tmp/delta.json" \
+  python3 tools/make_omgp1.py --old "$prev" --new "$APK" --out "$tmp/delta.bin" --json > "$tmp/delta.json" \
     || { echo "::error::الباتش ما طلّعش نفس الملف الجديد — مفيش باتش" >&2; exit 1; }
   cat "$tmp/delta.json"; echo
   DFROM="$(python3 -c 'import json,sys;print(json.load(open(sys.argv[1]))["patch_bytes"])' "$tmp/delta.json")"
