@@ -9,3 +9,5 @@
    overlay         8.0T  5.6T  2.5T  70% /
 [02:57:12] clean done
 [02:57:12] clean done
+[02:57:13] restore
+[02:57:13] restore
