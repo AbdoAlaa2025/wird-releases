@@ -1,16 +1,24 @@
 {
- "version": "0.47.65",
- "build": "515",
- "apk_url": "https://github.com/AbdoAlaa2025/wird-releases/releases/download/v0.47.65-vc515/wird-515-signed.apk",
+ "version": "0.47.66",
+ "build": "516",
+ "apk_url": "https://github.com/AbdoAlaa2025/wird-releases/releases/download/v0.47.66-vc516/wird-516-signed.apk",
  "page_url": "",
  "size_mb": 156,
- "sha256": "5b10fe2a0728d085a2bc42a868d94d905e67d941419dbd8a30e87e0cd041068a",
- "versionCode": 515,
- "versionName": "0.47.65",
- "apkUrl": "https://github.com/AbdoAlaa2025/wird-releases/releases/download/v0.47.65-vc515/wird-515-signed.apk",
- "apk": "https://github.com/AbdoAlaa2025/wird-releases/releases/download/v0.47.65-vc515/wird-515-signed.apk",
+ "sha256": "188c1e7c713c92c27ee034bb524b68485b40d1e5c8e7eb86f9815bcf74ab3139",
+ "versionCode": 516,
+ "versionName": "0.47.66",
+ "apkUrl": "https://github.com/AbdoAlaa2025/wird-releases/releases/download/v0.47.66-vc516/wird-516-signed.apk",
+ "apk": "https://github.com/AbdoAlaa2025/wird-releases/releases/download/v0.47.66-vc516/wird-516-signed.apk",
  "size": 163145256,
- "publishedAt": "2026-12-26T04:37:09+02:00",
- "notes_ar": "التطبيق بقى يفتح بلغتك من أول لحظة: اللغة بتتقرا قبل ما أول شاشة ترسم، فمفيش وميض إنجليزي قبل العربي.\nوالتحديث بقى بينزل بحجم أصغر بكتير في النسخ الجاية، مع نفس التأكد من الملف قبل التثبيت.\n",
- "patches": []
+ "publishedAt": "2026-12-26T07:10:09+02:00",
+ "notes_ar": "التحديث بقى ينزل بحجم صغير: من 515 لـ516 الفرق 8.8 ميجا بدل 163 ميجا كاملة، والتطبيق بيركّبه على النسخة اللي على موبايلك ويتأكد إنه نفس الملف المنشور بالحرف قبل التثبيت.\nولو أي حاجة مش مطابقة، بيرفض الفرق وينزّل الحزمة الكاملة — مفيش تحديث نص-نص.\n",
+ "patches": [
+  {
+   "name": "wird-515-to-516.delta",
+   "url": "https://github.com/AbdoAlaa2025/wird-releases/releases/download/v0.47.66-vc516/wird-515-to-516.delta",
+   "size": 8772111,
+   "sha256": "e9a2aec31241e9abfaa99a11af6fa9962607afa19f71c4a82b422102f02f5f6b",
+   "to_sha256": "188c1e7c713c92c27ee034bb524b68485b40d1e5c8e7eb86f9815bcf74ab3139"
+  }
+ ]
 }
