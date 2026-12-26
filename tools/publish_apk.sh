@@ -114,11 +114,37 @@ echo "— الحارس بيتأكد من اللوج ومن الإثبات"
 python3 "$HERE/signing_guard.py" --apk "$APK" --registry "$tmp/fp.json" \
         --proof "$tmp/test-proof.json" --repo "$REPO" --require-proof
 
+# باتش التحديث التفاضلي: اختياري، وبيتولّد من الـAPK المنشور اللي قبله. السكربت بيرفض يكتب باتش لو مش قادر
+# يرجّع نفس الملف الجديد بالبايت، فمفيش باتش مكسور بيتنشر.
+PATCHES_FILE=""
+if [ -n "${DELTA_FROM:-}" ]; then
+  echo "— باتش التحديث التفاضلي من $DELTA_FROM"
+  prev="$tmp/prev.apk"
+  gh release download "$DELTA_FROM" --repo "$REPO" --pattern '*.apk' --dir "$tmp/prev" --clobber >/dev/null 2>&1 \
+    || { echo "::error::مش قادر أنزّل APK بتاع $DELTA_FROM" >&2; exit 1; }
+  prev="$(ls "$tmp/prev"/*.apk | head -1)"
+  python3 tools/make_delta.py --old "$prev" --new "$APK" --out "$tmp/delta.bin" --json > "$tmp/delta.json" \
+    || { echo "::error::الباتش ما طلّعش نفس الملف الجديد — مفيش باتش" >&2; exit 1; }
+  cat "$tmp/delta.json"; echo
+  DFROM="$(python3 -c 'import json,sys;print(json.load(open(sys.argv[1]))["patch_bytes"])' "$tmp/delta.json")"
+  PATCH_NAME="wird-$(echo "$DELTA_FROM" | sed 's/.*vc//')-to-$(echo "$TAG" | sed 's/.*vc//').delta"
+  cp "$tmp/delta.bin" "$tmp/$PATCH_NAME"
+  python3 - "$tmp/patches.json" "$PATCH_NAME" "$DFROM" "$APK_SHA256" "$tmp/delta.bin" "$REPO" "$TAG" <<'PY'
+import json,sys,hashlib,os
+out,name,size,newsha,path,repo,tag=sys.argv[1:8]
+h=hashlib.sha256(open(path,'rb').read()).hexdigest()
+json.dump([{"name":name,"url":"https://github.com/%s/releases/download/%s/%s"%(repo,tag,name),
+            "size":int(size),"sha256":h,"to_sha256":newsha}],open(out,'w'),ensure_ascii=False,indent=1)
+PY
+  cat "$tmp/patches.json"; echo
+  PATCHES_FILE="$tmp/patches.json"
+fi
+
 echo "— تجهيز version.json (التطبيق بيقراه من releases/latest/download/version.json)"
 # الغياب هنا هو اللي وقّف تحديث وِرد: إصدار 513 اترفع من غير version.json،
 # فالتطبيق جاله 404 وحوّله لرسالة «الملف مش مطابق».
 python3 "$HERE/make_version_json.py" --apk "$APK" --tag "$TAG" --repo "$REPO" \
-        ${NOTES_AR:+--notes "$NOTES_AR"} > "$tmp/version.json" || { echo "::error::مقدرتش أبني version.json" >&2; exit 8; }
+        ${NOTES_AR:+--notes "$NOTES_AR"} ${PATCHES_FILE:+--patches-file "$PATCHES_FILE"} > "$tmp/version.json" || { echo "::error::مقدرتش أبني version.json" >&2; exit 8; }
 cat "$tmp/version.json"; echo
 VC="$(python3 -c 'import json,sys;print(json.load(open(sys.argv[1]))["versionCode"])' "$tmp/version.json")"
 
@@ -136,7 +162,7 @@ if ! gh release view "$TAG" --repo "$REPO" >/dev/null 2>&1; then
 else
   gh release edit "$TAG" --repo "$REPO" --notes-file "$NOTES_FILE"
 fi
-gh release upload "$TAG" "$APK" "$tmp/test-proof.json" "$tmp/version.json" --repo "$REPO" --clobber
+gh release upload "$TAG" "$APK" "$tmp/test-proof.json" "$tmp/version.json" ${PATCHES_FILE:+"$tmp/$PATCH_NAME"} --repo "$REPO" --clobber
 gh release edit "$TAG" --repo "$REPO" --draft=false >/dev/null
 
 echo "— التأكد إن الإصدار منشور مش draft"
