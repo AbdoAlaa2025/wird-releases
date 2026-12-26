@@ -28,6 +28,24 @@ import zlib
 MAGIC = b"OMGP1\x00"
 
 
+def offtout(x):
+    """bsdiff's sign-magnitude 8-byte little-endian number - the encoding BsPatch.offtin reads."""
+    y = -x if x < 0 else x
+    buf = bytearray(8)
+    for i in range(8):
+        buf[i] = y & 0xFF
+        y >>= 8
+    buf[7] = (buf[7] & 0x7F) | (0x80 if x < 0 else 0)
+    return bytes(buf)
+
+
+def offtin(b, o):
+    y = b[o + 7] & 0x7F
+    for i in range(6, -1, -1):
+        y = (y << 8) | b[o + i]
+    return -y if (b[o + 7] & 0x80) else y
+
+
 def sha256_file(path):
     h = hashlib.sha256()
     with open(path, "rb") as f:
@@ -92,9 +110,9 @@ def build(old_path, new_path):
         if op[0] == "copy":
             _, o, ln = op
             if oldpos != o:
-                ctrl += struct.pack(">qqq", 0, 0, o - oldpos)
+                ctrl += offtout(0) + offtout(0) + offtout(o - oldpos)
                 oldpos = o
-            ctrl += struct.pack(">qqq", ln, 0, 0)
+            ctrl += offtout(ln) + offtout(0) + offtout(0)
             diff += bytes(ln)  # identical bytes: new = old + 0
             oldpos += ln
             pos += ln
@@ -102,7 +120,7 @@ def build(old_path, new_path):
             b = op[1]
             if not b:
                 continue
-            ctrl += struct.pack(">qqq", 0, len(b), 0)
+            ctrl += offtout(0) + offtout(len(b)) + offtout(0)
             extra += b
             pos += len(b)
     if pos != new_size:
@@ -133,7 +151,7 @@ def apply_patch(old_path, patch, out_path):
     ci = di = ei = 0
     oldpos = 0
     while len(out) < new_size:
-        x, y, z = struct.unpack(">qqq", ctrl[ci:ci + 24])
+        x, y, z = offtin(ctrl, ci), offtin(ctrl, ci + 8), offtin(ctrl, ci + 16)
         ci += 24
         for i in range(x):
             p = oldpos + i
