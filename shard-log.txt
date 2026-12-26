@@ -11,3 +11,7 @@
 [00:49:20] clean done
 [00:49:22] restore
 [00:49:22] restore
+download cache-sdk.tgz 200 322784005
+download cache-sdk.tgz 200 322784005
+[00:49:37] jdk
+[00:49:37] jdk
