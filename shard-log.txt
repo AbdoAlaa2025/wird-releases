@@ -121,3 +121,7 @@ BUILD SUCCESSFUL in 6m 51s
 22 actionable tasks: 19 executed, 3 from cache
 [02:49:04] compile_rc=0
 [02:49:04] compile_rc=0
+COMPILE: PASS
+COMPILE: PASS
+[02:49:06] tests
+[02:49:06] tests
