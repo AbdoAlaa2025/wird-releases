@@ -155,6 +155,10 @@ NOTES_FILE="${NOTES_FILE:-docs/CHANGELOG_PENDING_AR.md}"
 python3 "$HERE/notes_gate.py" --file "$NOTES_FILE" --tag "$TAG" || {
   echo "::error::مفيش وصف تغيير للإصدار $TAG — اكتب سطر عربي في $NOTES_FILE الأول." >&2; exit 1; }
 
+echo "— مراجعة النص اللي المستخدم هيشوفه (USER_TEXT_ACK=1 بعد ما يتقري)"
+python3 "$HERE/user_text_gate.py" --notes "$NOTES_FILE" || {
+  echo "::error::النص اللي المستخدم هيشوفه ما اتراجعش — اقراه من اللوج وشغّل تاني بـUSER_TEXT_ACK=1." >&2; exit 1; }
+
 echo "— الرفع"
 # Draft first, then the assets, then publish: there is never a moment where the release is public without its proof.
 if ! gh release view "$TAG" --repo "$REPO" >/dev/null 2>&1; then
