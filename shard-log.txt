@@ -25,3 +25,10 @@ download cache-build.tgz 200 1128921979
 download cache-build.tgz 200 1128921979
 [00:50:50] build cache: 1
 [00:50:50] build cache: 1
+SHARD_CLASSES=100
+ONLY: LangStoreTest,ChangelogTest
+ONLY: LangStoreTest,ChangelogTest
+SHARD: 1 of 5 — 4 filters
+SHARD: 1 of 5 — 4 filters
+[00:50:55] compile
+[00:50:55] compile
