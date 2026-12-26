@@ -17,3 +17,5 @@ download cache-sdk.tgz 200 322784005
 [02:41:12] jdk
 [02:41:14] jdk /tmp/jdk
 [02:41:14] jdk /tmp/jdk
+[02:41:15] restored 02:41:15
+[02:41:15] restored 02:41:15
