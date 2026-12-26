@@ -25,3 +25,10 @@ download cache-build.tgz 200 1128921979
 download cache-build.tgz 200 1128921979
 [03:19:56] build cache: 1
 [03:19:56] build cache: 1
+SHARD_CLASSES=100
+ONLY: Omgp1PatchTest,ChangelogTest
+ONLY: Omgp1PatchTest,ChangelogTest
+SHARD: 1 of 5 — 4 filters
+SHARD: 1 of 5 — 4 filters
+[03:20:00] compile
+[03:20:00] compile
