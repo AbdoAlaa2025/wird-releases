@@ -1,24 +1,24 @@
 {
- "version": "0.47.68",
- "build": "518",
- "apk_url": "https://github.com/AbdoAlaa2025/wird-releases/releases/download/v0.47.68-vc518/wird-518-signed.apk",
+ "version": "0.47.69",
+ "build": "519",
+ "apk_url": "https://github.com/AbdoAlaa2025/wird-releases/releases/download/v0.47.69-vc519/wird-519-signed.apk",
  "page_url": "",
  "size_mb": 156,
- "sha256": "4a413c07efa80dca424111528f137378b802a37867e71835ecb031467aee7bc1",
- "versionCode": 518,
- "versionName": "0.47.68",
- "apkUrl": "https://github.com/AbdoAlaa2025/wird-releases/releases/download/v0.47.68-vc518/wird-518-signed.apk",
- "apk": "https://github.com/AbdoAlaa2025/wird-releases/releases/download/v0.47.68-vc518/wird-518-signed.apk",
- "size": 163289121,
- "publishedAt": "2026-12-27T15:37:15+02:00",
- "notes_ar": "٣ ودجتات جديدة: «الصلوات الثلاث الجاية» بوقت كل صلاة والوقت الباقي عليها، و«خريطة الختمة» ٣٠ مربع لكل جزء والجزء اللي انت فيه محدّد، و«أثلاث الليل» بين المغرب والفجر المحسوبين — وده تقديري ومكتوب عليه كده.\nوالودجت بقى يقدر ياخد لونك انت: اختيار «لوني» جوه ألوان الودجت، بياخد اللون اللي كتبته في الإعدادات، والنص بيتحول لونه لوحده عشان يفضل مقروء.\n",
+ "sha256": "3c746cf009773cedf1d475e4f46d546a136d2e3adc4a8e86802b2bc5784b074d",
+ "versionCode": 519,
+ "versionName": "0.47.69",
+ "apkUrl": "https://github.com/AbdoAlaa2025/wird-releases/releases/download/v0.47.69-vc519/wird-519-signed.apk",
+ "apk": "https://github.com/AbdoAlaa2025/wird-releases/releases/download/v0.47.69-vc519/wird-519-signed.apk",
+ "size": 163289178,
+ "publishedAt": "2026-12-27T18:45:41+02:00",
+ "notes_ar": "- ودجت «الصلوات الجاية» بقى بنظام أرقام واحد: الوقت والوقت الباقي بنفس الشكل، ومكتوب «باقي» جنب الوقت الباقي عشان يبقى واضح من غير تخمين. ونفس القاعدة في «خلصت ٦ جزء من ٣٠» جوه خريطة الختمة، وفي «أثلاث الليل».\n",
  "patches": [
   {
-   "name": "wird-517-to-518.delta",
-   "url": "https://github.com/AbdoAlaa2025/wird-releases/releases/download/v0.47.68-vc518/wird-517-to-518.delta",
-   "size": 13528251,
-   "sha256": "6ef78b6da35651e1310efd67d3f90f6499c0a53177204342678f13a409ab832f",
-   "to_sha256": "4a413c07efa80dca424111528f137378b802a37867e71835ecb031467aee7bc1"
+   "name": "wird-518-to-519.delta",
+   "url": "https://github.com/AbdoAlaa2025/wird-releases/releases/download/v0.47.69-vc519/wird-518-to-519.delta",
+   "size": 9010910,
+   "sha256": "5ac5bca0aba88b38a8fe7c8b637d97d1ca21f8586edcc5a7aa810ce6c87f13d0",
+   "to_sha256": "3c746cf009773cedf1d475e4f46d546a136d2e3adc4a8e86802b2bc5784b074d"
   }
  ]
 }
