@@ -1,24 +1,24 @@
 {
- "version": "0.47.66",
- "build": "516",
- "apk_url": "https://github.com/AbdoAlaa2025/wird-releases/releases/download/v0.47.66-vc516/wird-516-signed.apk",
+ "version": "0.47.67",
+ "build": "517",
+ "apk_url": "https://github.com/AbdoAlaa2025/wird-releases/releases/download/v0.47.67-vc517/wird-517-signed.apk",
  "page_url": "",
  "size_mb": 156,
- "sha256": "188c1e7c713c92c27ee034bb524b68485b40d1e5c8e7eb86f9815bcf74ab3139",
- "versionCode": 516,
- "versionName": "0.47.66",
- "apkUrl": "https://github.com/AbdoAlaa2025/wird-releases/releases/download/v0.47.66-vc516/wird-516-signed.apk",
- "apk": "https://github.com/AbdoAlaa2025/wird-releases/releases/download/v0.47.66-vc516/wird-516-signed.apk",
- "size": 163145256,
- "publishedAt": "2026-12-26T07:10:09+02:00",
- "notes_ar": "التحديث بقى ينزل بحجم صغير: من 515 لـ516 الفرق 8.8 ميجا بدل 163 ميجا كاملة، والتطبيق بيركّبه على النسخة اللي على موبايلك ويتأكد إنه نفس الملف المنشور بالحرف قبل التثبيت.\nولو أي حاجة مش مطابقة، بيرفض الفرق وينزّل الحزمة الكاملة — مفيش تحديث نص-نص.\n",
+ "sha256": "c129b157775f1ec00e5cadb3e1c6bfb40f20200c87a3a322c4d87ae914ec109d",
+ "versionCode": 517,
+ "versionName": "0.47.67",
+ "apkUrl": "https://github.com/AbdoAlaa2025/wird-releases/releases/download/v0.47.67-vc517/wird-517-signed.apk",
+ "apk": "https://github.com/AbdoAlaa2025/wird-releases/releases/download/v0.47.67-vc517/wird-517-signed.apk",
+ "size": 163149352,
+ "publishedAt": "2026-12-27T05:05:07+02:00",
+ "notes_ar": "الشكل اللي عاجبك بقى ينفع يتحفظ في ملف على موبايلك، وتفتح ملف شكل من أي حد وتضيفه لأنماطك — الملف فيه اسم الشكل والوضع واللون بس.\nوصححنا رقم في سطر تحديث 516: الفرق كان من 515 لـ516، مش من 514 لـ515.\n",
  "patches": [
   {
-   "name": "wird-515-to-516.delta",
-   "url": "https://github.com/AbdoAlaa2025/wird-releases/releases/download/v0.47.66-vc516/wird-515-to-516.delta",
-   "size": 8772111,
-   "sha256": "e9a2aec31241e9abfaa99a11af6fa9962607afa19f71c4a82b422102f02f5f6b",
-   "to_sha256": "188c1e7c713c92c27ee034bb524b68485b40d1e5c8e7eb86f9815bcf74ab3139"
+   "name": "wird-516-to-517.delta",
+   "url": "https://github.com/AbdoAlaa2025/wird-releases/releases/download/v0.47.67-vc517/wird-516-to-517.delta",
+   "size": 13313171,
+   "sha256": "a1f637d1a2948086d53840c78ac958cbc5bf381ea90cee8eaaa6b20afac6d6b4",
+   "to_sha256": "c129b157775f1ec00e5cadb3e1c6bfb40f20200c87a3a322c4d87ae914ec109d"
   }
  ]
 }
