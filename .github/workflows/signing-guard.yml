@@ -55,13 +55,21 @@ jobs:
         # على إصدار جديد، والإصدار يعدي بقواعد قديمة من غير ما حد يعرف (اللي حصل في نيوزي).
         run: |
           set -euo pipefail
+          # المقارنة على نص الملف مش على الـcommit: حدث release بياخد ملف الوركفلو من كوميت التاج،
+          # والتاج ممكن يكون على كوميت مش main والملف نفسه محدّث — مقارنة الـSHA هتفشّل نشر سليم.
           wf="${{ github.workflow_sha }}"
-          head="$(git rev-parse HEAD)"
-          echo "workflow_sha=$wf · main=$head"
-          if [ "$wf" != "$head" ]; then
-            echo "::error::الوركفلو اشتغل من كوميت $wf مش من main ($head) — مفيش تحقق بقواعد قديمة"
+          main_ref="${{ github.event.repository.default_branch }}"
+          echo "الوركفلو اللي شغال من $wf · main=$main_ref"
+          curl -fsSL "https://raw.githubusercontent.com/${{ github.repository }}/$wf/.github/workflows/signing-guard.yml" -o /tmp/wf_running.yml \
+            || { echo "::error::مقدرتش أجيب ملف الوركفلو اللي شغال — مش هقارن"; exit 2; }
+          curl -fsSL "https://raw.githubusercontent.com/${{ github.repository }}/$main_ref/.github/workflows/signing-guard.yml" -o /tmp/wf_main.yml \
+            || { echo "::error::مقدرتش أجيب ملف الوركفلو من main — مش هقارن"; exit 2; }
+          if ! diff -q /tmp/wf_running.yml /tmp/wf_main.yml >/dev/null; then
+            echo "::error::ملف الحارس اللي اشتغل على الإصدار مش نسخة main — إصدار بيتحقق بقواعد قديمة مرفوض"
+            diff /tmp/wf_running.yml /tmp/wf_main.yml | head -20 || true
             exit 1
           fi
+          echo "ملف الحارس مطابق لـmain"
 
       - name: جلب السجل المركزي
         run: |
@@ -290,35 +298,50 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p /tmp/v
+          # علامة المخالفة: بتتكتب بس لما تكون المشكلة في الإصدار نفسه. أي فشل في الجلب أو في الفحص نفسه
+          # مش بيسحب الإصدار — عطل بنية تحتية مش سبب لـ404 عند المستخدمين.
+          violation() { echo "$1" > /tmp/v/violation; echo "::error::$1"; exit 1; }
           draft="$(gh release view "$TAG" --repo "${{ github.repository }}" --json isDraft -q .isDraft)"
-          [ "$draft" = "false" ] || { echo "::error::الإصدار $TAG لسه draft"; exit 1; }
-          gh release download "$TAG" --repo "${{ github.repository }}" --pattern 'test-proof.json' --dir /tmp/v
-          gh release download "$TAG" --repo "${{ github.repository }}" --pattern 'version.json' --dir /tmp/v
+          [ "$draft" = "false" ] || violation "الإصدار $TAG لسه draft"
+          gh release download "$TAG" --repo "${{ github.repository }}" --pattern 'test-proof.json' --dir /tmp/v \
+            || { echo "::error::مقدرتش أنزّل test-proof.json — مش هحكم على الإصدار"; exit 2; }
+          gh release download "$TAG" --repo "${{ github.repository }}" --pattern 'version.json' --dir /tmp/v \
+            || { echo "::error::مقدرتش أنزّل version.json — مش هحكم على الإصدار"; exit 2; }
           sha="$(jq -r .apk_sha256 /tmp/v/test-proof.json)"
           apk="$(gh release view "$TAG" --repo "${{ github.repository }}" --json assets -q '[.assets[]|select(.name|endswith(".apk"))][0].name')"
-          [ -n "$apk" ] || { echo "::error::مفيش APK في الإصدار"; exit 1; }
+          [ -n "$apk" ] || violation "مفيش APK في الإصدار"
           url="https://github.com/${{ github.repository }}/releases/download/$TAG/$apk"
-          code="$(curl -sL -o /tmp/v/dl.apk -w '%{http_code}' "$url")"
-          [ "$code" = "200" ] || { echo "::error::التنزيل المجهول من $url رجّع $code"; exit 1; }
+          code=""; for i in 1 2 3; do
+            code="$(curl -sL -o /tmp/v/dl.apk -w '%{http_code}' "$url" || true)"
+            [ "$code" = "200" ] && break
+            sleep 5
+          done
+          [ "$code" = "200" ] || violation "التنزيل المجهول من $url رجّع $code بعد 3 محاولات"
           got="$(sha256sum /tmp/v/dl.apk | cut -d' ' -f1)"
-          [ "$got" = "$sha" ] || { echo "::error::بصمة التنزيل المجهول $got مش $sha"; exit 1; }
+          [ "$got" = "$sha" ] || violation "بصمة التنزيل المجهول $got مش $sha"
           vc="$(jq -r .versionCode /tmp/v/version.json)"
           vsha="$(jq -r .sha256 /tmp/v/version.json)"
           vurl="$(jq -r .apkUrl /tmp/v/version.json)"
-          [ "$vsha" = "$sha" ] || { echo "::error::version.json بصمته $vsha مش بصمة الإصدار $sha"; exit 1; }
-          [ "$vurl" = "$url" ] || { echo "::error::version.json بيشاور على $vurl مش $url"; exit 1; }
-          curl -fsSL "https://github.com/${{ github.repository }}/releases/latest/download/version.json" -o /tmp/v/latest.json
+          [ "$vsha" = "$sha" ] || violation "version.json بصمته $vsha مش بصمة الإصدار $sha"
+          [ "$vurl" = "$url" ] || violation "version.json بيشاور على $vurl مش $url"
+          curl -fsSL "https://github.com/${{ github.repository }}/releases/latest/download/version.json" -o /tmp/v/latest.json \
+            || { echo "::error::مقدرتش أقرا الفيد — مش هحكم"; exit 2; }
           lvc="$(jq -r .versionCode /tmp/v/latest.json)"
           lsha="$(jq -r .sha256 /tmp/v/latest.json)"
-          [ "$lvc" = "$vc" ] || { echo "::error::الفيد (latest) بيشاور على versionCode=$lvc مش $vc"; exit 1; }
-          [ "$lsha" = "$sha" ] || { echo "::error::الفيد (latest) بصمته $lsha مش $sha"; exit 1; }
+          [ "$lvc" = "$vc" ] || violation "الفيد (latest) بيشاور على versionCode=$lvc مش $vc"
+          [ "$lsha" = "$sha" ] || violation "الفيد (latest) بصمته $lsha مش $sha"
           feed="$(curl -s -o /dev/null -w '%{http_code}' -L https://wird-download.pages.dev/)"
-          [ "$feed" = "200" ] || { echo "::error::صفحة التحميل رجّعت $feed"; exit 1; }
+          [ "$feed" = "200" ] || violation "صفحة التحميل رجّعت $feed"
           echo "كل الفحوص عدّت: $TAG · ${sha:0:16} · versionCode=$vc"
 
-      - name: رجوع تلقائي — الإصدار يرجع draft لو الفحص فشل
+      - name: رجوع تلقائي — بس عند مخالفة حقيقية، مش عند عطل في الفحص نفسه
         if: failure()
         run: |
           set -euo pipefail
+          if [ ! -f /tmp/v/violation ]; then
+            echo "::warning::الفحص نفسه فشل (شبكة/API) ومفيش مخالفة مسجّلة — الإصدار ما اتسحبش"
+            exit 0
+          fi
+          echo "المخالفة: $(cat /tmp/v/violation)"
           gh release edit "$TAG" --repo "${{ github.repository }}" --draft
           echo "::error::الإصدار $TAG رجع draft — بوابة ما بعد النشر رفضته"

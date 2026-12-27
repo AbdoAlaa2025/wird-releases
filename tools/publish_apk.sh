@@ -236,7 +236,13 @@ rollback_feed() {
   echo "::error::الفيد لسه بيشاور على $VC بعد 3 محاولات — تدخل يدوي مطلوب" >&2
   return 1
 }
-ANON_CODE="$(curl -s -o "$tmp/anon.apk" -w '%{http_code}' -L "$PUB_URL" 2>/dev/null || true)"
+ANON_CODE=""
+for i in 1 2 3; do
+  ANON_CODE="$(curl -s -o "$tmp/anon.apk" -w '%{http_code}' -L "$PUB_URL" 2>/dev/null || true)"
+  [ "$ANON_CODE" = "200" ] && break
+  echo "   محاولة التنزيل المجهول $i رجّعت ${ANON_CODE:-none} — بعد 5 ثواني"
+  sleep 5
+done
 if [ "$ANON_CODE" != "200" ]; then
   rollback_feed "التنزيل المجهول رجّع ${ANON_CODE:-none} من $PUB_URL" || true
   echo "::error::الإصدار $TAG مش قابل للتنزيل من غير توكن" >&2; exit 10
