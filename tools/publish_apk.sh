@@ -281,6 +281,51 @@ if [ "$FEED_OK" != "1" ]; then
 fi
 echo "   الفيد بيعلن vc=$VC ونفس البصمة ونفس اللينك"
 
+echo "— الفيد التاني اللي الناس بتشوفه: gh-pages + مشروع Cloudflare Pages (wird-download)"
+# صفحات جيت هاب ومشروع Cloudflare Pages حاجتين منفصلتين: الأول بيتحدّث بدفع على gh-pages،
+# والتاني direct upload على مشروع Pages، فالاتنين لازم يتحدّثوا مع كل إصدار وإلا الصفحة تعلن نسخة قديمة.
+GHP="$tmp/ghp"
+rm -rf "$GHP"
+git clone -q --depth 1 -b gh-pages "https://x-access-token:${GH_TOKEN}@github.com/$REPO.git" "$GHP" \
+  || { echo "::error::مقدرتش أنزّل gh-pages"; exit 14; }
+python3 "$HERE/make_pages_version_json.py" --release-version-json "$tmp/version.json" \
+        --published-at "$(date -Iseconds)" --out "$GHP/version.json" || { echo "::error::مقدرتش أبني فيد الصفحة"; exit 14; }
+cp "$tmp/test-proof.json" "$GHP/test-proof.json" 2>/dev/null || true
+( cd "$GHP" && git add -A \
+  && git -c user.name=wird-bot -c user.email=wird-bot@users.noreply.github.com commit -q -m "feed: $TAG" \
+  && git push -q origin gh-pages ) || { echo "::error::مش قادر أدفع gh-pages"; exit 14; }
+export CLOUDFLARE_API_TOKEN="${CLOUDFLARE_API_TOKEN:-$(cat ~/.vault/cloudflare-api-token-dashboard-deploy-a37660/password 2>/dev/null || true)}"
+export CLOUDFLARE_ACCOUNT_ID="${CLOUDFLARE_ACCOUNT_ID:-5aed9187319260a916ffe642b1b91e5c}"
+npx --yes wrangler@3 pages deploy "$GHP" --project-name=wird-download --branch=main --commit-dirty=true >>"$tmp/wrangler.log" 2>&1 \
+  || { echo "::error::رفع مشروع Pages فشل"; tail -20 "$tmp/wrangler.log" >&2; exit 14; }
+tail -3 "$tmp/wrangler.log"
+
+echo "— الفحص النهائي: الفيدين لازم يعلنوا نفس الإصدار ونفس البصمة، والصفحة نفسها كمان"
+check_feed() {
+  local j vc sha url
+  j="$(curl -fsSL "$1" 2>/dev/null || true)"
+  [ -n "$j" ] || { echo "::error::فيد $2 مش بيرد" >&2; return 1; }
+  vc="$(printf '%s' "$j" | python3 -c 'import json,sys;print(json.load(sys.stdin).get("versionCode",""))' 2>/dev/null || true)"
+  sha="$(printf '%s' "$j" | python3 -c 'import json,sys;print(json.load(sys.stdin).get("sha256",""))' 2>/dev/null || true)"
+  url="$(printf '%s' "$j" | python3 -c 'import json,sys;d=json.load(sys.stdin);print(d.get("apkUrl") or d.get("apk_url") or "")' 2>/dev/null || true)"
+  echo "   $2: vc=$vc · sha=${sha:0:12} · ${url: -30}"
+  [ "$vc" = "$VC" ] && [ "$sha" = "$APK_SHA256" ] && [ "$url" = "$PUB_URL" ] || { echo "::error::فيد $2 مش مطابق للإصدار" >&2; return 1; }
+}
+FEEDS_OK=0
+for i in 1 2 3 4 5 6; do
+  if check_feed "https://github.com/$REPO/releases/latest/download/version.json" "جيتهاب" \
+     && check_feed "https://wird-download.pages.dev/version.json" "pages.dev"; then FEEDS_OK=1; break; fi
+  echo "   محاولة $i: فيد لسه مش متسق — بعد 10 ثواني"; sleep 10
+done
+[ "$FEEDS_OK" = "1" ] || { echo "::error::الفيدين مش متسقين مع الإصدار — مفيش نشر سليم" >&2; exit 13; }
+PAGE="$(curl -fsSL https://wird-download.pages.dev/ 2>/dev/null || true)"
+[ -n "$PAGE" ] || { echo "::error::صفحة التحميل نفسها مش بترد" >&2; exit 13; }
+if printf '%s' "$PAGE" | grep -q "vc$((VC-1))"; then
+  echo "::error::صفحة التحميل فيها نسخة قديمة مكتوبة بالثابت (vc$((VC-1)))" >&2; exit 13
+fi
+printf '%s' "$PAGE" | grep -q "version.json" || { echo "::error::صفحة التحميل مش بتقرا الفيد" >&2; exit 13; }
+echo "   الصفحة: 200 · بتقرا الفيد · مفيش نسخة قديمة مكتوبة"
+
 echo "— تشغيل البوابة من main على الإصدار (مش من كوميت التاج)"
 gh workflow run signing-guard.yml --repo "$REPO" --ref main -f tag="$TAG"
 GATE=""
