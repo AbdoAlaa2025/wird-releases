@@ -291,6 +291,23 @@ git clone -q --depth 1 -b gh-pages "https://x-access-token:${GH_TOKEN}@github.co
 python3 "$HERE/make_pages_version_json.py" --release-version-json "$tmp/version.json" \
         --published-at "$(date -Iseconds)" --out "$GHP/version.json" || { echo "::error::مقدرتش أبني فيد الصفحة"; exit 14; }
 cp "$tmp/test-proof.json" "$GHP/test-proof.json" 2>/dev/null || true
+# اللينك الثابت /wird.apk لازم يودّي على الأصل الجديد، وإلا اللي بيدوسه أو بيمسح الباركود ياخد نسخة قديمة
+# والفيد يقول حاجة تانية — وده أسوأ من فيد متأخر.
+python3 - "$GHP/_redirects" "$PUB_URL" <<'PYR'
+import sys
+p, url = sys.argv[1], sys.argv[2]
+lines = open(p, encoding='utf-8').read().splitlines()
+out, done = [], False
+for l in lines:
+    if l.startswith('/wird.apk '):
+        out.append('/wird.apk %s 302' % url); done = True
+    else:
+        out.append(l)
+if not done:
+    out.insert(0, '/wird.apk %s 302' % url)
+open(p, 'w', encoding='utf-8').write('\n'.join(out) + '\n')
+print('  /wird.apk ->', url)
+PYR
 ( cd "$GHP" && git add -A \
   && git -c user.name=wird-bot -c user.email=wird-bot@users.noreply.github.com commit -q -m "feed: $TAG" \
   && git push -q origin gh-pages ) || { echo "::error::مش قادر أدفع gh-pages"; exit 14; }
@@ -325,6 +342,18 @@ if printf '%s' "$PAGE" | grep -q "vc$((VC-1))"; then
 fi
 printf '%s' "$PAGE" | grep -q "version.json" || { echo "::error::صفحة التحميل مش بتقرا الفيد" >&2; exit 13; }
 echo "   الصفحة: 200 · بتقرا الفيد · مفيش نسخة قديمة مكتوبة"
+
+echo "— اللينك الثابت /wird.apk: لازم يودّي على الأصل الجديد وينزّل نفس الملف"
+LOC=""
+for i in 1 2 3 4 5; do
+  LOC="$(curl -sI https://wird-download.pages.dev/wird.apk 2>/dev/null | tr -d '\r' | awk 'tolower($1)=="location:"{print $2}')"
+  [ "$LOC" = "$PUB_URL" ] && break
+  echo "   محاولة $i: /wird.apk بيودّي على ${LOC: -40}"; sleep 6
+done
+[ "$LOC" = "$PUB_URL" ] || { echo "::error::اللينك الثابت بيودّي على ${LOC:-لا شيء} مش $PUB_URL" >&2; exit 15; }
+FIXED_SHA="$(curl -sL https://wird-download.pages.dev/wird.apk 2>/dev/null | sha256sum | cut -d' ' -f1)"
+[ "$FIXED_SHA" = "$APK_SHA256" ] || { echo "::error::الملف اللي بينزّل من /wird.apk بصمته ${FIXED_SHA:0:12} مش ${APK_SHA256:0:12}" >&2; exit 15; }
+echo "   /wird.apk: بيودّي على $TAG · الملف المنزّل بصمته مطابقة"
 
 echo "— تشغيل البوابة من main على الإصدار (مش من كوميت التاج)"
 gh workflow run signing-guard.yml --repo "$REPO" --ref main -f tag="$TAG"
