@@ -1,42 +1,58 @@
 #!/usr/bin/env bash
-# فحص كامل على المحاكي. بيشتغل من الوركفلو بأمر واحد لأن runner بيقسّم الـscript سطر سطر.
-set -uo pipefail
+# فحص كامل على المحاكي. set -u بس بدون pipefail: grep -q مع pipefail بيرجّع 141 بسبب SIGPIPE وبيوقف الفحص غلط.
+set -u
+fail() { echo "::error::$1"; exit 1; }
+
 adb wait-for-device
 adb shell settings put global hide_error_dialogs 1
-adb install -r app.apk || { echo "::error::التركيب فشل"; exit 1; }
-adb shell pm list packages | tr -d '\r' | grep -q "package:com.aladdinadv.wird" || { echo "::error::الحزمة مش متثبتة"; exit 1; }
-echo "== version"; adb shell dumpsys package com.aladdinadv.wird | grep -E "versionCode|versionName" | head -2
-echo "== providers before"; adb shell dumpsys appwidget > aw-before.txt; echo "refs=$(grep -c 'com.aladdinadv.wird' aw-before.txt || true)"
-echo "== boot receivers: $(adb shell dumpsys package com.aladdinadv.wird | grep -c 'BOOT_COMPLETED' || true)"
+adb install -r app.apk || fail "التركيب فشل"
+adb shell pm list packages > pkgs.txt 2>&1
+grep -q "package:com.aladdinadv.wird" pkgs.txt || fail "الحزمة مش متثبتة"
+
+adb shell dumpsys package com.aladdinadv.wird > pkg.txt 2>&1
+echo "== version: $(grep -m1 versionCode pkg.txt | tr -d '\r') / $(grep -m1 versionName pkg.txt | tr -d '\r')"
+echo "== boot receivers: $(grep -c BOOT_COMPLETED pkg.txt)"
+adb shell dumpsys appwidget > aw-before.txt 2>&1
+echo "== appwidget refs before: $(grep -c 'com.aladdinadv.wird' aw-before.txt)"
+
 adb logcat -c
 adb shell am start -W -n com.aladdinadv.wird/com.aladdinadv.wird.MainActivity || adb shell monkey -p com.aladdinadv.wird -c android.intent.category.LAUNCHER 1
 sleep 25
 adb exec-out screencap -p > shot-1-launch.png
+
 echo "== crash check"
-if adb logcat -d | grep -qE "FATAL EXCEPTION"; then
-  echo "::error::التطبيق كراش"; adb logcat -d | grep -A15 "FATAL EXCEPTION" | head -60; exit 1
+adb logcat -d > log-launch.txt 2>&1
+if grep -q "FATAL EXCEPTION" log-launch.txt; then
+  echo "::error::التطبيق كراش"; grep -A15 "FATAL EXCEPTION" log-launch.txt | head -60; exit 1
 fi
-if adb logcat -d | grep -qE "ANR in com.aladdinadv.wird"; then echo "::error::ANR"; exit 1; fi
-echo "== foreground"; adb shell dumpsys activity activities | tr -d '\r' | grep -E "mResumedActivity|topResumedActivity" | head -3
-adb shell dumpsys activity activities | tr -d '\r' | grep -q "com.aladdinadv.wird" || { echo "::error::التطبيق مش في المقدمة"; exit 1; }
+grep -q "ANR in com.aladdinadv.wird" log-launch.txt && fail "ANR"
+
+adb shell dumpsys activity activities > acts.txt 2>&1
+echo "== foreground: $(grep -m1 topResumedActivity acts.txt | tr -d '\r')"
+grep -q "com.aladdinadv.wird" acts.txt || fail "التطبيق مش في المقدمة"
+
 echo "== شاشة تانية"; adb shell input tap 540 2200; sleep 6; adb exec-out screencap -p > shot-2-tab.png
 adb shell input keyevent 4; sleep 2
+
 echo "== محاولة تحط ودجت على الشاشة الرئيسية"
-adb shell cmd appwidget grantbind --package com.aladdinadv.wird --user 0 || true
+adb shell cmd appwidget grantbind --package com.aladdinadv.wird --user 0 >/dev/null 2>&1 || true
 python3 tools/emu_add_widget.py || echo "::warning::تحطيط الودجت ما كملش - شوف اللقطات"
+
 echo "== ريستارت الجهاز وفحص تسجيل الودجت بعده"
 adb reboot || true
 sleep 90
 adb wait-for-device
 sleep 45
-adb shell dumpsys appwidget > aw-after-boot.txt
-echo "providers after boot: $(grep -c 'com.aladdinadv.wird' aw-after-boot.txt || true)"
-grep -q "com.aladdinadv.wird" aw-after-boot.txt || { echo "::error::الودجت مش متسجلة بعد الريستارت"; exit 1; }
 adb exec-out screencap -p > shot-5-after-boot-home.png
+adb shell dumpsys appwidget > aw-after-boot.txt 2>&1
+echo "== appwidget refs after boot: $(grep -c 'com.aladdinadv.wird' aw-after-boot.txt)"
+grep -q "com.aladdinadv.wird" aw-after-boot.txt || fail "الودجت مش متسجلة بعد الريستارت"
+
 adb logcat -c
-adb shell monkey -p com.aladdinadv.wird -c android.intent.category.LAUNCHER 1 >/dev/null
+adb shell monkey -p com.aladdinadv.wird -c android.intent.category.LAUNCHER 1 >/dev/null 2>&1
 sleep 20
 adb exec-out screencap -p > shot-3-after-boot.png
-if adb logcat -d | grep -qE "FATAL EXCEPTION"; then echo "::error::كراش بعد الريستارت"; exit 1; fi
-adb logcat -d | grep -E "E/AndroidRuntime|E/ActivityManager.*com.aladdinadv.wird" | head -30 || true
+adb logcat -d > log-after.txt 2>&1
+grep -q "FATAL EXCEPTION" log-after.txt && fail "كراش بعد الريستارت"
+grep -E "E/AndroidRuntime|E/ActivityManager.*com.aladdinadv.wird" log-after.txt | head -30 || true
 echo "EMU: PASS"
