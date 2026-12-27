@@ -47,15 +47,16 @@ if not nodes:
     sys.exit(2)
 
 # ١) اضغط مطوّل على مكان فاضي في الشاشة الرئيسية
+opened = False
 for (x, y) in [(540, 1500), (540, 900), (900, 1400)]:
     sh(f"adb shell input swipe {x} {y} {x} {y} 1400"); time.sleep(3)
     nodes = dump("after-longpress")
     w = find(nodes, ["widgets", "widget", "الودجات", "أدوات", "عناصر واجهة"])
     if w:
-        tap(w); time.sleep(4)
+        tap(w); time.sleep(4); opened = True
         break
     sh("adb shell input keyevent KEYCODE_BACK"); time.sleep(2)
-else:
+if not opened:
     shot("shot-4-widget-fail-menu.png")
     print("::warning::قائمة الضغط المطوّل مظهرتش")
     sys.exit(2)
@@ -73,27 +74,41 @@ if target is None:
     shot("shot-4-widget-fail-list.png")
     print("::warning::وِرد مش في قايمة الودجتات")
     sys.exit(2)
+print("FOUND-IN-PICKER:", target[0])
+shot("shot-4a-widget-picker.png")
 tap(target); time.sleep(4)
 
-# ٣) زرار الإضافة
-nodes = dump("preview")
-add = find(nodes, ["add to home", "add", "إضافة", "أضف"])
-if add is None:
-    # بعض اللانشرات بتطلب سحب المعاينة للشاشة
-    prev = nodes[-1] if nodes else None
-    if prev:
-        print("no Add button; trying drag of preview")
-        sh(f"adb shell input swipe {prev[1]} {prev[2]} 540 1500 1200")
-        time.sleep(3)
+# ٣) اختار أول معاينة واضغط «إضافة» لو موجودة
+nodes = dump("previews")
+prev = None
+for n in nodes:
+    if "وِرد" in n[0] or "wird" in n[0].lower():
+        if "widget" in n[0].lower() or ":" in n[0]:
+            prev = n
+            break
+if prev is None:
+    print("::warning::مفيش معاينات للودجت")
+    shot("shot-4-widget-fail-preview.png"); sys.exit(2)
+print("preview node:", prev[0])
+tap(prev); time.sleep(4)
+nodes = dump("preview-open")
+add = find(nodes, ["إضافة", "أضف", "add to home", "add"])
+if add:
+    tap(add); time.sleep(4)
 else:
-    tap(add); time.sleep(5)
+    print("no Add button; trying long-press + drag")
+    sh(f"adb shell input swipe {prev[1]} {prev[2]} {prev[1]} {prev[2]} 1200"); time.sleep(2)
+    sh(f"adb shell input swipe {prev[1]} {prev[2]} 540 1400 1200"); time.sleep(4)
 
+sh("adb shell input keyevent KEYCODE_HOME"); time.sleep(3)
 shot("shot-4-widget-home.png")
-nodes = dump("after-add")
+nodes = dump("home-after-add")
 aw = sh("adb shell dumpsys appwidget")
 open(os.path.join(OUT, "aw-with-widget.txt"), "w").write(aw)
-bound = len(re.findall(r"com\.aladdinadv\.wird", aw))
-print("appwidget refs for wird:", bound)
-if "mBoundAppWidgets" in aw:
-    print([l.strip() for l in aw.splitlines() if "wird" in l][:6])
+inst = [l.strip() for l in aw.splitlines() if "appWidgetId" in l or "mBoundAppWidgets" in l]
+print("appwidget instance lines:", len(inst))
+for l in inst[:6]:
+    print("  ", l)
+hit = [n[0] for n in nodes if "وِرد" in n[0] or "آية" in n[0] or "wird" in n[0].lower()]
+print("home nodes mentioning wird:", hit[:5])
 sys.exit(0)
