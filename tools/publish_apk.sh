@@ -219,6 +219,43 @@ DL_SHA="$(sha256sum "$DL" | cut -d' ' -f1)"
 unzip -tq "$DL" >/dev/null 2>&1 || { echo "::error::الملف المنزّل مش zip سليم" >&2; exit 7; }
 echo "   المنزّل: $DL_SIZE بايت · ${DL_SHA:0:16} · zip سليم"
 
+# نشر مش صامت (الدرس اللي جاء من نيوزي): نفس اللي بيحصله المستخدم بالظبط — تنزيل مجهول بدون أي توكن،
+# وبصمة الملف اللي نزل لازم تبقى بصمة الإصدار. ولو أي حاجة مش متحققة: الإصدار يرجع draft والفيد يرجع للتاج اللي قبله.
+PUB_URL="https://github.com/$REPO/releases/download/$TAG/$(basename "$APK")"
+rollback_feed() {
+  echo "::error::رجوع الفيد: $1" >&2
+  gh release edit "$TAG" --repo "$REPO" --draft=true >/dev/null 2>&1 || true
+  local i lvc
+  for i in 1 2 3; do
+    sleep 5
+    lvc="$(curl -fsSL "https://github.com/$REPO/releases/latest/download/version.json" 2>/dev/null \
+           | python3 -c 'import json,sys;print(json.load(sys.stdin).get("versionCode",""))' 2>/dev/null || true)"
+    if [ -n "$lvc" ] && [ "$lvc" != "$VC" ]; then echo "   الفيد رجع على versionCode=$lvc"; return 0; fi
+    echo "   محاولة $i: الفيد لسه على $lvc"
+  done
+  echo "::error::الفيد لسه بيشاور على $VC بعد 3 محاولات — تدخل يدوي مطلوب" >&2
+  return 1
+}
+ANON_CODE="$(curl -s -o "$tmp/anon.apk" -w '%{http_code}' -L "$PUB_URL" 2>/dev/null || true)"
+if [ "$ANON_CODE" != "200" ]; then
+  rollback_feed "التنزيل المجهول رجّع ${ANON_CODE:-none} من $PUB_URL" || true
+  echo "::error::الإصدار $TAG مش قابل للتنزيل من غير توكن" >&2; exit 10
+fi
+ANON_SHA="$(sha256sum "$tmp/anon.apk" | cut -d' ' -f1)"
+if [ "$ANON_SHA" != "$APK_SHA256" ]; then
+  rollback_feed "بصمة التنزيل المجهول ${ANON_SHA:0:16} مش ${APK_SHA256:0:16}" || true
+  echo "::error::الملف اللي بينزّله المستخدم مش هو الملف اللي وقّعناه" >&2; exit 10
+fi
+echo "   التنزيل المجهول: 200 · ${ANON_SHA:0:16} · مطابق لبصمة الإصدار"
+# صفحة التحميل العامة: مش هي الفيد اللي التطبيق بيقراه (ده releases/latest/download/version.json اللي فوق)،
+# بس لو واقعة لازم حد يعرف — فشل بصوت عالي من غير رجوع الإصدار.
+FEED_CODE="$(curl -s -o /dev/null -w '%{http_code}' -L https://wird-download.pages.dev/ 2>/dev/null || true)"
+if [ "$FEED_CODE" != "200" ]; then
+  echo "::error::صفحة التحميل wird-download.pages.dev رجّعت ${FEED_CODE:-none} — الإصدار منشور والفيد شغال بس الصفحة واقعة" >&2
+  exit 11
+fi
+echo "   صفحة التحميل: 200"
+
 echo "— تشغيل البوابة من main على الإصدار (مش من كوميت التاج)"
 gh workflow run signing-guard.yml --repo "$REPO" --ref main -f tag="$TAG"
 GATE=""

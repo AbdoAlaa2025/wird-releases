@@ -50,6 +50,19 @@ jobs:
           # تاج قديم = حارس قديم = إصدار بيترجع draft في صمت.
           ref: ${{ github.event_name == 'release' && github.event.repository.default_branch || github.ref }}
 
+      - name: حارس الكوميت — الوركفلو لازم يبقى من main مش من كوميت التاج
+        # حدث release بياخد ملف الوركفلو من كوميت التاج، مش من main. تاج على كوميت قديم = حارس قديم
+        # على إصدار جديد، والإصدار يعدي بقواعد قديمة من غير ما حد يعرف (اللي حصل في نيوزي).
+        run: |
+          set -euo pipefail
+          wf="${{ github.workflow_sha }}"
+          head="$(git rev-parse HEAD)"
+          echo "workflow_sha=$wf · main=$head"
+          if [ "$wf" != "$head" ]; then
+            echo "::error::الوركفلو اشتغل من كوميت $wf مش من main ($head) — مفيش تحقق بقواعد قديمة"
+            exit 1
+          fi
+
       - name: جلب السجل المركزي
         run: |
           set -euo pipefail
@@ -262,3 +275,50 @@ jobs:
         run: |
           gh release edit "${{ env.REL_TAG }}" --draft
           echo "::error::الإصدار ${{ env.REL_TAG }} رجع draft — مش منشور لحد ما يتصلح"
+
+  # بوابة بعد النشر: نفس اللي بيحصله المستخدم، من غير أي توكن. أي حاجة مش متحققة = أحمر، والإصدار يرجع draft.
+  publish-verify:
+    needs: guard
+    if: github.event_name == 'release' && github.event.action == 'published'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      GH_TOKEN: ${{ github.token }}
+      TAG: ${{ github.event.release.tag_name }}
+    steps:
+      - name: الإصدار منشور · التنزيل المجهول 200 · البصمة مطابقة · version.json والفيد متسقين
+        run: |
+          set -euo pipefail
+          mkdir -p /tmp/v
+          draft="$(gh release view "$TAG" --repo "${{ github.repository }}" --json isDraft -q .isDraft)"
+          [ "$draft" = "false" ] || { echo "::error::الإصدار $TAG لسه draft"; exit 1; }
+          gh release download "$TAG" --repo "${{ github.repository }}" --pattern 'test-proof.json' --dir /tmp/v
+          gh release download "$TAG" --repo "${{ github.repository }}" --pattern 'version.json' --dir /tmp/v
+          sha="$(jq -r .apk_sha256 /tmp/v/test-proof.json)"
+          apk="$(gh release view "$TAG" --repo "${{ github.repository }}" --json assets -q '[.assets[]|select(.name|endswith(".apk"))][0].name')"
+          [ -n "$apk" ] || { echo "::error::مفيش APK في الإصدار"; exit 1; }
+          url="https://github.com/${{ github.repository }}/releases/download/$TAG/$apk"
+          code="$(curl -sL -o /tmp/v/dl.apk -w '%{http_code}' "$url")"
+          [ "$code" = "200" ] || { echo "::error::التنزيل المجهول من $url رجّع $code"; exit 1; }
+          got="$(sha256sum /tmp/v/dl.apk | cut -d' ' -f1)"
+          [ "$got" = "$sha" ] || { echo "::error::بصمة التنزيل المجهول $got مش $sha"; exit 1; }
+          vc="$(jq -r .versionCode /tmp/v/version.json)"
+          vsha="$(jq -r .sha256 /tmp/v/version.json)"
+          vurl="$(jq -r .apkUrl /tmp/v/version.json)"
+          [ "$vsha" = "$sha" ] || { echo "::error::version.json بصمته $vsha مش بصمة الإصدار $sha"; exit 1; }
+          [ "$vurl" = "$url" ] || { echo "::error::version.json بيشاور على $vurl مش $url"; exit 1; }
+          curl -fsSL "https://github.com/${{ github.repository }}/releases/latest/download/version.json" -o /tmp/v/latest.json
+          lvc="$(jq -r .versionCode /tmp/v/latest.json)"
+          lsha="$(jq -r .sha256 /tmp/v/latest.json)"
+          [ "$lvc" = "$vc" ] || { echo "::error::الفيد (latest) بيشاور على versionCode=$lvc مش $vc"; exit 1; }
+          [ "$lsha" = "$sha" ] || { echo "::error::الفيد (latest) بصمته $lsha مش $sha"; exit 1; }
+          feed="$(curl -s -o /dev/null -w '%{http_code}' -L https://wird-download.pages.dev/)"
+          [ "$feed" = "200" ] || { echo "::error::صفحة التحميل رجّعت $feed"; exit 1; }
+          echo "كل الفحوص عدّت: $TAG · ${sha:0:16} · versionCode=$vc"
+
+      - name: رجوع تلقائي — الإصدار يرجع draft لو الفحص فشل
+        if: failure()
+        run: |
+          set -euo pipefail
+          gh release edit "$TAG" --repo "${{ github.repository }}" --draft
+          echo "::error::الإصدار $TAG رجع draft — بوابة ما بعد النشر رفضته"
