@@ -53,7 +53,7 @@ jobs:
             adb shell pm list packages | tr -d '\r' | grep -q "package:com.aladdinadv.wird" || { echo "::error::الحزمة مش متثبتة"; exit 1; }
             echo "== version"; adb shell dumpsys package com.aladdinadv.wird | grep -E "versionCode|versionName" | head -2
             echo "== providers before"; adb shell dumpsys appwidget > aw-before.txt; grep -c "com.aladdinadv.wird" aw-before.txt || true
-            grep -c "BOOT_COMPLETED" <(adb shell dumpsys package com.aladdinadv.wird) || true
+            adb shell dumpsys package com.aladdinadv.wird | grep -c "BOOT_COMPLETED" || true
             adb logcat -c
             adb shell am start -W -n com.aladdinadv.wird/com.aladdinadv.wird.MainActivity || adb shell monkey -p com.aladdinadv.wird -c android.intent.category.LAUNCHER 1
             sleep 25
