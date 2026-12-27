@@ -60,13 +60,15 @@ else:
     print("::warning::قائمة الضغط المطوّل مظهرتش")
     sys.exit(2)
 
-# ٢) دوّر على وِرد في قايمة الودجتات
-nodes = dump("picker")
-target = find(nodes, ["wird", "وِرد", "ورد"])
-if target is None:
-    sh("adb shell input swipe 540 1600 540 700 300"); time.sleep(2)
-    nodes = dump("picker-scrolled")
+# ٢) دوّر على وِرد في قايمة الودجتات (القايمة أبجديّة، وِرد بالعربي فبينزل تحت)
+target = None
+for i in range(14):
+    nodes = dump(f"picker-{i}")
     target = find(nodes, ["wird", "وِرد", "ورد"])
+    if target:
+        break
+    sh("adb shell input swipe 540 1700 540 800 300")
+    time.sleep(2)
 if target is None:
     shot("shot-4-widget-fail-list.png")
     print("::warning::وِرد مش في قايمة الودجتات")
