@@ -5,7 +5,18 @@ fail() { echo "::error::$1"; exit 1; }
 
 adb wait-for-device
 adb shell settings put global hide_error_dialogs 1
-adb install -r app.apk || fail "التركيب فشل"
+
+echo "== الترقية من 519 (النسخة اللي على الفلاشة/الموبايل) للنسخة الجديدة"
+curl -sL -o prev.apk "https://github.com/AbdoAlaa2025/wird-releases/releases/download/v0.47.69-vc519/wird-519-signed.apk" || fail "تنزيل 519 فشل"
+adb install -r prev.apk || fail "تركيب 519 فشل"
+adb shell dumpsys package com.aladdinadv.wird > p519.txt 2>&1
+echo "   قبل الترقية: $(grep -m1 versionCode p519.txt | tr -d '\r')"
+adb install -r app.apk || fail "الترقية فشلت — يعني النسخة الجديدة مش بتركب فوق 519"
+adb shell dumpsys package com.aladdinadv.wird > pkg.txt 2>&1
+echo "   بعد الترقية: $(grep -m1 versionCode pkg.txt | tr -d '\r')"
+echo "   firstInstallTime: $(grep -m1 firstInstallTime pkg.txt | tr -d '\r')"
+echo "   lastUpdateTime:   $(grep -m1 lastUpdateTime pkg.txt | tr -d '\r')"
+grep -q "versionCode=${EXPECTED_VC:-521}" pkg.txt || fail "النسخة المثبتة مش ${EXPECTED_VC:-521} بعد الترقية"
 adb shell pm list packages > pkgs.txt 2>&1
 grep -q "package:com.aladdinadv.wird" pkgs.txt || fail "الحزمة مش متثبتة"
 
