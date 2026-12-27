@@ -305,8 +305,13 @@ jobs:
           [ "$draft" = "false" ] || violation "الإصدار $TAG لسه draft"
           gh release download "$TAG" --repo "${{ github.repository }}" --pattern 'test-proof.json' --dir /tmp/v \
             || { echo "::error::مقدرتش أنزّل test-proof.json — مش هحكم على الإصدار"; exit 2; }
-          gh release download "$TAG" --repo "${{ github.repository }}" --pattern 'version.json' --dir /tmp/v \
-            || { echo "::error::مقدرتش أنزّل version.json — مش هحكم على الإصدار"; exit 2; }
+          # الفيد بيتحط بعد الأصل بثواني (الترتيب: أصل → تنزيل مجهول → فيد)، فالاستناه هنا مش فشل.
+          got_vj=0
+          for i in $(seq 1 12); do
+            if gh release download "$TAG" --repo "${{ github.repository }}" --pattern 'version.json' --dir /tmp/v --clobber 2>/dev/null; then got_vj=1; break; fi
+            sleep 5
+          done
+          [ "$got_vj" = "1" ] || { echo "::error::version.json مجاش خلال 60 ثانية — مش هحكم على الإصدار"; exit 2; }
           sha="$(jq -r .apk_sha256 /tmp/v/test-proof.json)"
           apk="$(gh release view "$TAG" --repo "${{ github.repository }}" --json assets -q '[.assets[]|select(.name|endswith(".apk"))][0].name')"
           [ -n "$apk" ] || violation "مفيش APK في الإصدار"

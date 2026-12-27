@@ -166,7 +166,8 @@ if ! gh release view "$TAG" --repo "$REPO" >/dev/null 2>&1; then
 else
   gh release edit "$TAG" --repo "$REPO" --notes-file "$NOTES_FILE"
 fi
-gh release upload "$TAG" "$APK" "$tmp/test-proof.json" "$tmp/version.json" ${PATCHES_FILE:+"$tmp/$PATCH_NAME"} --repo "$REPO" --clobber
+# الفيد (version.json) بيتأخر لآخر خطوة: مفيش لحظة الفيد بيعلن إصدار والأصل لسه مش موجود.
+gh release upload "$TAG" "$APK" "$tmp/test-proof.json" ${PATCHES_FILE:+"$tmp/$PATCH_NAME"} --repo "$REPO" --clobber
 gh release edit "$TAG" --repo "$REPO" --draft=false >/dev/null
 
 echo "— التأكد إن الإصدار منشور مش draft"
@@ -261,6 +262,24 @@ if [ "$FEED_CODE" != "200" ]; then
   exit 11
 fi
 echo "   صفحة التحميل: 200"
+
+echo "— الفيد آخر حاجة: version.json بيروح بعد ما الأصل اتأكد إنه بينزل مجهول"
+gh release upload "$TAG" "$tmp/version.json" --repo "$REPO" --clobber
+FEED_OK=0
+for i in 1 2 3 4 5 6; do
+  sleep 5
+  curl -fsSL "https://github.com/$REPO/releases/latest/download/version.json" -o "$tmp/latest.json" 2>/dev/null || { echo "   محاولة $i: الفيد لسه مش بيرد"; continue; }
+  LVC="$(python3 -c 'import json,sys;print(json.load(open(sys.argv[1])).get("versionCode",""))' "$tmp/latest.json" 2>/dev/null || true)"
+  LSHA="$(python3 -c 'import json,sys;print(json.load(open(sys.argv[1])).get("sha256",""))' "$tmp/latest.json" 2>/dev/null || true)"
+  LURL="$(python3 -c 'import json,sys;print(json.load(open(sys.argv[1])).get("apkUrl",""))' "$tmp/latest.json" 2>/dev/null || true)"
+  if [ "$LVC" = "$VC" ] && [ "$LSHA" = "$APK_SHA256" ] && [ "$LURL" = "$PUB_URL" ]; then FEED_OK=1; break; fi
+  echo "   محاولة $i: الفيد بيعلن vc=$LVC بصمة=${LSHA:0:12} لينك=$LURL"
+done
+if [ "$FEED_OK" != "1" ]; then
+  rollback_feed "الفيد مش بيعلن نفس الإصدار/البصمة/اللينك بعد الرفع" || true
+  echo "::error::الفيد مش متسق مع الإصدار — الإصدار اتسحب" >&2; exit 12
+fi
+echo "   الفيد بيعلن vc=$VC ونفس البصمة ونفس اللينك"
 
 echo "— تشغيل البوابة من main على الإصدار (مش من كوميت التاج)"
 gh workflow run signing-guard.yml --repo "$REPO" --ref main -f tag="$TAG"
