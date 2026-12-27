@@ -176,6 +176,9 @@ WANT_APK=${WANT_APK:-0}
 if curl -sf -H "Authorization: token $T" -o /tmp/ar.json https://api.github.com/repos/AbdoAlaa2025/wird-releases/contents/apk-request.json; then
   WANT_APK=1
   if grep -q '"only"[[:space:]]*:[[:space:]]*true' /tmp/ar.json; then APK_ONLY=1; fi
+  # 519: a run can ask for the minified build (R8 + resource shrinking). Off by default: the published build stays the
+  # proven one until a minified APK has been built, inspected and shipped once.
+  if grep -q '"minify"[[:space:]]*:[[:space:]]*true' /tmp/ar.json; then MIN_FLAG=""; echo "APK_REQUEST: minify on (R8 + resource shrinking)" | tee -a $L; fi
   echo "APK_REQUEST: build the apk too (only=$APK_ONLY)" | tee -a $L
   step "APK_REQUEST want_apk=1 only=$APK_ONLY"
 fi
@@ -281,7 +284,7 @@ echo "$1 tests completed, $2 failed" | tee -a $L
 fi
 if [ -z "${ONLY:-}" ] || [ "$APK_ONLY" = "1" ] || [ "${FORCE_APK:-0}" = "1" ] || { [ "$WANT_APK" = "1" ] && [ "${RC:-1}" -eq 0 ]; }; then
   step "assemble"
-  ./gradlew :app:assembleRelease -PnoMinify --no-daemon --console=plain -g /tmp/.gradle -x lintVitalAnalyzeRelease >>$L 2>&1
+  ./gradlew :app:assembleRelease ${MIN_FLAG:--PnoMinify} --no-daemon --console=plain -g /tmp/.gradle -x lintVitalAnalyzeRelease >>$L 2>&1
   step "assemble_rc=$?"
   A=/tmp/w/app/build/outputs/apk/release/app-release-unsigned.apk
   if [ -f "$A" ]; then
