@@ -68,6 +68,9 @@ jobs:
             echo "== شاشات: المصحف/الختمة/الخريطة من الواجهة"
             adb shell input tap 540 2200 ; sleep 6 ; adb exec-out screencap -p > shot-2-tab.png
             adb shell input keyevent 4 ; sleep 2
+            echo "== محاولة تحط ودجت على الشاشة الرئيسية"
+            adb shell cmd appwidget grantbind --package com.aladdinadv.wird --user 0 || true
+            python3 tools/emu_add_widget.py || echo "::warning::تحطيط الودجت ما كملش - شوف اللقطات"
             echo "== ريستارت الجهاز وفحص تسجيل الودجت بعده"
             adb reboot || true
             sleep 90
@@ -93,4 +96,7 @@ jobs:
             shot-*.png
             aw-before.txt
             aw-after-boot.txt
+            aw-with-widget.txt
+            ui-*.xml
+            shot-4-*.png
           if-no-files-found: warn
