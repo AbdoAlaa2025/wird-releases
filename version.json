@@ -1,24 +1,24 @@
 {
- "version": "0.47.67",
- "build": "517",
- "apk_url": "https://github.com/AbdoAlaa2025/wird-releases/releases/download/v0.47.67-vc517/wird-517-signed.apk",
+ "version": "0.47.68",
+ "build": "518",
+ "apk_url": "https://github.com/AbdoAlaa2025/wird-releases/releases/download/v0.47.68-vc518/wird-518-signed.apk",
  "page_url": "",
  "size_mb": 156,
- "sha256": "c129b157775f1ec00e5cadb3e1c6bfb40f20200c87a3a322c4d87ae914ec109d",
- "versionCode": 517,
- "versionName": "0.47.67",
- "apkUrl": "https://github.com/AbdoAlaa2025/wird-releases/releases/download/v0.47.67-vc517/wird-517-signed.apk",
- "apk": "https://github.com/AbdoAlaa2025/wird-releases/releases/download/v0.47.67-vc517/wird-517-signed.apk",
- "size": 163149352,
- "publishedAt": "2026-12-27T05:05:07+02:00",
- "notes_ar": "الشكل اللي عاجبك بقى ينفع يتحفظ في ملف على موبايلك، وتفتح ملف شكل من أي حد وتضيفه لأنماطك — الملف فيه اسم الشكل والوضع واللون بس.\nوصححنا رقم في سطر تحديث 516: الفرق كان من 515 لـ516، مش من 514 لـ515.\n",
+ "sha256": "4a413c07efa80dca424111528f137378b802a37867e71835ecb031467aee7bc1",
+ "versionCode": 518,
+ "versionName": "0.47.68",
+ "apkUrl": "https://github.com/AbdoAlaa2025/wird-releases/releases/download/v0.47.68-vc518/wird-518-signed.apk",
+ "apk": "https://github.com/AbdoAlaa2025/wird-releases/releases/download/v0.47.68-vc518/wird-518-signed.apk",
+ "size": 163289121,
+ "publishedAt": "2026-12-27T15:37:15+02:00",
+ "notes_ar": "٣ ودجتات جديدة: «الصلوات الثلاث الجاية» بوقت كل صلاة والوقت الباقي عليها، و«خريطة الختمة» ٣٠ مربع لكل جزء والجزء اللي انت فيه محدّد، و«أثلاث الليل» بين المغرب والفجر المحسوبين — وده تقديري ومكتوب عليه كده.\nوالودجت بقى يقدر ياخد لونك انت: اختيار «لوني» جوه ألوان الودجت، بياخد اللون اللي كتبته في الإعدادات، والنص بيتحول لونه لوحده عشان يفضل مقروء.\n",
  "patches": [
   {
-   "name": "wird-516-to-517.delta",
-   "url": "https://github.com/AbdoAlaa2025/wird-releases/releases/download/v0.47.67-vc517/wird-516-to-517.delta",
-   "size": 13313171,
-   "sha256": "a1f637d1a2948086d53840c78ac958cbc5bf381ea90cee8eaaa6b20afac6d6b4",
-   "to_sha256": "c129b157775f1ec00e5cadb3e1c6bfb40f20200c87a3a322c4d87ae914ec109d"
+   "name": "wird-517-to-518.delta",
+   "url": "https://github.com/AbdoAlaa2025/wird-releases/releases/download/v0.47.68-vc518/wird-517-to-518.delta",
+   "size": 13528251,
+   "sha256": "6ef78b6da35651e1310efd67d3f90f6499c0a53177204342678f13a409ab832f",
+   "to_sha256": "4a413c07efa80dca424111528f137378b802a37867e71835ecb031467aee7bc1"
   }
  ]
 }
