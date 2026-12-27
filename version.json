@@ -1,24 +1,24 @@
 {
- "version": "0.47.69",
- "build": "519",
- "apk_url": "https://github.com/AbdoAlaa2025/wird-releases/releases/download/v0.47.69-vc519/wird-519-signed.apk",
+ "version": "0.47.70",
+ "build": "520",
+ "apk_url": "https://github.com/AbdoAlaa2025/wird-releases/releases/download/v0.47.70-vc520/wird-520-signed.apk",
  "page_url": "",
  "size_mb": 156,
- "sha256": "3c746cf009773cedf1d475e4f46d546a136d2e3adc4a8e86802b2bc5784b074d",
- "versionCode": 519,
- "versionName": "0.47.69",
- "apkUrl": "https://github.com/AbdoAlaa2025/wird-releases/releases/download/v0.47.69-vc519/wird-519-signed.apk",
- "apk": "https://github.com/AbdoAlaa2025/wird-releases/releases/download/v0.47.69-vc519/wird-519-signed.apk",
- "size": 163289178,
- "publishedAt": "2026-12-27T18:45:41+02:00",
- "notes_ar": "- ودجت «الصلوات الجاية» بقى بنظام أرقام واحد: الوقت والوقت الباقي بنفس الشكل، ومكتوب «باقي» جنب الوقت الباقي عشان يبقى واضح من غير تخمين. ونفس القاعدة في «خلصت ٦ جزء من ٣٠» جوه خريطة الختمة، وفي «أثلاث الليل».\n",
+ "sha256": "f6a919b361f1506e22e4255d9b082d45e9af2f56202e30795ba4a986b5c83f4d",
+ "versionCode": 520,
+ "versionName": "0.47.70",
+ "apkUrl": "https://github.com/AbdoAlaa2025/wird-releases/releases/download/v0.47.70-vc520/wird-520-signed.apk",
+ "apk": "https://github.com/AbdoAlaa2025/wird-releases/releases/download/v0.47.70-vc520/wird-520-signed.apk",
+ "size": 163325381,
+ "publishedAt": "2026-12-28T00:59:12+02:00",
+ "notes_ar": "- **إصلاح عيب الودجت:** الودجت كان بيظهر في قايمة الودجتات وبيتسجل عند النظام، لكن ما كانش بيتحط على الشاشة الرئيسية خالص. السبب إن كل الودجتات (٥٢) كانت ناقصة إذن الربط `BIND_APPWIDGET`. دلوقتي كلهم شايلينه، والودجت بيتحط ويفضل في مكانه حتى بعد ريستارت الجهاز.\n- كل ودجت بقى له **اسم ووصف بالعربي** في قايمة الودجتات، و**معاينة** بتوريك شكله قبل ما تحطه على الشاشة.",
  "patches": [
   {
-   "name": "wird-518-to-519.delta",
-   "url": "https://github.com/AbdoAlaa2025/wird-releases/releases/download/v0.47.69-vc519/wird-518-to-519.delta",
-   "size": 9010910,
-   "sha256": "5ac5bca0aba88b38a8fe7c8b637d97d1ca21f8586edcc5a7aa810ce6c87f13d0",
-   "to_sha256": "3c746cf009773cedf1d475e4f46d546a136d2e3adc4a8e86802b2bc5784b074d"
+   "name": "wird-519-to-520.delta",
+   "url": "https://github.com/AbdoAlaa2025/wird-releases/releases/download/v0.47.70-vc520/wird-519-to-520.delta",
+   "size": 13388623,
+   "sha256": "7bd99559a0b68213154b5d1743dc16121d1e9b49f8642072d785ba57375a6904",
+   "to_sha256": "f6a919b361f1506e22e4255d9b082d45e9af2f56202e30795ba4a986b5c83f4d"
   }
  ]
 }
