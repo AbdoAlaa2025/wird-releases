@@ -68,7 +68,7 @@ for i in range(14):
     target = find(nodes, ["wird", "وِرد", "ورد"])
     if target:
         break
-    sh("adb shell input swipe 540 1700 540 800 300")
+    sh("adb shell input swipe 540 1400 540 500 400")
     time.sleep(2)
 if target is None:
     shot("shot-4-widget-fail-list.png")
@@ -116,7 +116,7 @@ for attempt in ("draganddrop", "slowswipe"):
             nn = dump(f"re-{attempt}-{i}")
             t2 = find(nn, ["wird", "وِرد"])
             if t2: break
-            sh("adb shell input swipe 540 1700 540 800 300"); time.sleep(2)
+            sh("adb shell input swipe 540 1400 540 500 400"); time.sleep(2)
         if t2:
             tap(t2); time.sleep(3)
             nn = dump(f"re-previews-{attempt}")
