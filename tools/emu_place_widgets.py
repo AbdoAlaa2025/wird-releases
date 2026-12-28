@@ -1,0 +1,122 @@
+#!/usr/bin/env python3
+"""يحط كل ودجت بالاسم على الشاشة الرئيسية ويلقط له لقطة.
+
+الاستخدام: WIDGETS="وِرد: الصلاة القادمة|وِرد: تاريخ هجري كبير" python3 tools/emu_place_widgets.py
+كل ودجت بيبدأ من شاشة رئيسية فاضية (بنمسح مساحة اللانشر) عشان كل واحد يتحط لوحده وميتزاحمش.
+"""
+import os, re, subprocess, sys, time
+
+OUT = os.environ.get("OUTDIR", ".")
+WIDGETS = [w.strip() for w in os.environ.get("WIDGETS", "").split("|") if w.strip()]
+
+def sh(cmd, t=240):
+    return subprocess.run(cmd, shell=True, capture_output=True, text=True, timeout=t).stdout
+
+def dump(tag):
+    sh("adb shell uiautomator dump /sdcard/w.xml")
+    xml = sh("adb shell cat /sdcard/w.xml")
+    open(os.path.join(OUT, f"ui-{tag}.xml"), "w").write(xml)
+    nodes = []
+    for m in re.finditer(r"<node[^>]*>", xml):
+        t = m.group(0)
+        tx = re.search(r'text="([^"]*)"', t)
+        cd = re.search(r'content-desc="([^"]*)"', t)
+        b = re.search(r'bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"', t)
+        if not b:
+            continue
+        x1, y1, x2, y2 = map(int, b.groups())
+        label = ((tx.group(1) if tx else "") + " " + (cd.group(1) if cd else "")).strip()
+        nodes.append((label, (x1 + x2) // 2, (y1 + y2) // 2))
+    return nodes
+
+def find(nodes, words):
+    for n in nodes:
+        low = n[0].lower()
+        if any(w.lower() in low for w in words):
+            return n
+    return None
+
+def tap(n, why=""):
+    sh(f"adb shell input tap {n[1]} {n[2]}")
+    print(f"   tap {why} {n[0][:40]}")
+
+def shot(name):
+    sh(f"adb exec-out screencap -p > {os.path.join(OUT, name)}")
+
+def home_pkg():
+    out = sh("adb shell cmd package resolve-activity --brief -c android.intent.category.HOME")
+    for line in out.splitlines():
+        line = line.strip()
+        if "/" in line:
+            return line.split("/")[0]
+    return ""
+
+def open_picker():
+    sh("adb shell input keyevent KEYCODE_HOME"); time.sleep(3)
+    for (x, y) in [(540, 1500), (540, 900), (900, 1400)]:
+        sh(f"adb shell input swipe {x} {y} {x} {y} 1400"); time.sleep(3)
+        nodes = dump("longpress")
+        w = find(nodes, ["widgets", "الودجات", "أدوات"])
+        if w:
+            tap(w, "widgets-menu"); time.sleep(4)
+            return True
+        sh("adb shell input keyevent KEYCODE_BACK"); time.sleep(2)
+    return False
+
+def open_app_widgets():
+    for i in range(16):
+        nodes = dump(f"picker-{i}")
+        t = find(nodes, ["وِرد", "wird"])
+        if t:
+            tap(t, "app"); time.sleep(4)
+            return True
+        sh("adb shell input swipe 540 1700 540 800 300"); time.sleep(2)
+    return False
+
+def place_one(name, idx):
+    if not open_picker():
+        print(f"::warning::قائمة الودجتات ما فتحتش لـ {name}")
+        return False
+    if not open_app_widgets():
+        print(f"::warning::وِرد مش في القايمة لـ {name}")
+        return False
+    target = None
+    for i in range(14):
+        nodes = dump(f"list-{idx}-{i}")
+        for n in nodes:
+            if name in n[0] and "(" not in n[0][:len(name)]:
+                target = n
+                break
+        if target:
+            break
+        sh("adb shell input swipe 540 1700 540 800 300"); time.sleep(2)
+    if not target:
+        print(f"::warning::الودجت «{name}» مش موجود في القايمة")
+        shot(f"shot-6-{idx}-notfound.png")
+        return False
+    print(f"   found: {target[0][:60]}")
+    sh(f"adb shell input swipe {target[1]} {target[2]} 540 900 2200")
+    time.sleep(4)
+    sh("adb shell input keyevent KEYCODE_HOME"); time.sleep(3)
+    slug = re.sub(r"[^0-9A-Za-z]+", "-", name)[:24].strip("-") or str(idx)
+    shot(f"shot-6-{idx}-{slug}.png")
+    nodes = dump(f"after-{idx}")
+    hit = [n[0] for n in nodes if "وِرد" in n[0] or "wird" in n[0].lower()]
+    print(f"   home nodes mentioning wird: {hit[:3]}")
+    return True
+
+if not WIDGETS:
+    print("::error::WIDGETS فاضي")
+    sys.exit(2)
+
+launcher = home_pkg()
+print("launcher:", launcher or "unknown")
+ok = 0
+for idx, name in enumerate(WIDGETS, start=1):
+    print(f"[{idx}/{len(WIDGETS)}] {name}")
+    if launcher:
+        sh(f"adb shell pm clear {launcher}"); time.sleep(6)
+    if place_one(name, idx):
+        ok += 1
+print(f"placed {ok}/{len(WIDGETS)}")
+sys.exit(0 if ok else 3)

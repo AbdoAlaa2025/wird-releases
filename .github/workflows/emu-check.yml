@@ -12,6 +12,10 @@ on:
         description: "version label for the artifact names"
         required: true
         default: dev
+      widgets:
+        description: "widget labels to place on the home screen, separated by | (optional)"
+        required: false
+        default: ""
 permissions:
   contents: write
 
@@ -48,6 +52,7 @@ jobs:
           script: bash tools/emu_check.sh
         env:
           EXPECTED_VC: ${{ inputs.version }}
+          WIDGETS: ${{ inputs.widgets }}
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -58,6 +63,7 @@ jobs:
             aw-after-boot.txt
             aw-with-widget.txt
             shot-5-*.png
+            shot-6-*.png
             ui-*.xml
             shot-4-*.png
           if-no-files-found: warn

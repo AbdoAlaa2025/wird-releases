@@ -49,6 +49,9 @@ echo "== محاولة تحط ودجت على الشاشة الرئيسية"
 adb shell cmd appwidget grantbind --package com.aladdinadv.wird --user 0 >/dev/null 2>&1 || true
 python3 tools/emu_add_widget.py || echo "::warning::تحطيط الودجت ما كملش - شوف اللقطات"
 
+echo "== تحطيط الودجتات الخمسة المعدّلة واحد واحد"
+WIDGETS="${WIDGETS:-}" OUTDIR=. python3 tools/emu_place_widgets.py || echo "::warning::بعض الودجتات ما اتحطتش - شوف اللقطات"
+
 echo "== ريستارت الجهاز وفحص تسجيل الودجت بعده"
 adb reboot || true
 sleep 90
