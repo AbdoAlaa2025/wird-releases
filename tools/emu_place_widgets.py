@@ -89,50 +89,87 @@ def drag_from(x, y, tx, ty):
     time.sleep(2)
 
 
-def resize_handles(nodes):
-    """مقابض التحجيم: لانشر أندرويد بيسميها Resize (أو تغيير الحجم)."""
+def xml_nodes(tag):
+    """(label, x1, y1, x2, y2) لكل عقدة في دامب محفوظ — الإحداثيات الكاملة مش المركز بس."""
+    import re as _re
+    path = os.path.join(OUT, f"ui-{tag}.xml")
+    if not os.path.exists(path):
+        return []
+    x = open(path).read()
     out = []
-    for n in nodes:
-        low = n[0].lower()
-        if "resize" in low or "تغيير الحجم" in n[0] or "تحجيم" in n[0]:
-            out.append(n)
+    for m in _re.finditer(r"<node[^>]*>", x):
+        t = m.group(0)
+        b = _re.search(r'bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"', t)
+        if not b:
+            continue
+        x1, y1, x2, y2 = map(int, b.groups())
+        tx = _re.search(r'text="([^"]*)"', t)
+        cd = _re.search(r'content-desc="([^"]*)"', t)
+        cls = _re.search(r'class="([^"]*)"', t)
+        label = ((tx.group(1) if tx else "") + " " + (cd.group(1) if cd else "")).strip()
+        out.append((label, x1, y1, x2, y2, cls.group(1) if cls else ""))
+    return out
+
+
+def widget_bounds(tag, words):
+    """أكبر عقدة بتخص الودجت، بإحداثياتها الكاملة."""
+    best = None
+    for (label, x1, y1, x2, y2, cls) in xml_nodes(tag):
+        low = label.lower()
+        if any(w.lower() in low for w in words):
+            area = (x2 - x1) * (y2 - y1)
+            if best is None or area > best[0]:
+                best = (area, x1, y1, x2, y2)
+    return best[1:] if best else None
+
+
+def frame_handles(tag):
+    """مقابض التحجيم: مربعات صغيرة (~50×50) على حرف الودجت، لانشر بيكسل مش بيسميها."""
+    out = []
+    for (label, x1, y1, x2, y2, cls) in xml_nodes(tag):
+        if cls.endswith("ImageView") and (x2 - x1) <= 90 and (y2 - y1) <= 90 and (x2 - x1) >= 20:
+            out.append((x1, y1, x2, y2))
     return out
 
 
 def resize_step(words, tag):
-    """يكبّر الودجت من المقبض ثم يصغّره، ويلقط لقطة لكل حالة."""
+    """يكبّر الودجت و يصغّره من المقبض، ويثبت إن الحجم اتغيّر فعلًا (مقارنة الأبعاد)."""
     nodes = dump(f"home-{tag}")
     w = widget_node(nodes, words)
     if not w:
         print(f"::warning::مش لاقي الودجت على الشاشة الرئيسية عشان أحجّمه ({tag})")
         return (False, False)
     long_press(w[1], w[2])
-    nodes = dump(f"frame-{tag}")
-    hs = resize_handles(nodes)
-    if hs:
-        h = max(hs, key=lambda n: n[1] + n[2]); hx, hy = h[1], h[2]
-        print(f"   resize handle at {hx},{hy}")
-    else:
-        hx, hy = w[1] + 150, w[2] + 220
-        print(f"   no labelled handle, trying the widget corner at {hx},{hy}")
-    drag_from(hx, hy, hx + 130, hy + 130)
+    dump(f"frame-{tag}")
+    before = widget_bounds(f"frame-{tag}", words)
+    hs = frame_handles(f"frame-{tag}")
+    if not hs:
+        print(f"::warning::مفيش مقابض تحجيم ظاهرة ({tag})")
+        return (False, False)
+    right = max(hs, key=lambda h: h[2])
+    hx, hy = (right[0] + right[2]) // 2, (right[1] + right[3]) // 2
+    print(f"   handle at {hx},{hy}; before={before}")
+    drag_from(hx, hy, min(hx + 120, 1060), hy)
     shot(f"shot-7-{tag}-big.png")
-    big = dump(f"big-{tag}")
-    bigger = widget_node(big, words)
-    print(f"   after bigger: {bigger[0][:30] if bigger else 'gone'}")
+    dump(f"big-{tag}")
+    after = widget_bounds(f"big-{tag}", words)
+    grew = bool(before and after and (after[2] - after[0]) > (before[2] - before[0]) + 20)
+    print(f"   after bigger: {after} grew={grew}")
     sh("adb shell input keyevent KEYCODE_BACK"); time.sleep(2)
     long_press(w[1], w[2])
-    nodes = dump(f"frame2-{tag}")
-    hs = resize_handles(nodes)
+    dump(f"frame2-{tag}")
+    hs = frame_handles(f"frame2-{tag}")
     if hs:
-        h = max(hs, key=lambda n: n[1] + n[2]); hx, hy = h[1], h[2]
-    drag_from(hx, hy, hx - 170, hy - 170)
+        right = max(hs, key=lambda h: h[2])
+        hx, hy = (right[0] + right[2]) // 2, (right[1] + right[3]) // 2
+    drag_from(hx, hy, max(hx - 160, 60), hy)
     shot(f"shot-7-{tag}-small.png")
-    small = dump(f"small-{tag}")
-    smaller = widget_node(small, words)
-    print(f"   after smaller: {smaller[0][:30] if smaller else 'gone'}")
+    dump(f"small-{tag}")
+    small = widget_bounds(f"small-{tag}", words)
+    shrank = bool(after and small and (small[2] - small[0]) < (after[2] - after[0]) - 20)
+    print(f"   after smaller: {small} shrank={shrank}")
     sh("adb shell input keyevent KEYCODE_BACK"); time.sleep(2)
-    return (bigger is not None, smaller is not None)
+    return (grew, shrank)
 
 
 def shot(name):
