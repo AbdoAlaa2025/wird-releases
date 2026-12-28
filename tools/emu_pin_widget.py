@@ -69,6 +69,18 @@ nodes = dump("confirm")
 shot("shot-8-pin-confirm.png")
 confirm = [n[0] for n in nodes if any(w in n[0] for w in ("Add to Home", "إضافة إلى", "إضافة للشاشة", "Add automatically", "إضافة تلقائية", "Cancel", "إلغاء"))]
 print("CONFIRM-DIALOG:", confirm[:6] if confirm else "none")
+# الموافقة على الحوار: الودجت لازم ينزل فعلًا، مش يكفي إن الحوار ظهر
+approved = tap_text(nodes, ["Add automatically", "إضافة تلقائية", "Add to Home screen", "إضافة إلى الشاشة الرئيسية", "إضافة"], "approve")
+time.sleep(5)
+sh("adb shell input keyevent KEYCODE_HOME"); time.sleep(3)
+shot("shot-8-pin-home.png")
+home = dump("home-after-pin")
+hit = [n[0] for n in home if "وِرد" in n[0] or "آية" in n[0] or "wird" in n[0].lower()]
+print("HOME-AFTER-PIN:", hit[:5] if hit else "none")
 log = sh("adb logcat -d -s WIRD_WIDGET")
-print("LOG-PIN:", "\n".join([l for l in log.splitlines() if "pin " in l][-6:]) or "none")
-sys.exit(0 if confirm else 3)
+pin_lines = [l for l in log.splitlines() if "pin " in l][-8:]
+print("LOG-PIN:", "\n".join(pin_lines) or "none")
+added = [l for l in pin_lines if "pin result=added" in l]
+print("PIN-RESULT-ADDED:", bool(added))
+ok = bool(confirm) and bool(hit)
+sys.exit(0 if ok else 3)
