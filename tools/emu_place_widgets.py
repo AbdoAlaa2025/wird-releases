@@ -47,8 +47,11 @@ def drag_to_home(n):
     أوامر منفصلة بيبدأ كل حدث من جديد، فالنظام ما بيعتبرهوش جرّة واحدة).
     """
     x, y = n[1], n[2]
-    sh(f"adb shell input draganddrop {x} {y} 540 1400 1800")
+    sh(f"adb shell input draganddrop {x} {y} 540 1100 2000")
     time.sleep(4)
+    # The picker sheet can still be covering the home screen after the drop, so ask for the home screen first —
+    # otherwise a widget that did land looks missing.
+    sh("adb shell input keyevent KEYCODE_HOME"); time.sleep(3)
     nodes = dump("after-drag")
     save = find(nodes, ["حفظ", "Save"])
     if save:
@@ -59,8 +62,9 @@ def drag_to_home(n):
     if any("وِرد" in a[0] or "wird" in a[0].lower() for a in nodes):
         return True
     print("   draganddrop did not land, retrying with a longer one")
-    sh(f"adb shell input draganddrop {x} {y} 540 1200 3000")
+    sh(f"adb shell input draganddrop {x} {y} 540 1100 2000")
     time.sleep(5)
+    sh("adb shell input keyevent KEYCODE_HOME"); time.sleep(3)
     return True
 
 
