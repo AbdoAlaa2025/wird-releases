@@ -134,44 +134,49 @@ def frame_handles(tag):
 
 
 def resize_step(words, tag):
-    """يكبّر الودجت و يصغّره من المقبض، ويثبت إن الحجم اتغيّر فعلًا (مقارنة الأبعاد)."""
+    """يصغّر الودجت من المقبض اليمين ثم يكبّره تاني، ويثبت إن الحجم اتغيّر بالقياس.
+
+    الترتيب مقصود: الودجت الافتراضي واخد عرض الشاشة تقريبًا، فمفيش مكان يكبّر ناحية اليمين —
+    التصغير الأول بيدي مساحة، وبعدين التكبير بيرجّعه.
+    """
     nodes = dump(f"home-{tag}")
     w = widget_node(nodes, words)
     if not w:
         print(f"::warning::مش لاقي الودجت على الشاشة الرئيسية عشان أحجّمه ({tag})")
         return (False, False)
-    # Measure on the home screen: while the resize frame is up the widget is drawn as a bare ImageView with no
-    # label, so the bounds have to be read before the long press.
     before = widget_bounds(f"home-{tag}", words)
-    long_press(w[1], w[2])
-    dump(f"frame-{tag}")
-    hs = frame_handles(f"frame-{tag}")
-    if not hs:
+
+    def grab_handle(suffix):
+        long_press(w[1], w[2])
+        dump(f"frame{suffix}-{tag}")
+        hs = frame_handles(f"frame{suffix}-{tag}")
+        if not hs:
+            return None
+        right = max(hs, key=lambda h: h[2])
+        return ((right[0] + right[2]) // 2, (right[1] + right[3]) // 2)
+
+    h = grab_handle("")
+    if h is None:
         print(f"::warning::مفيش مقابض تحجيم ظاهرة ({tag})")
         return (False, False)
-    right = max(hs, key=lambda h: h[2])
-    hx, hy = (right[0] + right[2]) // 2, (right[1] + right[3]) // 2
-    print(f"   handle at {hx},{hy}; before={before}")
-    drag_from(hx, hy, min(hx + 120, 1060), hy)
-    sh("adb shell input keyevent KEYCODE_BACK"); time.sleep(2)
-    shot(f"shot-7-{tag}-big.png")
-    dump(f"big-{tag}")
-    after = widget_bounds(f"big-{tag}", words)
-    grew = bool(before and after and (after[2] - after[0]) > (before[2] - before[0]) + 20)
-    print(f"   after bigger: {after} grew={grew}")
-    long_press(w[1], w[2])
-    dump(f"frame2-{tag}")
-    hs = frame_handles(f"frame2-{tag}")
-    if hs:
-        right = max(hs, key=lambda h: h[2])
-        hx, hy = (right[0] + right[2]) // 2, (right[1] + right[3]) // 2
-    drag_from(hx, hy, max(hx - 160, 60), hy)
+    drag_from(h[0], h[1], max(h[0] - 170, 60), h[1])      # أصغر
     sh("adb shell input keyevent KEYCODE_BACK"); time.sleep(2)
     shot(f"shot-7-{tag}-small.png")
     dump(f"small-{tag}")
     small = widget_bounds(f"small-{tag}", words)
-    shrank = bool(after and small and (small[2] - small[0]) < (after[2] - after[0]) - 20)
-    print(f"   after smaller: {small} shrank={shrank}")
+    shrank = bool(before and small and (small[2] - small[0]) < (before[2] - before[0]) - 20)
+    print(f"   before={before} small={small} shrank={shrank}")
+
+    h = grab_handle("2")
+    if h is None:
+        return (False, shrank)
+    drag_from(h[0], h[1], min(h[0] + 170, 1060), h[1])    # أكبر
+    sh("adb shell input keyevent KEYCODE_BACK"); time.sleep(2)
+    shot(f"shot-7-{tag}-big.png")
+    dump(f"big-{tag}")
+    big = widget_bounds(f"big-{tag}", words)
+    grew = bool(small and big and (big[2] - big[0]) > (small[2] - small[0]) + 20)
+    print(f"   big={big} grew={grew}")
     return (grew, shrank)
 
 

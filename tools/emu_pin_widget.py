@@ -55,10 +55,10 @@ def shot(name):
 
 
 def dismiss_popups():
-    """أول فتح للتطبيق بيطلع بوب-أب «تسمع القرآن بدون نت؟» وغيره — بيتقفل قبل أي تنقّل."""
-    for i in range(3):
+    """أول فتح بيطلع جولة إرشاد وبوب-أب «تسمع القرآن بدون نت؟» — بيتقفلوا قبل أي تنقّل."""
+    for i in range(8):
         nodes = dump(f"popup-{i}")
-        p = find(nodes, ["لاحقًا", "Later", "إغلاق", "Close", "مش دلوقتي", "Not now"])
+        p = find(nodes, ["اقفل كل الإرشادات", "تخطي", "Skip", "لاحقًا", "Later", "مش دلوقتي", "Not now", "إغلاق", "Close"])
         if not p:
             return
         tap(p, "dismiss popup")
