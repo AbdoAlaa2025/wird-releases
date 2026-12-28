@@ -70,7 +70,7 @@ def open_app_widgets():
         if t:
             tap(t, "app"); time.sleep(4)
             return True
-        sh("adb shell input swipe 540 1400 540 500 400"); time.sleep(2)
+        sh("adb shell input swipe 20 1400 20 500 400"); time.sleep(2)
     return False
 
 def place_one(name, idx):
@@ -83,13 +83,14 @@ def place_one(name, idx):
     target = None
     for i in range(14):
         nodes = dump(f"list-{idx}-{i}")
+        print(f"   page {i}: {sum(1 for n in nodes if 'widget' in n[0].lower())} widget nodes")
         for n in nodes:
             if name in n[0] and "(" not in n[0][:len(name)]:
                 target = n
                 break
         if target:
             break
-        sh("adb shell input swipe 540 1400 540 500 400"); time.sleep(2)
+        sh("adb shell input swipe 20 1400 20 500 400"); time.sleep(2)
     if not target:
         print(f"::warning::الودجت «{name}» مش موجود في القايمة")
         shot(f"shot-6-{idx}-notfound.png")
