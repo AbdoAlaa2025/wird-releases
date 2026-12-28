@@ -82,8 +82,12 @@ echo "== محاولة تحط ودجت على الشاشة الرئيسية"
 adb shell cmd appwidget grantbind --package com.aladdinadv.wird --user 0 >/dev/null 2>&1 || true
 python3 tools/emu_add_widget.py || echo "::warning::تحطيط الودجت ما كملش - شوف اللقطات"
 
-echo "== تحطيط الودجتات الخمسة المعدّلة واحد واحد"
+echo "== تحطيط الودجتات واحد واحد (مع logcat وقت المحاولة)"
+adb logcat -c || true
 WIDGETS="${WIDGETS:-}" OUTDIR=. python3 tools/emu_place_widgets.py || echo "::warning::بعض الودجتات ما اتحطتش - شوف اللقطات"
+adb logcat -d > logcat-widget.txt 2>&1 || true
+echo "== أسطر الخطأ من logcat وقت تحطيط الودجت:"
+grep -iE "RemoteViews|inflate|BadTokenException|AppWidgetHostView|IllegalArgumentException|aladdinadv" logcat-widget.txt | head -40 || echo "   (مفيش)"
 
 echo "== ريستارت الجهاز وفحص تسجيل الودجت بعده"
 adb reboot || true

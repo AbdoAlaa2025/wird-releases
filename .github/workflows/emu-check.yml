@@ -12,6 +12,10 @@ on:
         description: "version label for the artifact names"
         required: true
         default: dev
+      api:
+        description: "emulator API level (33 = Android 13, 34 = Android 14)"
+        required: false
+        default: "34"
       widgets:
         description: "widget labels to place on the home screen, separated by | (optional)"
         required: false
@@ -43,7 +47,7 @@ jobs:
       - name: فحص على المحاكي
         uses: reactivecircus/android-emulator-runner@v2
         with:
-          api-level: 34
+          api-level: ${{ inputs.api }}
           target: google_apis
           arch: x86_64
           profile: pixel_6
@@ -66,6 +70,7 @@ jobs:
             shot-6-*.png
             prefs-before.txt
             updater-open-check.txt
+            logcat-widget.txt
             ui-*.xml
             shot-4-*.png
           if-no-files-found: warn
