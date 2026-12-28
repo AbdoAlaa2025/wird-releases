@@ -73,4 +73,6 @@ jobs:
             logcat-widget.txt
             ui-*.xml
             shot-4-*.png
+            shot-7-*.png
+            shot-8-*.png
           if-no-files-found: warn

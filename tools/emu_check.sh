@@ -84,6 +84,7 @@ python3 tools/emu_add_widget.py || echo "::warning::تحطيط الودجت ما
 
 echo "== تحطيط الودجتات واحد واحد (مع logcat وقت المحاولة)"
 adb logcat -c || true
+OUTDIR=. python3 tools/emu_pin_widget.py || echo "::warning::اختبار الإضافة من جوه التطبيق ما كملش - شوف shot-8-*"
 WIDGETS="${WIDGETS:-}" RESIZE="${RESIZE:-1}" OUTDIR=. python3 tools/emu_place_widgets.py || echo "::warning::بعض الودجتات ما اتحطتش - شوف اللقطات"
 adb logcat -d > logcat-widget.txt 2>&1 || true
 echo "== أسطر الخطأ من logcat وقت تحطيط الودجت:"
