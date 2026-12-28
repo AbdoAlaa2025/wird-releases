@@ -40,6 +40,25 @@ def tap(n, why=""):
     sh(f"adb shell input tap {n[1]} {n[2]}")
     print(f"   tap {why} {n[0][:40]}")
 
+def drag_to_home(n):
+    """يسحب معاينة الودجت للشاشة الرئيسية: ضغط مطوّل ثم تحريك ثم إفلات."""
+    x, y = n[1], n[2]
+    sh(f"adb shell input motionevent DOWN {x} {y}")
+    time.sleep(1.5)
+    for (mx, my) in [(x, y - 60), (540, 1000), (540, 1250), (540, 1500)]:
+        sh(f"adb shell input motionevent MOVE {mx} {my}")
+        time.sleep(0.5)
+    sh("adb shell input motionevent UP 540 1500")
+    time.sleep(3)
+    nodes = dump("after-drag")
+    if any("وِرد" in a[0] or "wird" in a[0].lower() for a in nodes):
+        return True
+    print("   motionevent drag did not land, retrying with input swipe")
+    sh(f"adb shell input swipe {x} {y} 540 1500 2500")
+    time.sleep(4)
+    return True
+
+
 def shot(name):
     sh(f"adb exec-out screencap -p > {os.path.join(OUT, name)}")
 
@@ -70,7 +89,7 @@ def open_app_widgets():
         if t:
             tap(t, "app"); time.sleep(4)
             return True
-        sh("adb shell input swipe 710 1300 710 400 350"); time.sleep(2)
+        sh("adb shell input swipe 20 1900 20 500 300"); time.sleep(2)
     return False
 
 def place_one(name, idx):
@@ -90,21 +109,22 @@ def place_one(name, idx):
                 break
         if target:
             break
-        sh("adb shell input swipe 710 1300 710 400 350"); time.sleep(2)
+        sh("adb shell input swipe 20 1900 20 500 300"); time.sleep(2)
     if not target:
         print(f"::warning::الودجت «{name}» مش موجود في القايمة")
         shot(f"shot-6-{idx}-notfound.png")
         return False
     print(f"   found: {target[0][:60]}")
-    sh(f"adb shell input swipe {target[1]} {target[2]} 540 900 2200")
-    time.sleep(4)
-    sh("adb shell input keyevent KEYCODE_HOME"); time.sleep(3)
+    drag_to_home(target)
+    time.sleep(3)
     slug = re.sub(r"[^0-9A-Za-z]+", "-", name)[:24].strip("-") or str(idx)
     shot(f"shot-6-{idx}-{slug}.png")
     nodes = dump(f"after-{idx}")
     hit = [n[0] for n in nodes if "وِرد" in n[0] or "wird" in n[0].lower()]
     print(f"   home nodes mentioning wird: {hit[:3]}")
-    return True
+    if not hit:
+        print(f"::warning::الودجت «{name}» اتحط في القايمة بس مش باين على الشاشة الرئيسية")
+    return bool(hit)
 
 if not WIDGETS:
     print("::error::WIDGETS فاضي")
