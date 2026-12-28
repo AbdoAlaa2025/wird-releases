@@ -64,6 +64,8 @@ jobs:
             aw-with-widget.txt
             shot-5-*.png
             shot-6-*.png
+            prefs-before.txt
+            updater-open-check.txt
             ui-*.xml
             shot-4-*.png
           if-no-files-found: warn
