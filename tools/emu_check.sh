@@ -108,3 +108,21 @@ adb logcat -d > log-after.txt 2>&1
 grep -q "FATAL EXCEPTION" log-after.txt && fail "كراش بعد الريستارت"
 grep -E "E/AndroidRuntime|E/ActivityManager.*com.aladdinadv.wird" log-after.txt | head -30 || true
 echo "EMU: PASS"
+
+# التثبيت فوق النسخة القديمة: ٥٢١ ثم ٥٢٦ فوقها. أكبر وجع عند المستخدم هو «الحزمة خاطئة»،
+# فالتشغيل ده بيثبت إن التحديث بيتركب فوق اللي متثبت مش بيترفض.
+if [ -f prev.apk ]; then
+  echo "== ترقية: نسخة قديمة ثم الجديدة فوقها =="
+  adb uninstall com.aladdinadv.wird >/dev/null 2>&1 || true
+  adb install -r prev.apk > upgrade-install-prev.txt 2>&1 || { echo "::error::تثبيت النسخة القديمة فشل"; cat upgrade-install-prev.txt; }
+  adb shell dumpsys package com.aladdinadv.wird | grep -E "versionCode=|firstInstallTime|lastUpdateTime" | head -4 > upgrade-before.txt 2>&1 || true
+  adb install -r app.apk > upgrade-install-new.txt 2>&1 || { echo "::error::تثبيت النسخة الجديدة فوق القديمة فشل"; cat upgrade-install-new.txt; }
+  adb shell dumpsys package com.aladdinadv.wird | grep -E "versionCode=|firstInstallTime|lastUpdateTime" | head -4 > upgrade-after.txt 2>&1 || true
+  echo "-- قبل:"; cat upgrade-before.txt
+  echo "-- بعد:"; cat upgrade-after.txt
+  if grep -q "Success" upgrade-install-new.txt && grep -q "versionCode=526" upgrade-after.txt; then
+    echo "UPGRADE OK: 526 installed over the previous version"
+  else
+    echo "::error::الترقية ما نجحتش"
+  fi
+fi

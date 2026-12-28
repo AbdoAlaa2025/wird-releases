@@ -20,6 +20,10 @@ on:
         description: "widget labels to place on the home screen, separated by | (optional)"
         required: false
         default: ""
+      prev_asset_id:
+        description: "release asset id of the PREVIOUS signed APK, to prove the new one installs over it (optional)"
+        required: false
+        default: ""
 permissions:
   contents: write
 
@@ -39,6 +43,16 @@ jobs:
           ls -l app.apk
           unzip -tq app.apk >/dev/null && echo "zip ok"
           echo "sha256: $(sha256sum app.apk | cut -d' ' -f1)"
+      - name: نزّل النسخة القديمة للترقية
+        if: inputs.prev_asset_id != ''
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          PREV_ID: ${{ inputs.prev_asset_id }}
+        run: |
+          set -euo pipefail
+          gh api -H "Accept: application/octet-stream" "repos/$GITHUB_REPOSITORY/releases/assets/$PREV_ID" > prev.apk
+          ls -l prev.apk
+          echo "prev sha256: $(sha256sum prev.apk | cut -d' ' -f1)"
       - name: KVM
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
@@ -75,4 +89,6 @@ jobs:
             shot-4-*.png
             shot-7-*.png
             shot-8-*.png
+            upgrade-*.txt
+            prev.apk
           if-no-files-found: warn
