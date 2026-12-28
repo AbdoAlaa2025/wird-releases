@@ -49,8 +49,14 @@ def drag_to_home(n):
         sh(f"adb shell input motionevent MOVE {mx} {my}")
         time.sleep(0.5)
     sh("adb shell input motionevent UP 540 1500")
-    time.sleep(3)
+    time.sleep(4)
     nodes = dump("after-drag")
+    save = find(nodes, ["حفظ", "Save"])
+    if save:
+        print("   config screen opened, tapping Save")
+        tap(save, "save")
+        time.sleep(4)
+        nodes = dump("after-save")
     if any("وِرد" in a[0] or "wird" in a[0].lower() for a in nodes):
         return True
     print("   motionevent drag did not land, retrying with input swipe")
