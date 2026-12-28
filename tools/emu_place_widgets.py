@@ -41,14 +41,13 @@ def tap(n, why=""):
     print(f"   tap {why} {n[0][:40]}")
 
 def drag_to_home(n):
-    """يسحب معاينة الودجت للشاشة الرئيسية: ضغط مطوّل ثم تحريك ثم إفلات."""
+    """يسحب معاينة الودجت للشاشة الرئيسية.
+
+    `input draganddrop` هو الأمر الوحيد اللي بيعمل ضغط مطوّل وجرّة في نفس الجلسة (motionevent في
+    أوامر منفصلة بيبدأ كل حدث من جديد، فالنظام ما بيعتبرهوش جرّة واحدة).
+    """
     x, y = n[1], n[2]
-    sh(f"adb shell input motionevent DOWN {x} {y}")
-    time.sleep(1.5)
-    for (mx, my) in [(x, y - 60), (540, 1000), (540, 1250), (540, 1500)]:
-        sh(f"adb shell input motionevent MOVE {mx} {my}")
-        time.sleep(0.5)
-    sh("adb shell input motionevent UP 540 1500")
+    sh(f"adb shell input draganddrop {x} {y} 540 1400 1800")
     time.sleep(4)
     nodes = dump("after-drag")
     save = find(nodes, ["حفظ", "Save"])
@@ -59,9 +58,9 @@ def drag_to_home(n):
         nodes = dump("after-save")
     if any("وِرد" in a[0] or "wird" in a[0].lower() for a in nodes):
         return True
-    print("   motionevent drag did not land, retrying with input swipe")
-    sh(f"adb shell input swipe {x} {y} 540 1500 2500")
-    time.sleep(4)
+    print("   draganddrop did not land, retrying with a longer one")
+    sh(f"adb shell input draganddrop {x} {y} 540 1200 3000")
+    time.sleep(5)
     return True
 
 
@@ -130,6 +129,10 @@ def place_one(name, idx):
     print(f"   home nodes mentioning wird: {hit[:3]}")
     if not hit:
         print(f"::warning::الودجت «{name}» اتحط في القايمة بس مش باين على الشاشة الرئيسية")
+    elif os.environ.get("RESIZE") == "1":
+        slug2 = re.sub(r"[^0-9A-Za-z]+", "-", name)[:24].strip("-") or str(idx)
+        ok_big, ok_small = resize_step([name], f"{idx}-{slug2}")
+        print(f"   resize bigger={ok_big} smaller={ok_small}")
     return bool(hit)
 
 if not WIDGETS:
