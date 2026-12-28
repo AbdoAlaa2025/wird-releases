@@ -108,10 +108,18 @@ def place_one(name, idx):
     for i in range(14):
         nodes = dump(f"list-{idx}-{i}")
         print(f"   page {i}: {sum(1 for n in nodes if 'widget' in n[0].lower())} widget nodes")
+        # The widget_name label (it carries the size in parentheses, «وِرد: آية اليوم (زر تم)») sits below the
+        # preview; grabbing there is what actually starts the drag. The preview itself is under the picker's
+        # search bar, and a gesture that starts there never reaches the widget.
         for n in nodes:
-            if name in n[0] and "(" not in n[0][:len(name)]:
+            if name in n[0] and "(" in n[0]:
                 target = n
                 break
+        if target is None:
+            for n in nodes:
+                if name in n[0]:
+                    target = n
+                    break
         if target:
             break
         sh("adb shell input swipe 20 1900 20 500 300"); time.sleep(2)
