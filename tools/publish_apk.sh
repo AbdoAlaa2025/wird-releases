@@ -147,6 +147,13 @@ python3 "$HERE/make_version_json.py" --apk "$APK" --tag "$TAG" --repo "$REPO" \
         ${NOTES_AR:+--notes "$NOTES_AR"} ${PATCHES_FILE:+--patches-file "$PATCHES_FILE"} > "$tmp/version.json" || { echo "::error::مقدرتش أبني version.json" >&2; exit 8; }
 cat "$tmp/version.json"; echo
 VC="$(python3 -c 'import json,sys;print(json.load(open(sys.argv[1]))["versionCode"])' "$tmp/version.json")"
+# الحارس: الرقم جوه الـAPK لازم يطابق الرقم اللي في التاج. من غيره ممكن يتنشر ملف قديم تحت رقم جديد،
+# والمستخدم يشوف «الحزمة خاطئة» أو نسخة مكتوب عليها رقم مش بتاعها.
+TAGVC="$(printf '%s' "$TAG" | sed -nE 's/.*-vc([0-9]+)$/\1/p')"
+if [ -n "$TAGVC" ] && [ "$VC" != "$TAGVC" ]; then
+  echo "::error::الحارس: الـAPK جواه versionCode=$VC والتاج $TAG بيقول vc$TAGVC — مش هينشر" >&2; exit 11
+fi
+echo "GUARD OK: versionCode=$VC (from inside the APK), tag=$TAG"
 
 echo "— بوابة وصف الإصدار"
 # شاشة «الجديد في النسخة» في التطبيق بتقرا جسم الإصدار. إصدار جسمه «release vX» معناه شاشة فاضية عند
