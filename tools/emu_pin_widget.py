@@ -88,7 +88,9 @@ def pin_one(name, idx):
     """يدوّر على كارت الودجت في المعرض، يضغط «إضافة للشاشة الرئيسية» بتاعه، ويوافق على التأكيد."""
     for page in range(12):
         nodes = dump(f"gallery-{idx}-{page}")
-        target = find(nodes, [name])
+        # The picker label carries the app prefix («وِرد: آية اليوم (زر تم)») and the gallery card does not
+        # («آية اليوم (تم)»), so match on the name without that prefix.
+        target = find(nodes, [name, name.replace("وِرد: ", ""), name.split("(")[0].strip()])
         if target:
             adds = [n for n in nodes if n[0].strip() == ADD or ADD in n[0]]
             below = [a for a in adds if a[2] >= target[2]]
