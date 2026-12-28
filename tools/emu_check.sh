@@ -46,22 +46,37 @@ echo "== شاشة تانية"; adb shell input tap 540 2200; sleep 6; adb exec-o
 adb shell input keyevent 4; sleep 2
 
 echo "== إثبات إن الفحص بقى بيحصل عند الفتح (مش بعد ٦ ساعات)"
-adb root >/dev/null 2>&1 || true; sleep 3; adb wait-for-device
-PREFS=/data/data/com.aladdinadv.wird/shared_prefs
-adb shell am force-stop com.aladdinadv.wird; sleep 1
-adb shell "ls $PREFS" > prefs-list.txt 2>&1 || true
-adb shell "cat $PREFS/*.xml" > prefs-before.txt 2>&1 || true
-echo "   before: $(grep -o 'name=\"last_check_ms\">[0-9]*' prefs-before.txt | head -1)"
-OLD=$(( $(date +%s) * 1000 - 60000 ))
-adb shell "sed -i 's/name=\"last_check_ms\">[0-9]*/name=\"last_check_ms\">$OLD/' $PREFS/*.xml" >/dev/null 2>&1 || echo "   ::warning::مقدرتش أكتب في التفضيلات"
-echo "   stamped one minute ago: $(adb shell "cat $PREFS/*.xml" | grep -o 'name=\"last_check_ms\">[0-9]*' | head -1)"
-adb shell am force-stop com.aladdinadv.wird; sleep 1
-adb shell am start -W -n com.aladdinadv.wird/com.aladdinadv.wird.MainActivity >/dev/null 2>&1
-sleep 15
-AFTER=$(adb shell "cat $PREFS/*.xml" | grep -o 'name=\"last_check_ms\">[0-9]*' | head -1)
-echo "   after opening the app: $AFTER"
-echo "$AFTER" > updater-open-check.txt
-echo "   (لو الرقم اتغيّر بعد الفتح، يعني الفحص حصل رغم إن آخر فحص كان قبل دقيقة)"
+echo "   adb root: $(adb root 2>&1 | tr -d '\r')"
+sleep 4; adb wait-for-device
+PREFS=""
+for d in /data/user/0/com.aladdinadv.wird/shared_prefs /data/data/com.aladdinadv.wird/shared_prefs; do
+  L="$(adb shell "ls $d" 2>&1 | tr -d '\r')"
+  echo "   $d -> $L"
+  if echo "$L" | grep -q '\.xml'; then PREFS="$d"; break; fi
+done
+if [ -z "$PREFS" ]; then
+  echo "   ::warning::مقدرتش أوصل لتفضيلات التطبيق — إثبات الفحص عند الفتح محتاج صلاحية root"
+  echo "unreadable" > updater-open-check.txt
+else
+  adb shell am force-stop com.aladdinadv.wird; sleep 1
+  BEFORE="$(adb shell "cat $PREFS/*.xml" 2>&1 | tr -d '\r' | grep -o 'name=\"last_check_ms\">[0-9]*' | head -1)"
+  echo "   before: $BEFORE"
+  OLD=$(( $(date +%s) * 1000 - 60000 ))
+  adb shell "sed -i 's/name=\"last_check_ms\">[0-9]*/name=\"last_check_ms\">$OLD/' $PREFS/*.xml" 2>&1 | tr -d '\r'
+  STAMPED="$(adb shell "cat $PREFS/*.xml" 2>&1 | tr -d '\r' | grep -o 'name=\"last_check_ms\">[0-9]*' | head -1)"
+  echo "   stamped one minute ago: $STAMPED"
+  adb shell am force-stop com.aladdinadv.wird; sleep 1
+  adb shell am start -W -n com.aladdinadv.wird/com.aladdinadv.wird.MainActivity >/dev/null 2>&1
+  sleep 15
+  AFTER="$(adb shell "cat $PREFS/*.xml" 2>&1 | tr -d '\r' | grep -o 'name=\"last_check_ms\">[0-9]*' | head -1)"
+  echo "   after opening the app: $AFTER"
+  { echo "before=$BEFORE"; echo "stamped=$STAMPED"; echo "after=$AFTER"; } > updater-open-check.txt
+  if [ "$AFTER" != "$STAMPED" ] && [ -n "$AFTER" ]; then
+    echo "   PROOF: the app checked version.json on open even though the last check was a minute old"
+  else
+    echo "   ::warning::الرقم ما اتغيّرش — يا إما الفحص ما حصلش يا إما التفضيلات ما اتقرتش"
+  fi
+fi
 
 echo "== محاولة تحط ودجت على الشاشة الرئيسية"
 adb shell cmd appwidget grantbind --package com.aladdinadv.wird --user 0 >/dev/null 2>&1 || true
