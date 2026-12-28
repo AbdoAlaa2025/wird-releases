@@ -68,6 +68,73 @@ def drag_to_home(n):
     return True
 
 
+def widget_node(nodes, words):
+    """أكبر عقدة على الشاشة الرئيسية بتخص الودجت (بالبحث في نصها أو وصفها)."""
+    best = None
+    for n in nodes:
+        low = n[0].lower()
+        if any(w.lower() in low for w in words):
+            if best is None or n[1] > best[1] or n[2] > best[2]:
+                best = n
+    return best
+
+
+def long_press(x, y, hold=1.4):
+    sh(f"adb shell input swipe {x} {y} {x} {y} {int(hold * 1000)}")
+    time.sleep(2)
+
+
+def drag_from(x, y, tx, ty):
+    sh(f"adb shell input draganddrop {x} {y} {tx} {ty} 800")
+    time.sleep(2)
+
+
+def resize_handles(nodes):
+    """مقابض التحجيم: لانشر أندرويد بيسميها Resize (أو تغيير الحجم)."""
+    out = []
+    for n in nodes:
+        low = n[0].lower()
+        if "resize" in low or "تغيير الحجم" in n[0] or "تحجيم" in n[0]:
+            out.append(n)
+    return out
+
+
+def resize_step(words, tag):
+    """يكبّر الودجت من المقبض ثم يصغّره، ويلقط لقطة لكل حالة."""
+    nodes = dump(f"home-{tag}")
+    w = widget_node(nodes, words)
+    if not w:
+        print(f"::warning::مش لاقي الودجت على الشاشة الرئيسية عشان أحجّمه ({tag})")
+        return (False, False)
+    long_press(w[1], w[2])
+    nodes = dump(f"frame-{tag}")
+    hs = resize_handles(nodes)
+    if hs:
+        h = max(hs, key=lambda n: n[1] + n[2]); hx, hy = h[1], h[2]
+        print(f"   resize handle at {hx},{hy}")
+    else:
+        hx, hy = w[1] + 150, w[2] + 220
+        print(f"   no labelled handle, trying the widget corner at {hx},{hy}")
+    drag_from(hx, hy, hx + 130, hy + 130)
+    shot(f"shot-7-{tag}-big.png")
+    big = dump(f"big-{tag}")
+    bigger = widget_node(big, words)
+    print(f"   after bigger: {bigger[0][:30] if bigger else 'gone'}")
+    sh("adb shell input keyevent KEYCODE_BACK"); time.sleep(2)
+    long_press(w[1], w[2])
+    nodes = dump(f"frame2-{tag}")
+    hs = resize_handles(nodes)
+    if hs:
+        h = max(hs, key=lambda n: n[1] + n[2]); hx, hy = h[1], h[2]
+    drag_from(hx, hy, hx - 170, hy - 170)
+    shot(f"shot-7-{tag}-small.png")
+    small = dump(f"small-{tag}")
+    smaller = widget_node(small, words)
+    print(f"   after smaller: {smaller[0][:30] if smaller else 'gone'}")
+    sh("adb shell input keyevent KEYCODE_BACK"); time.sleep(2)
+    return (bigger is not None, smaller is not None)
+
+
 def shot(name):
     sh(f"adb exec-out screencap -p > {os.path.join(OUT, name)}")
 
