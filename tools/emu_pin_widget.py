@@ -1,12 +1,17 @@
 #!/usr/bin/env python3
-"""٥٢٥: يفتح التطبيق ويضيف ودجت من جوه التطبيق (requestPinAppWidget) ويلقط شاشة تأكيد اللانشر.
+"""٥٢٥: يضيف ودجتات من جوه التطبيق (requestPinAppWidget) ويثبت إنها نزلت فعلًا.
 
-الهدف: نتأكد إن اللانشر بيعرض تأكيد فعلًا (مش بيفشل بهدوء)، وإن اللوج فيه سطر pin request.
+قايمة ودجتات لانشر بيكسل على المحاكي بتعرض ٢ ودجت بس من الـ٥٢، فمسار التطبيق هو الطريق الوحيد
+لإضافة الباقي — وهو كمان المسار اللي بيشتغل على لانشرات بترفض السحب من القايمة.
+
+WIDGETS="اسم|اسم" — الأسماء زي ما هي في معرض الودجتات.
 """
 import os, re, subprocess, sys, time
 
 OUT = os.environ.get("OUTDIR", ".")
 PKG = "com.aladdinadv.wird"
+WIDGETS = [w.strip() for w in os.environ.get("PIN_WIDGETS", "آية اليوم").split("|") if w.strip()]
+ADD = "إضافة للشاشة الرئيسية"
 
 
 def sh(cmd, t=180):
@@ -28,59 +33,100 @@ def dump(tag):
         x1, y1, x2, y2 = map(int, b.groups())
         label = ((tx.group(1) if tx else "") + " " + (cd.group(1) if cd else "")).strip()
         nodes.append((label, (x1 + x2) // 2, (y1 + y2) // 2))
-    print(f"[pin-{tag}] {[n[0] for n in nodes if n[0]][:12]}")
     return nodes
 
 
-def tap_text(nodes, words, why):
+def tap(n, why=""):
+    sh(f"adb shell input tap {n[1]} {n[2]}")
+    print(f"   tap {why}: {n[0][:40]}")
+    time.sleep(3)
+
+
+def find(nodes, words):
     for n in nodes:
         low = n[0].lower()
         if any(w.lower() in low for w in words):
-            sh(f"adb shell input tap {n[1]} {n[2]}")
-            print(f"   tap {why}: {n[0][:40]}")
-            time.sleep(3)
-            return True
-    return False
+            return n
+    return None
 
 
 def shot(name):
     sh(f"adb exec-out screencap -p > {os.path.join(OUT, name)}")
 
 
-sh(f"adb shell monkey -p {PKG} -c android.intent.category.LAUNCHER 1 >/dev/null 2>&1")
-time.sleep(6)
-nodes = dump("home")
-ok = tap_text(nodes, ["الإعدادات", "Settings"], "settings")
-if not ok:
-    print("::warning::مش لاقي زرار الإعدادات")
-    shot("shot-8-pin-fail-settings.png"); sys.exit(2)
-nodes = dump("settings")
-ok = tap_text(nodes, ["الودجت وإزاي تضيفها", "Widgets and how to add"], "widgets card")
-if not ok:
-    print("::warning::مش لاقي كارت الودجت في الإعدادات")
-    shot("shot-8-pin-fail-card.png"); sys.exit(2)
-nodes = dump("gallery")
-ok = tap_text(nodes, ["إضافة للشاشة الرئيسية", "Add to home screen"], "pin")
-if not ok:
-    print("::warning::مش لاقي زرار الإضافة")
-    shot("shot-8-pin-fail-button.png"); sys.exit(2)
-time.sleep(3)
-nodes = dump("confirm")
-shot("shot-8-pin-confirm.png")
-confirm = [n[0] for n in nodes if any(w in n[0] for w in ("Add to Home", "إضافة إلى", "إضافة للشاشة", "Add automatically", "إضافة تلقائية", "Cancel", "إلغاء"))]
-print("CONFIRM-DIALOG:", confirm[:6] if confirm else "none")
-# الموافقة على الحوار: الودجت لازم ينزل فعلًا، مش يكفي إن الحوار ظهر
-approved = tap_text(nodes, ["Add automatically", "إضافة تلقائية", "Add to Home screen", "إضافة إلى الشاشة الرئيسية", "إضافة"], "approve")
-time.sleep(5)
-sh("adb shell input keyevent KEYCODE_HOME"); time.sleep(3)
-shot("shot-8-pin-home.png")
-home = dump("home-after-pin")
-hit = [n[0] for n in home if "وِرد" in n[0] or "آية" in n[0] or "wird" in n[0].lower()]
-print("HOME-AFTER-PIN:", hit[:5] if hit else "none")
+def dismiss_popups():
+    """أول فتح للتطبيق بيطلع بوب-أب «تسمع القرآن بدون نت؟» وغيره — بيتقفل قبل أي تنقّل."""
+    for i in range(3):
+        nodes = dump(f"popup-{i}")
+        p = find(nodes, ["لاحقًا", "Later", "إغلاق", "Close", "مش دلوقتي", "Not now"])
+        if not p:
+            return
+        tap(p, "dismiss popup")
+
+
+def open_gallery():
+    sh(f"adb shell monkey -p {PKG} -c android.intent.category.LAUNCHER 1 >/dev/null 2>&1")
+    time.sleep(6)
+    dismiss_popups()
+    nodes = dump("home")
+    s = find(nodes, ["الإعدادات", "Settings"])
+    if not s:
+        print("::warning::مش لاقي زرار الإعدادات")
+        shot("shot-8-pin-fail-settings.png"); return False
+    tap(s, "settings")
+    nodes = dump("settings")
+    c = find(nodes, ["الودجت وإزاي تضيفها", "Widgets and how to add"])
+    if not c:
+        print("::warning::مش لاقي كارت الودجت في الإعدادات")
+        shot("shot-8-pin-fail-card.png"); return False
+    tap(c, "widgets card")
+    dump("gallery")
+    return True
+
+
+def pin_one(name, idx):
+    """يدوّر على كارت الودجت في المعرض، يضغط «إضافة للشاشة الرئيسية» بتاعه، ويوافق على التأكيد."""
+    for page in range(12):
+        nodes = dump(f"gallery-{idx}-{page}")
+        target = find(nodes, [name])
+        if target:
+            adds = [n for n in nodes if n[0].strip() == ADD or ADD in n[0]]
+            below = [a for a in adds if a[2] >= target[2]]
+            if below:
+                btn = min(below, key=lambda a: a[2])
+                tap(btn, f"add {name}")
+                time.sleep(3)
+                conf = dump(f"confirm-{idx}")
+                shot(f"shot-8-pin-confirm-{idx}.png")
+                ok = find(conf, ["Add automatically", "إضافة تلقائية", "Add to Home screen", "إضافة إلى الشاشة الرئيسية", "إضافة"])
+                if ok:
+                    tap(ok, "approve")
+                time.sleep(5)
+                sh("adb shell input keyevent KEYCODE_HOME"); time.sleep(3)
+                shot(f"shot-8-pin-home-{idx}.png")
+                home = dump(f"home-{idx}")
+                hit = [n[0] for n in home if "وِرد" in n[0] or "آية" in n[0] or "wird" in n[0].lower()]
+                print(f"HOME-AFTER-PIN-{idx}: {hit[:4] if hit else 'none'}")
+                return bool(hit)
+            print(f"   card for {name} found but no add button under it")
+        sh("adb shell input swipe 540 1800 540 700 400"); time.sleep(2)
+    print(f"::warning::كارت «{name}» مش موجود في المعرض")
+    shot(f"shot-8-pin-fail-{idx}.png")
+    return False
+
+
+ok = 0
+if not open_gallery():
+    sys.exit(2)
+for i, w in enumerate(WIDGETS, start=1):
+    print(f"[pin {i}/{len(WIDGETS)}] {w}")
+    if pin_one(w, i):
+        ok += 1
+    if not open_gallery():
+        break
 log = sh("adb logcat -d -s WIRD_WIDGET")
-pin_lines = [l for l in log.splitlines() if "pin " in l][-8:]
-print("LOG-PIN:", "\n".join(pin_lines) or "none")
-added = [l for l in pin_lines if "pin result=added" in l]
-print("PIN-RESULT-ADDED:", bool(added))
-ok = bool(confirm) and bool(hit)
+lines = [l for l in log.splitlines() if "pin " in l or "widget added" in l]
+print("LOG:", "\n".join(lines[-12:]) or "none")
+print("PIN-RESULT-ADDED:", any("pin result=added" in l for l in lines))
+print(f"pinned {ok}/{len(WIDGETS)}")
 sys.exit(0 if ok else 3)

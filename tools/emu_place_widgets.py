@@ -85,7 +85,8 @@ def long_press(x, y, hold=1.4):
 
 
 def drag_from(x, y, tx, ty):
-    sh(f"adb shell input draganddrop {x} {y} {tx} {ty} 800")
+    # مقبض التحجيم بيتحرك بسحب عادي؛ draganddrop بيبدأ بضغطة مطوّلة فمش بيشتغل عليه.
+    sh(f"adb shell input swipe {x} {y} {tx} {ty} 600")
     time.sleep(2)
 
 
