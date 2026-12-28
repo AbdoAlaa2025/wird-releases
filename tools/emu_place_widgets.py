@@ -70,7 +70,7 @@ def open_app_widgets():
         if t:
             tap(t, "app"); time.sleep(4)
             return True
-        sh("adb shell input swipe 20 1400 20 500 400"); time.sleep(2)
+        sh("adb shell input swipe 710 1300 710 400 350"); time.sleep(2)
     return False
 
 def place_one(name, idx):
@@ -90,7 +90,7 @@ def place_one(name, idx):
                 break
         if target:
             break
-        sh("adb shell input swipe 20 1400 20 500 400"); time.sleep(2)
+        sh("adb shell input swipe 710 1300 710 400 350"); time.sleep(2)
     if not target:
         print(f"::warning::الودجت «{name}» مش موجود في القايمة")
         shot(f"shot-6-{idx}-notfound.png")
