@@ -84,7 +84,7 @@ python3 tools/emu_add_widget.py || echo "::warning::تحطيط الودجت ما
 
 echo "== تحطيط الودجتات واحد واحد (مع logcat وقت المحاولة)"
 adb logcat -c || true
-WIDGETS="${WIDGETS:-}" OUTDIR=. python3 tools/emu_place_widgets.py || echo "::warning::بعض الودجتات ما اتحطتش - شوف اللقطات"
+WIDGETS="${WIDGETS:-}" RESIZE="${RESIZE:-1}" OUTDIR=. python3 tools/emu_place_widgets.py || echo "::warning::بعض الودجتات ما اتحطتش - شوف اللقطات"
 adb logcat -d > logcat-widget.txt 2>&1 || true
 echo "== أسطر الخطأ من logcat وقت تحطيط الودجت:"
 grep -iE "RemoteViews|inflate|BadTokenException|AppWidgetHostView|IllegalArgumentException|aladdinadv" logcat-widget.txt | head -40 || echo "   (مفيش)"
