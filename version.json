@@ -1,24 +1,24 @@
 {
- "version": "0.47.70",
- "build": "520",
- "apk_url": "https://github.com/AbdoAlaa2025/wird-releases/releases/download/v0.47.70-vc520/wird-520-signed.apk",
+ "version": "0.47.71",
+ "build": "521",
+ "apk_url": "https://github.com/AbdoAlaa2025/wird-releases/releases/download/v0.47.71-vc521/wird-521-signed.apk",
  "page_url": "",
  "size_mb": 156,
- "sha256": "f6a919b361f1506e22e4255d9b082d45e9af2f56202e30795ba4a986b5c83f4d",
- "versionCode": 520,
- "versionName": "0.47.70",
- "apkUrl": "https://github.com/AbdoAlaa2025/wird-releases/releases/download/v0.47.70-vc520/wird-520-signed.apk",
- "apk": "https://github.com/AbdoAlaa2025/wird-releases/releases/download/v0.47.70-vc520/wird-520-signed.apk",
+ "sha256": "bb26a426b57ccdddf6b98118777addce310292294d513af2ae721579232071d3",
+ "versionCode": 521,
+ "versionName": "0.47.71",
+ "apkUrl": "https://github.com/AbdoAlaa2025/wird-releases/releases/download/v0.47.71-vc521/wird-521-signed.apk",
+ "apk": "https://github.com/AbdoAlaa2025/wird-releases/releases/download/v0.47.71-vc521/wird-521-signed.apk",
  "size": 163325381,
- "publishedAt": "2026-12-28T00:59:12+02:00",
- "notes_ar": "- **إصلاح عيب الودجت:** الودجت كان بيظهر في قايمة الودجتات وبيتسجل عند النظام، لكن ما كانش بيتحط على الشاشة الرئيسية خالص. السبب إن كل الودجتات (٥٢) كانت ناقصة إذن الربط `BIND_APPWIDGET`. دلوقتي كلهم شايلينه، والودجت بيتحط ويفضل في مكانه حتى بعد ريستارت الجهاز.\n- كل ودجت بقى له **اسم ووصف بالعربي** في قايمة الودجتات، و**معاينة** بتوريك شكله قبل ما تحطه على الشاشة.",
+ "publishedAt": "2026-12-28T04:25:40+02:00",
+ "notes_ar": "- **ودجت «آية اليوم» بقى يستغل مساحته:** كان النص والسورة والزرار فوق، وتحتهم فراغ أبيض بنص الودجت. دلوقتي الآية بتاخد المساحة كلها وبتتوسّط، والسورة تحتها، وزرار «تم» نازل في آخر الودجت — على أي مقاس تكبّر بيه الودجت.",
  "patches": [
   {
-   "name": "wird-519-to-520.delta",
-   "url": "https://github.com/AbdoAlaa2025/wird-releases/releases/download/v0.47.70-vc520/wird-519-to-520.delta",
-   "size": 13388623,
-   "sha256": "7bd99559a0b68213154b5d1743dc16121d1e9b49f8642072d785ba57375a6904",
-   "to_sha256": "f6a919b361f1506e22e4255d9b082d45e9af2f56202e30795ba4a986b5c83f4d"
+   "name": "wird-519-to-521.delta",
+   "url": "https://github.com/AbdoAlaa2025/wird-releases/releases/download/v0.47.71-vc521/wird-519-to-521.delta",
+   "size": 13390215,
+   "sha256": "406d881235bfa897e76de0cfb70d4b548d48c8789e3a6b87d715935d08f09ed3",
+   "to_sha256": "bb26a426b57ccdddf6b98118777addce310292294d513af2ae721579232071d3"
   }
  ]
 }

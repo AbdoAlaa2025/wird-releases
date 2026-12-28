@@ -8,8 +8,8 @@
  "tests_count": 2656,
  "tests_cmd": "./gradlew :app:testReleaseUnitTest -PnoMinify",
  "build_cmd": "./gradlew :app:assembleRelease -PnoMinify",
- "log_url": "https://raw.githubusercontent.com/AbdoAlaa2025/wird-releases/main/docs/build-520.log",
+ "log_url": "https://raw.githubusercontent.com/AbdoAlaa2025/wird-releases/main/docs/build-521.log",
  "dirty_files": [],
- "apk_sha256": "f6a919b361f1506e22e4255d9b082d45e9af2f56202e30795ba4a986b5c83f4d",
- "ran_at": "2026-12-27T22:58:07Z"
+ "apk_sha256": "bb26a426b57ccdddf6b98118777addce310292294d513af2ae721579232071d3",
+ "ran_at": "2026-12-28T02:24:33Z"
 }
