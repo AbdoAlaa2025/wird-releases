@@ -139,9 +139,11 @@ def resize_step(words, tag):
     if not w:
         print(f"::warning::مش لاقي الودجت على الشاشة الرئيسية عشان أحجّمه ({tag})")
         return (False, False)
+    # Measure on the home screen: while the resize frame is up the widget is drawn as a bare ImageView with no
+    # label, so the bounds have to be read before the long press.
+    before = widget_bounds(f"home-{tag}", words)
     long_press(w[1], w[2])
     dump(f"frame-{tag}")
-    before = widget_bounds(f"frame-{tag}", words)
     hs = frame_handles(f"frame-{tag}")
     if not hs:
         print(f"::warning::مفيش مقابض تحجيم ظاهرة ({tag})")
@@ -150,12 +152,12 @@ def resize_step(words, tag):
     hx, hy = (right[0] + right[2]) // 2, (right[1] + right[3]) // 2
     print(f"   handle at {hx},{hy}; before={before}")
     drag_from(hx, hy, min(hx + 120, 1060), hy)
+    sh("adb shell input keyevent KEYCODE_BACK"); time.sleep(2)
     shot(f"shot-7-{tag}-big.png")
     dump(f"big-{tag}")
     after = widget_bounds(f"big-{tag}", words)
     grew = bool(before and after and (after[2] - after[0]) > (before[2] - before[0]) + 20)
     print(f"   after bigger: {after} grew={grew}")
-    sh("adb shell input keyevent KEYCODE_BACK"); time.sleep(2)
     long_press(w[1], w[2])
     dump(f"frame2-{tag}")
     hs = frame_handles(f"frame2-{tag}")
@@ -163,12 +165,12 @@ def resize_step(words, tag):
         right = max(hs, key=lambda h: h[2])
         hx, hy = (right[0] + right[2]) // 2, (right[1] + right[3]) // 2
     drag_from(hx, hy, max(hx - 160, 60), hy)
+    sh("adb shell input keyevent KEYCODE_BACK"); time.sleep(2)
     shot(f"shot-7-{tag}-small.png")
     dump(f"small-{tag}")
     small = widget_bounds(f"small-{tag}", words)
     shrank = bool(after and small and (small[2] - small[0]) < (after[2] - after[0]) - 20)
     print(f"   after smaller: {small} shrank={shrank}")
-    sh("adb shell input keyevent KEYCODE_BACK"); time.sleep(2)
     return (grew, shrank)
 
 
