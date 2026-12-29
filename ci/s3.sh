@@ -93,16 +93,10 @@ for p in sorted(glob.glob('/tmp/report/*.xml')):
 PY
   (cd $R && zip -q -r /tmp/report.zip .)
   step "report $(stat -c%s /tmp/report.zip) bytes"
-  TAG="test-report-$(date -u +%Y%m%d-%H%M)"
-  REL=$(curl -sS -X POST -H "Authorization: token $T" -H 'Accept: application/vnd.github+json' \
-    -d "{\"tag_name\":\"$TAG\",\"name\":\"$TAG\",\"body\":\"test evidence\",\"prerelease\":true}" \
-    https://api.github.com/repos/AbdoAlaa2025/wird-releases/releases)
-  UP=$(echo "$REL" | python3 -c 'import sys,json;print(json.load(sys.stdin).get("upload_url","").split("{")[0])')
-  if [ -n "$UP" ]; then
-    curl -sS -X POST -H "Authorization: token $T" -H 'Content-Type: application/zip' \
-      --data-binary @/tmp/report.zip "$UP?name=report.zip" -o /tmp/a.json -w "report upload %{http_code}\n" | tee -a $L
-    step "report_tag=$TAG"
-  fi
+  # The report is a build artifact, NOT a release: releases on this repo are the app versions and nothing else
+  # (23 temporary releases in a day made the panel report zero real versions). It goes out as a kernel output file.
+  cp /tmp/report.zip /kaggle/working/report.zip 2>/dev/null || cp /tmp/report.zip ./report.zip
+  step "report saved as a kernel output file ($(stat -c%s /tmp/report.zip) bytes)"
 }
 
 # ---- sharded suite (Colab) ---------------------------------------------------------
@@ -289,11 +283,9 @@ if [ -z "${ONLY:-}" ] || [ "$APK_ONLY" = "1" ] || [ "${FORCE_APK:-0}" = "1" ] ||
   A=/tmp/w/app/build/outputs/apk/release/app-release-unsigned.apk
   if [ -f "$A" ]; then
     step "apk $(stat -c%s $A) bytes"
-    TAG="tmp-apk-$(date -u +%H%M)"
-    REL=$(curl -sS -X POST -H "Authorization: token $T" -H 'Accept: application/vnd.github+json' -d "{\"tag_name\":\"$TAG\",\"name\":\"$TAG\",\"body\":\"unsigned\",\"prerelease\":true}" https://api.github.com/repos/AbdoAlaa2025/wird-releases/releases)
-    UP=$(echo "$REL" | python3 -c 'import sys,json;print(json.load(sys.stdin)["upload_url"].split("{")[0])')
-    curl -sS -X POST -H "Authorization: token $T" -H 'Content-Type: application/octet-stream' --data-binary @"$A" "$UP?name=wird-513-unsigned.apk" -o /tmp/a.json -w "upload %{http_code}\n" | tee -a $L
-    step "uploaded $TAG"
+    # The APK leaves as a kernel output file too, never as a release.
+    cp "$A" /kaggle/working/wird-unsigned.apk 2>/dev/null || cp "$A" ./wird-unsigned.apk
+    step "apk saved as a kernel output file ($(stat -c%s "$A") bytes)"
   fi
 fi
 # Ship the report here as well: the copy taken before the TESTS line stopped at tests_rc and never carried the
