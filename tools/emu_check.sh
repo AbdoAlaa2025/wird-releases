@@ -6,9 +6,16 @@ fail() { echo "::error::$1"; exit 1; }
 adb wait-for-device
 adb shell settings put global hide_error_dialogs 1
 
-echo "== الترقية من 519 (النسخة اللي على الفلاشة/الموبايل) للنسخة الجديدة"
-curl -sL -o prev.apk "https://github.com/AbdoAlaa2025/wird-releases/releases/download/v0.47.69-vc519/wird-519-signed.apk" || fail "تنزيل 519 فشل"
-adb install -r prev.apk || fail "تركيب 519 فشل"
+# 29 Dec: this used to download 519 no matter what prev_asset_id the run was given, so every
+# "upgrade" run silently tested 519 -> new and overwrote the previous APK the caller asked for.
+# Now the APK the workflow downloaded (prev.apk) wins; 519 is only the fallback when none was given.
+if [ -f prev.apk ]; then
+  echo "== الترقية من النسخة اللي الوركفلو نزّلها (prev.apk) للنسخة الجديدة"
+else
+  echo "== الترقية من 519 (مفيش prev.apk، فبنستخدم 519 كاحتياطي)"
+  curl -sL -o prev.apk "https://github.com/AbdoAlaa2025/wird-releases/releases/download/v0.47.69-vc519/wird-519-signed.apk" || fail "تنزيل 519 فشل"
+fi
+adb install -r prev.apk || fail "تركيب النسخة القديمة فشل"
 adb shell dumpsys package com.aladdinadv.wird > p519.txt 2>&1
 echo "   قبل الترقية: $(grep -m1 versionCode p519.txt | tr -d '\r')"
 adb install -r app.apk || fail "الترقية فشلت — يعني النسخة الجديدة مش بتركب فوق 519"
