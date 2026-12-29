@@ -57,7 +57,10 @@ time.sleep(7)
 # جولة الإرشاد وبوب-أب أول فتح بيقفوا قدام أي تنقّل
 for i in range(8):
     nodes = dump(f"popup-{i}")
-    p = find(nodes, ["اقفل كل الإرشادات", "Turn off all guidance", "تخطي", "Skip", "لاحقًا", "Later", "Not now", "إغلاق", "Close", "تمام", "Done"])
+    # «الأذان محتاج إذن الإشعارات» بيقف أول فتح بزرّين «بعدين» و«اسمح» — بنقفل بـ«بعدين» ومندوسش «اسمح»
+    # عشان مانفتحش نافذة صلاحيات النظام في نص السكربت.
+    p = find(nodes, ["اقفل كل الإرشادات", "Turn off all guidance", "تخطي", "Skip", "بعدين", "لاحقًا", "Later",
+                     "Not now", "مش دلوقتي", "إغلاق", "Close", "تمام", "Done"])
     if not p:
         break
     tap(p, "dismiss")
