@@ -75,7 +75,9 @@ pull_ds() {
     adb pull "$PKGDIR/files/datastore/$f" "$1/$f" >/dev/null 2>&1 || true
   done
 }
-has_plan() { grep -al '"sura"' "$1"/* 2>/dev/null | head -1; }
+# WirdPlan.toJson uses one-letter keys: "i" items, "k" kind, "t" title, "s" sura. An item therefore
+# shows up as "k":"... - the only marker that means a plan with at least one item was saved.
+has_plan() { grep -al '"k":"' "$1"/* 2>/dev/null | head -1; }
 
 pull_ds ds-before
 if [ -z "$(has_plan ds-before)" ]; then
@@ -86,7 +88,7 @@ ls -l ds-before > datastore-before.txt 2>&1 || true
 cat datastore-before.txt
 has_plan ds-before > datastore-wird-before.txt 2>/dev/null || true
 cat datastore-wird-before.txt
-[ -s datastore-wird-before.txt ] || fail "مفيش خطة وِرد في DataStore قبل الترقية (مفيش مفتاح sura في أي ملف) — الاختبار هيكون أعمى"
+[ -s datastore-wird-before.txt ] || fail "مفيش خطة وِرد في DataStore قبل الترقية (مفيش بند محفوظ k في أي ملف) — الاختبار هيكون أعمى"
 
 echo "== الترقية"
 adb install -r app.apk > upgrade-install-new.txt 2>&1 || { cat upgrade-install-new.txt; fail "الترقية فشلت"; }
