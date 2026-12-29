@@ -3,12 +3,9 @@ name: wird-build
 # has no hosted runner left. Nothing secret lives in this file: the source is checked out with SRC_PAT and the
 # release key is pulled from the private repo's own release asset with the same token.
 on:
+  # بالطلب بس. الدفع على الريبو ده مكانش بيبني حاجة فعلًا (الوركفلو كان بيفشل عند checkout بتوكن السورس)،
+  # وكان بيحطّ علامة حمرا على كل دفع. البناء الحقيقي بيتم على الكيرنل وبيرفع نسخة موقّعة.
   workflow_dispatch:
-  push:
-    branches: [main]
-    # the build writes build-state.json here on every step; without this each state update starts a run
-    paths-ignore:
-      - build-state.json
 jobs:
   build:
     runs-on: ubuntu-latest
