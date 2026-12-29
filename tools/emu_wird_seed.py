@@ -51,8 +51,10 @@ def shot(name):
     sh(f"adb exec-out screencap -p > {os.path.join(OUT, name)}")
 
 
-sh(f"adb shell monkey -p {PKG} -c android.intent.category.LAUNCHER 1 >/dev/null 2>&1")
-time.sleep(7)
+# أول فتح بيقف على شاشة «لضبط التنبيهات» اللي ملهاش شريط تنقل ولا زرار تخطي. التطبيق بياخد راوت من
+# الـintent (ShortcutGrid.EXTRA = wird_route و«wird» مسموح)، فبندخل على شاشة وِردي مباشرةً.
+sh(f"adb shell am start -n {PKG}/.MainActivity --es wird_route wird >/dev/null 2>&1")
+time.sleep(8)
 
 # أول فتح بيقف على شاشة «لضبط التنبيهات» (قايمة صلاحيات) أو جولة إرشاد أو بوب-أب إذن الإشعارات.
 # بنلفّ لحد ما نوصل لشاشة فيها الشريط السفلي: دوس «تخطي/بعدين/التالي» لو موجود، وإلا ارجع بـBACK،
@@ -85,11 +87,10 @@ print("REACHED-HOME:", reached)
 # تبويب «وِردي» في الشريط السفلي
 nodes = dump("tabs")
 tab = find(nodes, ["وِردي", "My Wird"])
-if not tab:
-    print("::warning::مش لاقي تبويب وِردي")
-    shot("shot-seed-fail-tab.png")
-    sys.exit(2)
-tap(tab, "wird tab")
+if tab:
+    tap(tab, "wird tab")
+else:
+    print("   (مفيش تبويب ظاهر — إحنا بالفعل جوه شاشة وِردي بالراوت)")
 
 nodes = dump("plan")
 plan = find(nodes, ["ختمة في ٣٠", "30-day khatma", "ختمة في 15", "15-day khatma"])

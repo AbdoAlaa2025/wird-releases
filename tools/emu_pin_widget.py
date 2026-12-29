@@ -79,8 +79,10 @@ def dismiss_popups():
 
 
 def open_gallery():
-    sh(f"adb shell monkey -p {PKG} -c android.intent.category.LAUNCHER 1 >/dev/null 2>&1")
-    time.sleep(6)
+    # شاشة الصلاحيات أول فتح ملهاش تخطي، فبندخل بالراوت وبعدها الـBACK بيرجّعنا للشاشة الرئيسية
+    sh(f"adb shell am start -n {PKG}/.MainActivity --es wird_route wird >/dev/null 2>&1")
+    time.sleep(8)
+    sh("adb shell input keyevent KEYCODE_BACK"); time.sleep(3)
     dismiss_popups()
     nodes = dump("home")
     s = find(nodes, ["الإعدادات", "Settings"])
