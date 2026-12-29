@@ -41,31 +41,30 @@ def tap(n, why=""):
     print(f"   tap {why} {n[0][:40]}")
 
 def drag_to_home(n):
-    """يسحب معاينة الودجت للشاشة الرئيسية.
+    """يسحب معاينة الودجت للشاشة الرئيسية، ويجرّب أكتر من نقطة نزول.
 
-    `input draganddrop` هو الأمر الوحيد اللي بيعمل ضغط مطوّل وجرّة في نفس الجلسة (motionevent في
-    أوامر منفصلة بيبدأ كل حدث من جديد، فالنظام ما بيعتبرهوش جرّة واحدة).
+    `input draganddrop` هو الأمر الوحيد اللي بيعمل ضغط مطوّل وجرّة في نفس الجلسة. لو نقطة النزول
+    مشغولة بودجت تاني السحب بيفشل من غير رسالة، فبنجرّب تلات نقاط مختلفة قبل ما نحكم بالفشل.
     """
     x, y = n[1], n[2]
-    sh(f"adb shell input draganddrop {x} {y} 540 1100 2000")
-    time.sleep(4)
-    # The picker sheet can still be covering the home screen after the drop, so ask for the home screen first —
-    # otherwise a widget that did land looks missing.
-    sh("adb shell input keyevent KEYCODE_HOME"); time.sleep(3)
-    nodes = dump("after-drag")
-    save = find(nodes, ["حفظ", "Save"])
-    if save:
-        print("   config screen opened, tapping Save")
-        tap(save, "save")
+    for ty in (1100, 1700, 700):
+        sh(f"adb shell input draganddrop {x} {y} 540 {ty} 2000")
         time.sleep(4)
-        nodes = dump("after-save")
-    if any("وِرد" in a[0] or "wird" in a[0].lower() for a in nodes):
-        return True
-    print("   draganddrop did not land, retrying with a longer one")
-    sh(f"adb shell input draganddrop {x} {y} 540 1100 2000")
-    time.sleep(5)
-    sh("adb shell input keyevent KEYCODE_HOME"); time.sleep(3)
-    return True
+        # The picker sheet can still be covering the home screen after the drop, so ask for the home screen first —
+        # otherwise a widget that did land looks missing.
+        sh("adb shell input keyevent KEYCODE_HOME"); time.sleep(3)
+        nodes = dump("after-drag")
+        save = find(nodes, ["حفظ", "Save"])
+        if save:
+            print("   config screen opened, tapping Save")
+            tap(save, "save")
+            time.sleep(4)
+            nodes = dump("after-save")
+        if any("وِرد" in a[0] or "wird" in a[0].lower() for a in nodes):
+            print(f"   landed at y={ty}")
+            return True
+        print(f"   no widget after dropping at y={ty}, trying another spot")
+    return False
 
 
 def widget_node(nodes, words):
