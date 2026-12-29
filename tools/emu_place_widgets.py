@@ -191,15 +191,17 @@ def home_pkg():
     return ""
 
 def sheet_scroll():
-    """الليستة في البيكر بتيجي تحت شريط البحث، والسحب من حرف الشاشة مابيحرّكهاش.
+    """يمرّر لستة الودجز في البيكر — من حافة الشيت، مش من نصها.
 
-    السحب لازم يبدأ من جوّه الشيت نفسه (نص الشاشة) عشان اللانشر يعتبره تمرير للستة مش سحب ودجت.
-    بنعمل سحبين: واحد طويل من نص الشيت لفوق، وواحد قصير كمان، لأن الشيت بيمسك أول سحب أحيانًا.
+    السحب من نص الشيت اللانشر بياخده سحب ودجت للكارت اللي تحت الإيد، فالليستة مابتتحركش.
+    الحافة (x=1060) جوّه الهوامش ومفيش كارت تحتها، والسحب منها بيمرّر فعلًا.
     """
-    sh("adb shell input swipe 540 1500 540 450 600")
-    time.sleep(1)
-    sh("adb shell input swipe 540 1400 540 600 500")
-    time.sleep(2)
+    # 29 Dec: a swipe from the middle of the sheet is taken as a widget drag by the card under the
+    # finger, so the list never moves. Swiping along the sheet's edge (x=1060, in the margins, no
+    # card underneath) does scroll it - that is how the two missing widgets finally showed up.
+    for _ in range(2):
+        sh("adb shell input swipe 1060 2200 1060 600 800")
+        time.sleep(2)
 
 
 def search_bar_bottom(tag):
