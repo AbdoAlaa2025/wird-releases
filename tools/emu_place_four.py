@@ -50,7 +50,9 @@ def home():
 
 def open_picker():
     home()
-    for (x, y) in [(540, 700), (540, 1900), (900, 700), (200, 1900)]:
+    # (540,1500) and (540,900) are the points that opened the launcher menu on this image before;
+    # the rest are fallbacks for when a widget already covers them.
+    for (x, y) in [(540, 1500), (540, 900), (900, 1400), (540, 700), (200, 1900), (900, 1900)]:
         sh(f"adb shell input swipe {x} {y} {x} {y} 1400"); time.sleep(3)
         nodes = dump("longpress")
         w = find(nodes, ["widgets", "الودجات", "أدوات"])
