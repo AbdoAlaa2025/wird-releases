@@ -1,96 +1,144 @@
 #!/usr/bin/env python3
-"""يحط ودجت «آية اليوم» على الهوم بأمر النظام بدل السحب من لستة الودجز، ويصوّره قبل وبعد دوسة «تم».
+"""يحط ودجت «آية اليوم» على الهوم ويثبت إن زر «تم» بيغيّر الوش.
 
-الطريقة: `adb shell cmd appwidget bind <hostId> <appWidgetId> <package> <provider>`.
-الـhostId والـappWidgetId بيتقروا من الجهاز نفسه — مفيش رقم مفترض هنا. لو الأمر مش مدعوم على
-النسخة دي، السكربت بيطبع `cmd appwidget help` والـdumpsys وبيخرج بفشل واضح، مش بيكمل بالتخمين.
+`cmd appwidget` مش موجود على صورة AOSP Launcher3 (اتأكدنا: `cmd appwidget help` بيرجع
+"No shell command implementation")، فالمسار الوحيد هو شيت الودجز. الشيت بيوري ٣ من ٥ ودجتات،
+والسكربت ده بيجرّب كل طرق التمرير المعروفة وبيطبع اللي بيشوفه بعد كل محاولة، عشان نعرف
+السكربت مش عارف يوصله ولا اللانشر مش بيرسمه أصلًا.
 """
 import os, re, subprocess, sys, time
 
 OUT = os.environ.get("OUTDIR", ".")
-PKG = "com.aladdinadv.wird"
-CLS = "com.aladdinadv.wird.widget.halqa.VerseDoneHalqaReceiver"
+NEEDLES = ["آية", "اية"]
 
 def sh(cmd, t=240):
-    r = subprocess.run(cmd, shell=True, capture_output=True, text=True, timeout=t)
-    return r.stdout + (("\n" + r.stderr) if r.stderr.strip() else "")
+    return subprocess.run(cmd, shell=True, capture_output=True, text=True, timeout=t).stdout
 
 def save(name, text):
     open(os.path.join(OUT, name), "w").write(text)
 
-def nodes():
+def dump(tag):
     sh("adb shell uiautomator dump /sdcard/b.xml")
     xml = sh("adb shell cat /sdcard/b.xml")
-    save("ui-bind.xml", xml)
+    save(f"ui-{tag}.xml", xml)
     out = []
     for m in re.finditer(r"<node[^>]*>", xml):
         t = m.group(0)
         tx = re.search(r'text="([^"]*)"', t)
+        cd = re.search(r'content-desc="([^"]*)"', t)
         b = re.search(r'bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"', t)
+        sc = 'scrollable="true"' in t
+        rid = re.search(r'resource-id="([^"]*)"', t)
         if not b:
             continue
         x1, y1, x2, y2 = map(int, b.groups())
-        out.append(((tx.group(1) if tx else ""), (x1 + x2) // 2, (y1 + y2) // 2))
+        label = ((tx.group(1) if tx else "") + " " + (cd.group(1) if cd else "")).strip()
+        out.append({"label": label, "cx": (x1 + x2) // 2, "cy": (y1 + y2) // 2,
+                    "x1": x1, "y1": y1, "x2": x2, "y2": y2, "scrollable": sc,
+                    "id": rid.group(1) if rid else ""})
     return out
 
 def shot(name):
     sh(f"adb exec-out screencap -p > {os.path.join(OUT, name)}")
 
+def find(nodes, words):
+    for n in nodes:
+        low = n["label"].lower()
+        if any(w.lower() in low for w in words):
+            return n
+    return None
+
+def labels(nodes):
+    return [n["label"] for n in nodes if n["label"]]
+
+def open_picker():
+    sh("adb shell input keyevent KEYCODE_HOME"); time.sleep(3)
+    for (x, y) in [(540, 1500), (540, 900)]:
+        sh(f"adb shell input swipe {x} {y} {x} {y} 1400"); time.sleep(3)
+        nodes = dump("longpress")
+        w = find(nodes, ["widgets", "الودجات", "أدوات"])
+        if w:
+            sh(f"adb shell input tap {w['cx']} {w['cy']}"); time.sleep(4)
+            return True
+        sh("adb shell input keyevent KEYCODE_BACK"); time.sleep(2)
+    return False
+
+def open_app():
+    for i in range(10):
+        nodes = dump(f"picker-{i}")
+        t = find(nodes, ["وِرد", "wird"])
+        if t:
+            sh(f"adb shell input tap {t['cx']} {t['cy']}"); time.sleep(4)
+            return True
+        sh("adb shell input swipe 540 1800 540 600 400"); time.sleep(2)
+    return False
+
+def grid(nodes):
+    return next((n for n in nodes if n["scrollable"]), None)
+
+def try_scroll(tag, kind, g):
+    x = (g["x1"] + g["x2"]) // 2 if g else 540
+    top = (g["y1"] + 80) if g else 400
+    bottom = (g["y2"] - 80) if g else 2200
+    if kind == "slow":
+        sh(f"adb shell input swipe {x} {bottom} {x} {top} 1500")
+    elif kind == "fast":
+        sh(f"adb shell input swipe {x} {bottom} {x} {top} 250")
+    elif kind == "dpad":
+        for _ in range(4):
+            sh("adb shell input keyevent KEYCODE_DPAD_DOWN")
+            time.sleep(0.3)
+    time.sleep(2)
+    nodes = dump(tag)
+    print(f"   [{kind}] labels={labels(nodes)[:8]}")
+    return nodes
+
 def main():
-    help_txt = sh("adb shell cmd appwidget help")
-    save("cmd-appwidget-help.txt", help_txt)
-    print("== cmd appwidget help ==")
-    print(help_txt.strip()[:1200])
+    if not open_picker():
+        print("::error::شيت الودجز ما فتحش"); return 1
+    if not open_app():
+        print("::error::وِرد مش موجود في شيت الودجز"); return 1
+    nodes = dump("list-start")
+    g = grid(nodes)
+    print(f"== grid: {g['id'] if g else 'none'} bounds={[g['x1'],g['y1'],g['x2'],g['y2']] if g else None}")
+    print(f"== start labels: {labels(nodes)}")
 
-    dump = sh("adb shell dumpsys appwidget")
-    save("dumpsys-appwidget.txt", dump)
-    hosts = []
-    for pat in (r"hostId=(\d+)", r"AppWidgetHost\{[^}]*?id=(\d+)", r"host id[ :=]+(\d+)"):
-        hosts += [int(x) for x in re.findall(pat, dump)]
-    hosts = sorted(set(hosts)) or [1, 2, 3]
-    print("== candidate host ids:", hosts)
-
-    bound = False
-    for host in hosts:
-        alloc = sh(f"adb shell cmd appwidget allocate_ids {host} 1")
-        ids = [int(x) for x in re.findall(r"\b(\d{1,4})\b", alloc) if int(x) != host]
-        print(f"   host {host}: allocate_ids -> {alloc.strip()[:160]} ids={ids}")
-        for wid in ids[:3]:
-            r = sh(f"adb shell cmd appwidget bind {host} {wid} {PKG} {CLS}")
-            print(f"   bind host={host} id={wid}: {r.strip()[:200]}")
-            time.sleep(2)
-            if "VerseDone" in sh("adb shell dumpsys appwidget"):
-                bound = True
-                break
-        if bound:
+    target = None
+    for kind in ("slow", "fast", "dpad", "slow", "fast", "slow"):
+        nodes = try_scroll(f"list-{kind}", kind, g)
+        target = find(nodes, NEEDLES)
+        if target:
+            print(f"== found: {target['label']} at {target['cx']},{target['cy']}")
             break
 
-    sh("adb shell input keyevent KEYCODE_HOME"); time.sleep(4)
+    if not target:
+        print("::error::ودجت الآية مش ظاهر بعد كل محاولات التمرير — اللانشر مش بيرسمه في الشيت")
+        shot("shot-bind-0-notfound.png")
+        return 1
+
+    # drag the preview onto the home screen
+    for ty in (1100, 1700, 700):
+        sh(f"adb shell input draganddrop {target['cx']} {target['cy']} 540 {ty} 2000")
+        time.sleep(4)
+        sh("adb shell input keyevent KEYCODE_HOME"); time.sleep(3)
+        home = dump("bind-home")
+        if any("آية" in l or "اية" in l for l in labels(home)):
+            print(f"== landed at y={ty}")
+            break
     shot("shot-bind-1-before.png")
-    before = [n for n in nodes() if n[0].strip()]
-    ayah_before = [t for t, _, _ in before]
-    save("ui-bind-before.txt", "\n".join(ayah_before))
-    print("== texts on screen before:", ayah_before[:12])
+    before = labels(dump("bind-before"))
+    print(f"== home before: {before[:12]}")
 
-    if not bound:
-        print("::error::مقدرتش أعمل bind للودجت بأمر النظام — شوف cmd-appwidget-help.txt وdumpsys-appwidget.txt")
-        return 1
-
-    btn = next((n for n in nodes() if n[0].strip() == "تم"), None)
+    btn = next((n for n in dump("bind-before-n") if n["label"].strip() == "تم"), None)
     if not btn:
-        print("::error::الودجت اتحط لكن مفيش زر «تم» على الشاشة — شوف shot-bind-1-before.png")
+        print("::error::مفيش زر «تم» على الهوم — الودجت يمكن ما اتحطش")
         return 1
-    sh(f"adb shell input tap {btn[1]} {btn[2]}"); time.sleep(4)
+    sh(f"adb shell input tap {btn['cx']} {btn['cy']}"); time.sleep(4)
     shot("shot-bind-2-after.png")
-    after = [t for t, _, _ in nodes() if t.strip()]
-    save("ui-bind-after.txt", "\n".join(after))
-    print("== texts on screen after:", after[:12])
-    changed = ayah_before != after
-    print(f"BIND: bound=True face_changed={changed}")
-    if not changed:
-        print("::error::الدوس على «تم» ما غيّرش حاجة على الشاشة")
-        return 1
-    return 0
+    after = labels(dump("bind-after"))
+    print(f"== home after: {after[:12]}")
+    print(f"BIND: placed=True face_changed={before != after}")
+    return 0 if before != after else 1
 
 if __name__ == "__main__":
     sys.exit(main())
