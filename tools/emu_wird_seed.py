@@ -92,13 +92,30 @@ if tab:
 else:
     print("   (مفيش تبويب ظاهر — إحنا بالفعل جوه شاشة وِردي بالراوت)")
 
-nodes = dump("plan")
-plan = find(nodes, ["ختمة في ٣٠", "30-day khatma", "ختمة في 15", "15-day khatma"])
-if not plan:
-    # الخطة ممكن تكون تحت — نمرّر الشاشة مرة
+# بوب-أب «تسمع القرآن بدون نت؟» بيطلع بعد ثانية من الدخول، فبنقفله هنا قبل ما ندور على الخطة
+for k in range(4):
+    nodes = dump(f"plan-dlg-{k}")
+    d = find(nodes, ["لاحقًا", "Later", "بعدين", "Not now", "تخطي", "Skip"])
+    if not d:
+        break
+    tap(d, "close dialog")
+
+PLANS = ["ختمة في ٣٠", "30-day khatma", "ختمة في 15", "15-day khatma", "جزء عمّ في ١٠"]
+plan = None
+for k in range(6):
+    nodes = dump(f"plan{k}")
+    plan = find(nodes, PLANS)
+    if plan:
+        break
+    # الخطة ممكن تكون تحت — نمرّر الشاشة
     sh("adb shell input swipe 540 1800 540 900 400"); time.sleep(2)
-    nodes = dump("plan2")
-    plan = find(nodes, ["ختمة في ٣٠", "30-day khatma", "ختمة في 15", "15-day khatma"])
+    nodes = dump(f"plan{k}b")
+    d = find(nodes, ["لاحقًا", "Later", "بعدين", "Not now"])
+    if d:
+        tap(d, "close dialog")
+        plan = find(dump(f"plan{k}c"), PLANS)
+        if plan:
+            break
 if not plan:
     print("::warning::مش لاقي زرار خطة جاهزة")
     shot("shot-seed-fail-plan.png")
