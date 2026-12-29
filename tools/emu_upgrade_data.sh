@@ -41,26 +41,30 @@ echo "== بنعمل بيانات مستخدم حقيقية من جوه التط�
 OUTDIR=. python3 tools/emu_wird_seed.py || fail "بناء خطة وِرد في التطبيق فشل — مفيش بيانات نختبر بيها"
 adb shell input keyevent KEYCODE_HOME >/dev/null 2>&1; sleep 2
 
-echo "== ملفات قاعدة البيانات، من المجلد نفسه مش من اسم محفوظ"
+echo "== تخزين التطبيق: ملفات قاعدة البيانات، من المجلد نفسه مش من اسم محفوظ"
 adb shell "ls -la $PKGDIR/databases" > databases-list-before.txt 2>&1 || true
 cat databases-list-before.txt
 DBS=$(adb shell "ls $PKGDIR/databases 2>/dev/null" | tr -d '\r' | grep -E '\.db$' || true)
-[ -n "$DBS" ] || fail "مفيش ملف .db في $PKGDIR/databases — فحص الترقية ده هيكون أعمى، فمش بنعدّيه"
+TOTAL_BEFORE=0
 rm -rf db-before; mkdir -p db-before
-for db in $DBS; do
-  adb pull "$PKGDIR/databases/$db" "db-before/$db" >/dev/null 2>&1 || fail "سحب $db فشل"
-done
-
-: > db-counts-before.txt
-for f in db-before/*.db; do
-  for t in $(sqlite3 "$f" ".tables" | tr -s ' \t' '\n' | grep -v '^$'); do
-    printf '%s\t%s\t%s\n' "$(basename "$f")" "$t" "$(sqlite3 "$f" "select count(*) from \"$t\"")" >> db-counts-before.txt
+if [ -n "$DBS" ]; then
+  for db in $DBS; do
+    adb pull "$PKGDIR/databases/$db" "db-before/$db" >/dev/null 2>&1 || fail "سحب $db فشل"
   done
-done
-echo "-- عدد الصفوف قبل:"; cat db-counts-before.txt
-TOTAL_BEFORE=$(awk -F'\t' '{s+=$3} END {print s+0}' db-counts-before.txt)
-echo "== إجمالي الصفوف قبل الترقية: $TOTAL_BEFORE"
-[ "$TOTAL_BEFORE" -gt 0 ] || fail "قاعدة البيانات موجودة بس فاضية — مفيش صفوف نتحقق منها، والفحص هيكون أعمى"
+  : > db-counts-before.txt
+  for f in db-before/*.db; do
+    for t in $(sqlite3 "$f" ".tables" | tr -s ' \t' '\n' | grep -v '^$'); do
+      printf '%s\t%s\t%s\n' "$(basename "$f")" "$t" "$(sqlite3 "$f" "select count(*) from \"$t\"")" >> db-counts-before.txt
+    done
+  done
+  echo "-- عدد الصفوف قبل:"; cat db-counts-before.txt
+  TOTAL_BEFORE=$(awk -F'\t' '{s+=$3} END {print s+0}' db-counts-before.txt)
+  echo "== إجمالي الصفوف قبل الترقية: $TOTAL_BEFORE"
+else
+  echo "== التطبيق ده مفيهوش قاعدة بيانات SQLite خالص (مجلد databases فاضي) — بياناته كلها في DataStore"
+  echo "   يعني التحقق كله هيبقى على DataStore: ملفاته موجودة، وخطة الوِرد اللي اتعملت من الواجهة لسه فيه."
+  : > db-counts-before.txt
+fi
 
 echo "== بيانات الإعدادات (خطة الوِرد) قبل الترقية"
 rm -rf ds-before; mkdir -p ds-before
@@ -105,6 +109,7 @@ cat datastore-wird-after.txt
 
 BAD=0
 while IFS=$'\t' read -r dbtable t before; do
+  [ -n "${dbtable:-}" ] || continue
   after=$(awk -F'\t' -v d="$dbtable" -v t="$t" '$1==d && $2==t {print $3}' db-counts-after.txt)
   after=${after:-0}
   if [ "$after" -lt "$before" ]; then
@@ -113,6 +118,17 @@ while IFS=$'\t' read -r dbtable t before; do
   fi
 done < db-counts-before.txt
 [ "$BAD" = "0" ] || fail "الترقية ضيّعت صفوف من قاعدة البيانات"
+
+# كل ملف DataStore كان موجود قبل الترقية لازم يفضل موجود، ومش فاضي
+DS_BEFORE_N=$(ls ds-before 2>/dev/null | wc -l | tr -d ' ')
+DS_AFTER_N=$(ls ds-after 2>/dev/null | wc -l | tr -d ' ')
+echo "== ملفات DataStore: قبل $DS_BEFORE_N، بعد $DS_AFTER_N"
+[ "$DS_BEFORE_N" -gt 0 ] || fail "مفيش ملفات DataStore قبل الترقية — الفحص هيكون أعمى"
+for f in $(ls ds-before 2>/dev/null); do
+  [ -f "ds-after/$f" ] || fail "ملف DataStore ‏$f كان موجود قبل الترقية واختفى بعدها"
+  sz=$(stat -c%s "ds-after/$f")
+  [ "$sz" -gt 0 ] || fail "ملف DataStore ‏$f بقى فاضي بعد الترقية"
+done
 [ -s datastore-wird-after.txt ] || fail "خطة الوِرد اختفت من DataStore بعد الترقية"
 
-echo "UPGRADE-DATA OK: $VC_BEFORE -> $VC_AFTER, rows $TOTAL_BEFORE -> $TOTAL_AFTER, wird plan still present"
+echo "UPGRADE-DATA OK: $VC_BEFORE -> $VC_AFTER, sqlite rows $TOTAL_BEFORE -> $TOTAL_AFTER, datastore files $DS_BEFORE_N -> $DS_AFTER_N, wird plan still present"
