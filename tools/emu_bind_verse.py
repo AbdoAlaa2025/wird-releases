@@ -41,6 +41,30 @@ def dump(tag):
 def shot(name):
     sh(f"adb exec-out screencap -p > {os.path.join(OUT, name)}")
 
+CLASSES = ["PrayerWidgetReceiver", "WirdDoneWidgetReceiver", "TasbeehWidgetReceiver",
+           "PhClockWorldWidgetReceiver", "VerseDoneHalqaReceiver"]
+
+def aw_report(tag):
+    """dumpsys appwidget: are the five providers registered, and what is bound?
+
+    This separates a registration problem from a drawing problem without going through the sheet.
+    """
+    txt = sh("adb shell dumpsys appwidget")
+    save(f"aw-{tag}.txt", txt)
+    lines = txt.splitlines()
+    print(f"== dumpsys appwidget [{tag}]: {len(lines)} lines ==")
+    for c in CLASSES:
+        print(f"   provider {c}: {txt.count(c)} mention(s)")
+    shown = 0
+    for l in lines:
+        if "com.aladdinadv.wird" in l and shown < 30:
+            print("   |", l.strip()[:170])
+            shown += 1
+    return txt
+
+def aw_bound(txt):
+    return [l.strip() for l in txt.splitlines() if "com.aladdinadv.wird" in l and "appWidgetId" in l]
+
 def find(nodes, words):
     for n in nodes:
         low = n["label"].lower()
@@ -98,6 +122,7 @@ def main():
         print("::error::شيت الودجز ما فتحش"); return 1
     if not open_app():
         print("::error::وِرد مش موجود في شيت الودجز"); return 1
+    aw_report("providers")
     nodes = dump("list-start")
     g = grid(nodes)
     print(f"== grid: {g['id'] if g else 'none'} bounds={[g['x1'],g['y1'],g['x2'],g['y2']] if g else None}")
@@ -125,6 +150,8 @@ def main():
         if any("آية" in l or "اية" in l for l in labels(home)):
             print(f"== landed at y={ty}")
             break
+    with_widget = aw_report("with-widget")
+    print(f"== bound wird widgets: {len(aw_bound(with_widget))}")
     shot("shot-bind-1-before.png")
     before = labels(dump("bind-before"))
     print(f"== home before: {before[:12]}")
@@ -136,6 +163,8 @@ def main():
     sh(f"adb shell input tap {btn['cx']} {btn['cy']}"); time.sleep(4)
     shot("shot-bind-2-after.png")
     after = labels(dump("bind-after"))
+    after_txt = aw_report("after-tap")
+    print(f"== bound wird widgets after the tap: {len(aw_bound(after_txt))}")
     print(f"== home after: {after[:12]}")
     print(f"BIND: placed=True face_changed={before != after}")
     return 0 if before != after else 1

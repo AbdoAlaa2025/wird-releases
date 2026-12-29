@@ -99,6 +99,8 @@ jobs:
             shot-8-*.png
             shot-9-*.png
             aw-proof.txt
+            aw-*.txt
+            cmd-*.txt
             upgrade-*.txt
             prev.apk
           if-no-files-found: warn
