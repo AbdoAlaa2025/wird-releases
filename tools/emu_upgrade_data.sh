@@ -23,6 +23,20 @@ VC_BEFORE=$(adb shell dumpsys package $PKG | grep -m1 -o 'versionCode=[0-9]*' | 
 echo "== النسخة القديمة: $VC_BEFORE"
 [ -n "$VC_BEFORE" ] || fail "مقدرتش أقرا versionCode للنسخة القديمة"
 
+echo "== بنقفل شاشات أول فتح قبل أي تشغيل (زي مسار الودجتات)"
+PKGDIR=/data/data/$PKG
+UIDGID="$(adb shell stat -c '%u:%g' $PKGDIR 2>/dev/null | tr -d '\r')"
+if [ -n "$UIDGID" ]; then
+  adb shell mkdir -p $PKGDIR/shared_prefs 2>/dev/null || true
+  printf '%s\n' '<?xml version="1.0" encoding="utf-8" standalone="yes" ?>' '<map>' '    <int name="seen_code" value="9999" />' '</map>' > /tmp/p_whatsnew.xml
+  printf '%s\n' '<?xml version="1.0" encoding="utf-8" standalone="yes" ?>' '<map>' '    <boolean name="alafasy_offer_done" value="true" />' '</map>' > /tmp/p_prompts.xml
+  adb push /tmp/p_whatsnew.xml $PKGDIR/shared_prefs/wird_whatsnew.xml >/dev/null 2>&1 || true
+  adb push /tmp/p_prompts.xml $PKGDIR/shared_prefs/wird_prompts.xml >/dev/null 2>&1 || true
+  adb shell chown $UIDGID $PKGDIR/shared_prefs/wird_whatsnew.xml $PKGDIR/shared_prefs/wird_prompts.xml 2>/dev/null || true
+  adb shell chmod 660 $PKGDIR/shared_prefs/wird_whatsnew.xml $PKGDIR/shared_prefs/wird_prompts.xml 2>/dev/null || true
+  echo "   prefs written (owner $UIDGID)"
+fi
+
 echo "== بنعمل بيانات مستخدم حقيقية من جوه التطبيق (خطة وِرد)"
 OUTDIR=. python3 tools/emu_wird_seed.py || fail "بناء خطة وِرد في التطبيق فشل — مفيش بيانات نختبر بيها"
 adb shell input keyevent KEYCODE_HOME >/dev/null 2>&1; sleep 2
