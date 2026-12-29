@@ -67,15 +67,26 @@ else
 fi
 
 echo "== بيانات الإعدادات (خطة الوِرد) قبل الترقية"
-rm -rf ds-before; mkdir -p ds-before
-for f in $(adb shell "ls $PKGDIR/files/datastore 2>/dev/null" | tr -d '\r'); do
-  adb pull "$PKGDIR/files/datastore/$f" "ds-before/$f" >/dev/null 2>&1 || true
-done
+# The plan stores sura and ayah NUMBERS (WirdPlan: "Only numbers are stored"), so the marker for a
+# saved plan is the "sura" key in the blob - not a sura name, which is never written to storage.
+pull_ds() {
+  rm -rf "$1"; mkdir -p "$1"
+  for f in $(adb shell "ls $PKGDIR/files/datastore 2>/dev/null" | tr -d '\r'); do
+    adb pull "$PKGDIR/files/datastore/$f" "$1/$f" >/dev/null 2>&1 || true
+  done
+}
+has_plan() { grep -al '"sura"' "$1"/* 2>/dev/null | head -1; }
+
+pull_ds ds-before
+if [ -z "$(has_plan ds-before)" ]; then
+  echo "   مفيش خطة في DataStore لسه — بنستنى وبنسحب تاني"
+  sleep 6; pull_ds ds-before
+fi
 ls -l ds-before > datastore-before.txt 2>&1 || true
 cat datastore-before.txt
-grep -al 'الفاتحة' ds-before/* > datastore-wird-before.txt 2>/dev/null || true
+has_plan ds-before > datastore-wird-before.txt 2>/dev/null || true
 cat datastore-wird-before.txt
-[ -s datastore-wird-before.txt ] || fail "مفيش خطة وِرد في DataStore قبل الترقية — الاختبار هيكون أعمى"
+[ -s datastore-wird-before.txt ] || fail "مفيش خطة وِرد في DataStore قبل الترقية (مفيش مفتاح sura في أي ملف) — الاختبار هيكون أعمى"
 
 echo "== الترقية"
 adb install -r app.apk > upgrade-install-new.txt 2>&1 || { cat upgrade-install-new.txt; fail "الترقية فشلت"; }
@@ -100,12 +111,18 @@ echo "-- عدد الصفوف بعد:"; cat db-counts-after.txt
 TOTAL_AFTER=$(awk -F'\t' '{s+=$3} END {print s+0}' db-counts-after.txt)
 echo "== إجمالي الصفوف بعد الترقية: $TOTAL_AFTER"
 
-rm -rf ds-after; mkdir -p ds-after
-for f in $(adb shell "ls $PKGDIR/files/datastore 2>/dev/null" | tr -d '\r'); do
-  adb pull "$PKGDIR/files/datastore/$f" "ds-after/$f" >/dev/null 2>&1 || true
-done
-grep -al 'الفاتحة' ds-after/* > datastore-wird-after.txt 2>/dev/null || true
+pull_ds ds-after
+has_plan ds-after > datastore-wird-after.txt 2>/dev/null || true
 cat datastore-wird-after.txt
+
+echo "== التطبيق نفسه بعد الترقية: بنفتح شاشة وِردي ونشوف الخطة"
+adb shell am start -n $PKG/.MainActivity --es wird_route wird >/dev/null 2>&1 || true
+sleep 6
+adb shell uiautomator dump /sdcard/up.xml >/dev/null 2>&1 || true
+adb shell cat /sdcard/up.xml > ui-after-upgrade.xml 2>/dev/null || true
+grep -o 'المنجز اليوم[^"<]*' ui-after-upgrade.xml | head -3 > wird-plan-after-ui.txt || true
+cat wird-plan-after-ui.txt
+[ -s wird-plan-after-ui.txt ] || fail "شاشة وِردي بعد الترقية مش بتعرض المنجز اليوم — الخطة مش ظاهرة للمستخدم"
 
 BAD=0
 while IFS=$'\t' read -r dbtable t before; do
@@ -130,5 +147,6 @@ for f in $(ls ds-before 2>/dev/null); do
   [ "$sz" -gt 0 ] || fail "ملف DataStore ‏$f بقى فاضي بعد الترقية"
 done
 [ -s datastore-wird-after.txt ] || fail "خطة الوِرد اختفت من DataStore بعد الترقية"
+[ -s wird-plan-after-ui.txt ] || fail "الخطة في التخزين بس مش ظاهرة في شاشة وِردي بعد الترقية"
 
-echo "UPGRADE-DATA OK: $VC_BEFORE -> $VC_AFTER, sqlite rows $TOTAL_BEFORE -> $TOTAL_AFTER, datastore files $DS_BEFORE_N -> $DS_AFTER_N, wird plan still present"
+echo "UPGRADE-DATA OK: $VC_BEFORE -> $VC_AFTER, sqlite rows $TOTAL_BEFORE -> $TOTAL_AFTER, datastore files $DS_BEFORE_N -> $DS_AFTER_N, wird plan in storage and on screen"
