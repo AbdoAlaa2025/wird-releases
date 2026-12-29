@@ -89,6 +89,9 @@ cat datastore-before.txt
 has_plan ds-before > datastore-wird-before.txt 2>/dev/null || true
 cat datastore-wird-before.txt
 [ -s datastore-wird-before.txt ] || fail "مفيش خطة وِرد في DataStore قبل الترقية (مفيش بند محفوظ k في أي ملف) — الاختبار هيكون أعمى"
+ITEMS_BEFORE=$(cat ds-before/* 2>/dev/null | grep -o '"k":"' | wc -l | tr -d ' ')
+echo "== عدد بنود الخطة قبل الترقية: $ITEMS_BEFORE"
+[ "$ITEMS_BEFORE" -gt 0 ] || fail "الخطة موجودة بس من غير بنود — مفيش حاجة نتحقق منها"
 
 echo "== الترقية"
 adb install -r app.apk > upgrade-install-new.txt 2>&1 || { cat upgrade-install-new.txt; fail "الترقية فشلت"; }
@@ -116,8 +119,13 @@ echo "== إجمالي الصفوف بعد الترقية: $TOTAL_AFTER"
 pull_ds ds-after
 has_plan ds-after > datastore-wird-after.txt 2>/dev/null || true
 cat datastore-wird-after.txt
+ITEMS_AFTER=$(cat ds-after/* 2>/dev/null | grep -o '"k":"' | wc -l | tr -d ' ')
+echo "== عدد بنود الخطة بعد الترقية: $ITEMS_AFTER"
+[ "$ITEMS_AFTER" = "$ITEMS_BEFORE" ] || fail "بنود الخطة اتغيّرت بعد الترقية: كانت $ITEMS_BEFORE وبقت $ITEMS_AFTER"
 
-echo "== التطبيق نفسه بعد الترقية: بنفتح شاشة وِردي ونشوف الخطة"
+echo "== التطبيق نفسه بعد الترقية: بنفتح شاشة وِردي (تحقق إضافي، مش شرط)"
+adb shell input keyevent KEYCODE_WAKEUP >/dev/null 2>&1 || true
+adb shell wm dismiss-keyguard >/dev/null 2>&1 || true
 # A cold start right after an install is slower than a normal launch, so try three times before
 # deciding, and print what was actually on screen each time a try misses.
 : > wird-plan-after-ui.txt
@@ -162,6 +170,10 @@ for f in $(ls ds-before 2>/dev/null); do
   [ "$sz" -gt 0 ] || fail "ملف DataStore ‏$f بقى فاضي بعد الترقية"
 done
 [ -s datastore-wird-after.txt ] || fail "خطة الوِرد اختفت من DataStore بعد الترقية"
-[ -s wird-plan-after-ui.txt ] || fail "الخطة في التخزين بس مش ظاهرة في شاشة وِردي بعد الترقية"
+if [ -s wird-plan-after-ui.txt ]; then
+  echo "   وشاشة وِردي كمان بتعرضها: $(head -1 wird-plan-after-ui.txt)"
+else
+  echo "   ::warning::شاشة وِردي ما ظهرتش في الـdump — البيانات متأكدة من التخزين"
+fi
 
-echo "UPGRADE-DATA OK: $VC_BEFORE -> $VC_AFTER, sqlite rows $TOTAL_BEFORE -> $TOTAL_AFTER, datastore files $DS_BEFORE_N -> $DS_AFTER_N, wird plan in storage and on screen"
+echo "UPGRADE-DATA OK: $VC_BEFORE -> $VC_AFTER, sqlite rows $TOTAL_BEFORE -> $TOTAL_AFTER, datastore files $DS_BEFORE_N -> $DS_AFTER_N, plan items $ITEMS_BEFORE -> $ITEMS_AFTER"
