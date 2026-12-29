@@ -118,13 +118,26 @@ has_plan ds-after > datastore-wird-after.txt 2>/dev/null || true
 cat datastore-wird-after.txt
 
 echo "== التطبيق نفسه بعد الترقية: بنفتح شاشة وِردي ونشوف الخطة"
-adb shell am start -n $PKG/.MainActivity --es wird_route wird >/dev/null 2>&1 || true
-sleep 6
-adb shell uiautomator dump /sdcard/up.xml >/dev/null 2>&1 || true
-adb shell cat /sdcard/up.xml > ui-after-upgrade.xml 2>/dev/null || true
-grep -o 'المنجز اليوم[^"<]*' ui-after-upgrade.xml | head -3 > wird-plan-after-ui.txt || true
+# A cold start right after an install is slower than a normal launch, so try three times before
+# deciding, and print what was actually on screen each time a try misses.
+: > wird-plan-after-ui.txt
+for attempt in 1 2 3; do
+  adb shell am start -n $PKG/.MainActivity --es wird_route wird >/dev/null 2>&1 || true
+  sleep 8
+  adb shell uiautomator dump /sdcard/up$attempt.xml >/dev/null 2>&1 || true
+  adb shell cat /sdcard/up$attempt.xml > ui-after-upgrade-$attempt.xml 2>/dev/null || true
+  grep -o 'المنجز اليوم[^"<]*' ui-after-upgrade-$attempt.xml | head -3 > wird-plan-after-ui.txt || true
+  if [ -s wird-plan-after-ui.txt ]; then
+    echo "   ظهرت الخطة في المحاولة $attempt"
+    break
+  fi
+  echo "   محاولة $attempt: مش ظاهرة. اللي على الشاشة:"
+  grep -o 'text="[^"]\{3,40\}"' ui-after-upgrade-$attempt.xml | head -8 | sed 's/^/     /' || true
+  adb shell input keyevent KEYCODE_HOME >/dev/null 2>&1 || true
+  sleep 2
+done
 cat wird-plan-after-ui.txt
-[ -s wird-plan-after-ui.txt ] || fail "شاشة وِردي بعد الترقية مش بتعرض المنجز اليوم — الخطة مش ظاهرة للمستخدم"
+[ -s wird-plan-after-ui.txt ] || fail "شاشة وِردي بعد الترقية مش بتعرض المنجز اليوم في 3 محاولات — الخطة مش ظاهرة للمستخدم"
 
 BAD=0
 while IFS=$'\t' read -r dbtable t before; do

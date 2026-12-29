@@ -107,6 +107,8 @@ jobs:
             db-before/*
             db-after/*
             datastore-*.txt
+            wird-plan-after-ui.txt
+            ui-after-upgrade*.xml
             databases-list-*.txt
             upgrade-install-*.txt
           if-no-files-found: warn
