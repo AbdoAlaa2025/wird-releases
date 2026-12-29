@@ -8,8 +8,11 @@
 import os, re, subprocess, sys, time
 
 OUT = os.environ.get("OUTDIR", ".")
-LABELS = [w.strip() for w in os.environ.get(
-    "WIDGETS", "مواقيت الصلاة|وِردي الحالي (زر تم)|تسبيح سريع|آية اليوم (زر تم)").split("|") if w.strip()]
+DEFAULT = "مواقيت الصلاة|وِردي الحالي (زر تم)|تسبيح سريع|آية اليوم (زر تم)"
+# An empty WIDGETS is not a request for zero widgets: the workflow passes the input through even when
+# it is blank, and an empty list made this script print "placed=0/0" and exit 0 having placed nothing.
+_raw = os.environ.get("WIDGETS", "").strip() or DEFAULT
+LABELS = [w.strip() for w in _raw.split("|") if w.strip()]
 
 def sh(cmd, t=240):
     return subprocess.run(cmd, shell=True, capture_output=True, text=True, timeout=t).stdout
@@ -91,6 +94,9 @@ def place(label):
     return False
 
 def main():
+    if not LABELS:
+        print("::error::مفيش ودجتات محددة — الفحص هيكون أعمى")
+        return 1
     done = []
     for label in LABELS:
         print(f"== {label}")
