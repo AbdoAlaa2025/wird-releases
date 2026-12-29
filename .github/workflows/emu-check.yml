@@ -75,7 +75,7 @@ jobs:
           profile: pixel_6
           disable-animations: false
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
-          script: bash tools/${{ inputs.mode == 'widgets' && 'emu_widgets_only.sh' || 'emu_check.sh' }}
+          script: bash tools/${{ inputs.mode == 'widgets' && 'emu_widgets_only.sh' || (inputs.mode == 'bind' && 'emu_bind_verse.sh' || 'emu_check.sh') }}
         env:
           EXPECTED_VC: ${{ inputs.version }}
           WIDGETS: ${{ inputs.widgets }}
