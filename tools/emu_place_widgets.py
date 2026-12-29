@@ -194,8 +194,11 @@ def sheet_scroll():
     """الليستة في البيكر بتيجي تحت شريط البحث، والسحب من حرف الشاشة مابيحرّكهاش.
 
     السحب لازم يبدأ من جوّه الشيت نفسه (نص الشاشة) عشان اللانشر يعتبره تمرير للستة مش سحب ودجت.
+    بنعمل سحبين: واحد طويل من نص الشيت لفوق، وواحد قصير كمان، لأن الشيت بيمسك أول سحب أحيانًا.
     """
-    sh("adb shell input swipe 540 1800 540 800 400")
+    sh("adb shell input swipe 540 1500 540 450 600")
+    time.sleep(1)
+    sh("adb shell input swipe 540 1400 540 600 500")
     time.sleep(2)
 
 
@@ -239,7 +242,10 @@ def place_one(name, idx):
     target = None
     for i in range(30):
         nodes = dump(f"list-{idx}-{i}")
-        print(f"   page {i}: {sum(1 for n in nodes if 'widget' in n[0].lower())} widget nodes")
+        # نطبع كل أسماء الودجتات اللي على الصفحة: لو «آية اليوم» ظهرت في أي صفحة يبقى المشكلة سحب،
+        # ولو ماظهرتش خالص يبقى اللانشر مش بيضمها أصلًا — والفرق ده هو اللي بيحدد الخطوة الجاية.
+        labels = [n[0] for n in nodes if "وِرد" in n[0] and len(n[0]) < 60]
+        print(f"   page {i}: {sum(1 for n in nodes if 'widget' in n[0].lower())} widget nodes | labels={labels[:6]}")
         # The widget_name label (it carries the size in parentheses, «وِرد: آية اليوم (زر تم)») sits below the
         # preview; grabbing there is what actually starts the drag. The preview itself is under the picker's
         # search bar, and a gesture that starts there never reaches the widget.
