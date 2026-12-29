@@ -16,16 +16,22 @@ adb shell cmd appwidget grantbind --package com.aladdinadv.wird --user 0 >/dev/n
 LAUNCHER="$(adb shell cmd package resolve-activity --brief -c android.intent.category.HOME | tr -d '\r' | grep / | head -1 | cut -d/ -f1)"
 echo "launcher: ${LAUNCHER:-unknown}"
 
+echo "== ٠) بناء وِرد في التطبيق عشان ودجت «وِردي الحالي» يعرض البند وزرار «تم»"
+OUTDIR=. python3 tools/emu_wird_seed.py || echo "::warning::بناء الورد ما كملش - شوف shot-seed-*"
+adb shell input keyevent KEYCODE_HOME >/dev/null 2>&1; sleep 2
+
 echo "== ١) الودجتات الناقصة، كل واحد على شاشة نضيفة"
-WIDGETS="${WIDGETS:-آية اليوم (زر تم)|مواقيت الصلاة|تسبيح سريع}" RESIZE=0 OUTDIR=. \
+WIDGETS="${WIDGETS:-تسبيح سريع|آية اليوم (زر تم)|مواقيت الصلاة}" RESIZE=0 OUTDIR=. \
   python3 tools/emu_place_widgets.py || echo "::warning::بعض الودجتات ما اتحطتش - شوف shot-6-*"
 
 echo "== ٢) الاتنين بتوع الأزرار على نفس الشاشة، عشان لقطة واحدة تبيّن «قريتها» و«تم»"
 [ -n "$LAUNCHER" ] && adb shell pm clear "$LAUNCHER" >/dev/null 2>&1 && sleep 6
-KEEP_HOME=1 WIDGETS="آية اليوم (زر تم)|وِردي الحالي (زر تم)" RESIZE=0 OUTDIR=. \
+KEEP_HOME=1 WIDGETS="وِردي الحالي (زر تم)" RESIZE=0 OUTDIR=. \
   python3 tools/emu_place_widgets.py || echo "::warning::لقطة الزرارين ما كملتش - شوف shot-6-*"
 adb shell input keyevent KEYCODE_HOME >/dev/null 2>&1; sleep 3
+adb shell input keyevent KEYCODE_HOME >/dev/null 2>&1; sleep 2
 adb exec-out screencap -p > shot-9-both-buttons.png
+adb shell uiautomator dump /sdcard/f.xml >/dev/null 2>&1; adb shell cat /sdcard/f.xml > ui-final-home.xml 2>/dev/null || true
 
 adb shell dumpsys appwidget > aw-proof.txt 2>&1 || true
 echo "== إشارات التطبيق في dumpsys appwidget: $(grep -c 'com.aladdinadv.wird' aw-proof.txt)"

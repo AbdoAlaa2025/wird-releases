@@ -238,7 +238,7 @@ def place_one(name, idx):
         print(f"::warning::وِرد مش في القايمة لـ {name}")
         return False
     target = None
-    for i in range(14):
+    for i in range(30):
         nodes = dump(f"list-{idx}-{i}")
         print(f"   page {i}: {sum(1 for n in nodes if 'widget' in n[0].lower())} widget nodes")
         # The widget_name label (it carries the size in parentheses, «وِرد: آية اليوم (زر تم)») sits below the
