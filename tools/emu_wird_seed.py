@@ -92,13 +92,21 @@ if tab:
 else:
     print("   (مفيش تبويب ظاهر — إحنا بالفعل جوه شاشة وِردي بالراوت)")
 
-# بوب-أب «تسمع القرآن بدون نت؟» بيطلع بعد ثانية من الدخول، فبنقفله هنا قبل ما ندور على الخطة
-for k in range(4):
+# بوب-أب «تسمع القرآن بدون نت؟» بيطلع بعد ثانية من الدخول. الدوس على «لاحقًا» لوحده مش كفاية —
+# جرّبناه أربع مرات في تشغيلين والبوب فضل. فبعد الدوس بنضغط BACK، واللي بيقفل الـDialog في Compose
+# عن طريق onDismissRequest.
+for k in range(5):
     nodes = dump(f"plan-dlg-{k}")
     d = find(nodes, ["لاحقًا", "Later", "بعدين", "Not now", "تخطي", "Skip"])
     if not d:
         break
-    tap(d, "close dialog")
+    tap(d, "tap later")
+    time.sleep(1)
+    still = find(dump(f"plan-dlg-{k}b"), ["تسمع القرآن بدون نت", "Listen to the Quran offline"])
+    if still:
+        print("   dialog still up after the tap - pressing back")
+        sh("adb shell input keyevent KEYCODE_BACK")
+        time.sleep(2)
 
 PLANS = ["ختمة في ٣٠", "30-day khatma", "ختمة في 15", "15-day khatma", "جزء عمّ في ١٠"]
 plan = None
