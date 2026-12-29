@@ -24,6 +24,11 @@ echo "== ١) الودجتات الناقصة، كل واحد على شاشة ن�
 WIDGETS="${WIDGETS:-تسبيح سريع|آية اليوم (زر تم)|مواقيت الصلاة}" RESIZE=0 OUTDIR=. \
   python3 tools/emu_place_widgets.py || echo "::warning::بعض الودجتات ما اتحطتش - شوف shot-6-*"
 
+echo "== ١ب) اللي ما اتلقاش في البيكر: مسار الـpin من جوه التطبيق (requestPinAppWidget)"
+PIN_WIDGETS="آية اليوم|تسبيح سريع" OUTDIR=. python3 tools/emu_pin_widget.py || echo "::warning::مسار الـpin ما كملش - شوف shot-8-*"
+adb shell input keyevent KEYCODE_HOME >/dev/null 2>&1; sleep 3
+adb exec-out screencap -p > shot-8-home-after-pin.png
+
 echo "== ٢) الاتنين بتوع الأزرار على نفس الشاشة، عشان لقطة واحدة تبيّن «قريتها» و«تم»"
 [ -n "$LAUNCHER" ] && adb shell pm clear "$LAUNCHER" >/dev/null 2>&1 && sleep 6
 KEEP_HOME=1 WIDGETS="وِردي الحالي (زر تم)" RESIZE=0 OUTDIR=. \

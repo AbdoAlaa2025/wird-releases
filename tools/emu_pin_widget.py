@@ -58,7 +58,9 @@ def dismiss_popups():
     """أول فتح بيطلع جولة إرشاد وبوب-أب «تسمع القرآن بدون نت؟» — بيتقفلوا قبل أي تنقّل."""
     for i in range(8):
         nodes = dump(f"popup-{i}")
-        p = find(nodes, ["اقفل كل الإرشادات", "تخطي", "Skip", "لاحقًا", "Later", "مش دلوقتي", "Not now", "إغلاق", "Close"])
+        # «الأذان محتاج إذن الإشعارات» بيقف أول فتح بزرّين «بعدين» و«اسمح» — بنقفل بـ«بعدين».
+        p = find(nodes, ["اقفل كل الإرشادات", "Turn off all guidance", "تخطي", "Skip", "بعدين", "لاحقًا", "Later",
+                         "مش دلوقتي", "Not now", "إغلاق", "Close", "تمام", "Done"])
         if not p:
             return
         tap(p, "dismiss popup")
