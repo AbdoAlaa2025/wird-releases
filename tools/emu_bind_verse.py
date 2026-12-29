@@ -112,6 +112,15 @@ def try_scroll(tag, kind, g):
         for _ in range(4):
             sh("adb shell input keyevent KEYCODE_DPAD_DOWN")
             time.sleep(0.3)
+    elif kind == "edge":
+        # along the sheet's right padding, where no preview sits to swallow the gesture as a drag
+        sh(f"adb shell input swipe 1060 {bottom} 1060 {top} 800")
+    elif kind == "page":
+        for _ in range(3):
+            sh("adb shell input keyevent KEYCODE_PAGE_DOWN")
+            time.sleep(0.4)
+    elif kind == "end":
+        sh("adb shell input keyevent KEYCODE_MOVE_END")
     time.sleep(2)
     nodes = dump(tag)
     print(f"   [{kind}] labels={labels(nodes)[:8]}")
@@ -127,9 +136,12 @@ def main():
     g = grid(nodes)
     print(f"== grid: {g['id'] if g else 'none'} bounds={[g['x1'],g['y1'],g['x2'],g['y2']] if g else None}")
     print(f"== start labels: {labels(nodes)}")
+    for n in nodes:
+        if n["label"]:
+            print(f"   item y={n['y1']}..{n['y2']} x={n['x1']}..{n['x2']} :: {n['label'][:60]}")
 
     target = None
-    for kind in ("slow", "fast", "dpad", "slow", "fast", "slow"):
+    for kind in ("edge", "page", "end", "slow", "fast", "dpad", "edge", "edge"):
         nodes = try_scroll(f"list-{kind}", kind, g)
         target = find(nodes, NEEDLES)
         if target:
