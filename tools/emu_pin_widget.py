@@ -55,15 +55,27 @@ def shot(name):
 
 
 def dismiss_popups():
-    """أول فتح بيطلع جولة إرشاد وبوب-أب «تسمع القرآن بدون نت؟» — بيتقفلوا قبل أي تنقّل."""
-    for i in range(8):
+    """أول فتح بيقف على شاشة «لضبط التنبيهات» (صلاحيات) أو جولة إرشاد أو بوب-أب إذن — بنعدّيهم كلهم.
+
+    لو مفيش زرار تخطي ظاهر، الـBACK بيخرج من الشاشة؛ ولو التطبيق خرج كله بنرجّعه.
+    """
+    for i in range(10):
         nodes = dump(f"popup-{i}")
-        # «الأذان محتاج إذن الإشعارات» بيقف أول فتح بزرّين «بعدين» و«اسمح» — بنقفل بـ«بعدين».
-        p = find(nodes, ["اقفل كل الإرشادات", "Turn off all guidance", "تخطي", "Skip", "بعدين", "لاحقًا", "Later",
-                         "مش دلوقتي", "Not now", "إغلاق", "Close", "تمام", "Done"])
-        if not p:
+        if find(nodes, ["الإعدادات", "Settings"]):
             return
-        tap(p, "dismiss popup")
+        p = find(nodes, ["اقفل كل الإرشادات", "Turn off all guidance", "تخطي", "Skip", "بعدين", "لاحقًا", "Later",
+                         "مش دلوقتي", "Not now", "إغلاق", "Close", "تمام", "Done", "متابعة", "Continue"])
+        if p:
+            tap(p, "dismiss popup")
+            continue
+        sh("adb shell input keyevent KEYCODE_BACK")
+        time.sleep(2)
+        after = dump(f"popup-{i}-back")
+        if find(after, ["الإعدادات", "Settings"]):
+            return
+        if not any("وِرد" in n[0] or "Wird" in n[0] for n in after):
+            sh(f"adb shell monkey -p {PKG} -c android.intent.category.LAUNCHER 1 >/dev/null 2>&1")
+            time.sleep(6)
 
 
 def open_gallery():

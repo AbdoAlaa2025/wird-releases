@@ -54,16 +54,33 @@ def shot(name):
 sh(f"adb shell monkey -p {PKG} -c android.intent.category.LAUNCHER 1 >/dev/null 2>&1")
 time.sleep(7)
 
-# جولة الإرشاد وبوب-أب أول فتح بيقفوا قدام أي تنقّل
-for i in range(8):
+# أول فتح بيقف على شاشة «لضبط التنبيهات» (قايمة صلاحيات) أو جولة إرشاد أو بوب-أب إذن الإشعارات.
+# بنلفّ لحد ما نوصل لشاشة فيها الشريط السفلي: دوس «تخطي/بعدين/التالي» لو موجود، وإلا ارجع بـBACK،
+# ولو التطبيق خرج من الـBACK نرجّعه بالـmonkey.
+TABS = ["وِردي", "My Wird"]
+SKIPS = ["اقفل كل الإرشادات", "Turn off all guidance", "تخطي", "Skip", "بعدين", "لاحقًا", "Later",
+         "Not now", "مش دلوقتي", "إغلاق", "Close", "تمام", "Done", "متابعة", "Continue", "فهمت", "Got it"]
+reached = False
+for i in range(10):
     nodes = dump(f"popup-{i}")
-    # «الأذان محتاج إذن الإشعارات» بيقف أول فتح بزرّين «بعدين» و«اسمح» — بنقفل بـ«بعدين» ومندوسش «اسمح»
-    # عشان مانفتحش نافذة صلاحيات النظام في نص السكربت.
-    p = find(nodes, ["اقفل كل الإرشادات", "Turn off all guidance", "تخطي", "Skip", "بعدين", "لاحقًا", "Later",
-                     "Not now", "مش دلوقتي", "إغلاق", "Close", "تمام", "Done"])
-    if not p:
+    if find(nodes, TABS):
+        reached = True
         break
-    tap(p, "dismiss")
+    p = find(nodes, SKIPS)
+    if p:
+        tap(p, "dismiss")
+        continue
+    sh("adb shell input keyevent KEYCODE_BACK")
+    time.sleep(2)
+    after = dump(f"popup-{i}-back")
+    if find(after, TABS):
+        reached = True
+        break
+    if not any("وِرد" in n[0] or "Wird" in n[0] for n in after):
+        # التطبيق خرج — نرجّعه
+        sh(f"adb shell monkey -p {PKG} -c android.intent.category.LAUNCHER 1 >/dev/null 2>&1")
+        time.sleep(6)
+print("REACHED-HOME:", reached)
 
 # تبويب «وِردي» في الشريط السفلي
 nodes = dump("tabs")
