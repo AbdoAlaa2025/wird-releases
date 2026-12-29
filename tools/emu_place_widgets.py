@@ -191,6 +191,23 @@ def home_pkg():
             return line.split("/")[0]
     return ""
 
+def sheet_scroll():
+    """الليستة في البيكر بتيجي تحت شريط البحث، والسحب من حرف الشاشة مابيحرّكهاش.
+
+    السحب لازم يبدأ من جوّه الشيت نفسه (نص الشاشة) عشان اللانشر يعتبره تمرير للستة مش سحب ودجت.
+    """
+    sh("adb shell input swipe 540 1800 540 800 400")
+    time.sleep(2)
+
+
+def search_bar_bottom(tag):
+    """آخر y لشريط البحث في البيكر — أي كارت فوقه مش ممكن ينسحب."""
+    for (label, x1, y1, x2, y2, cls) in xml_nodes(tag):
+        if "EditText" in cls or label.strip() in ("بحث", "Search", "ابحث في الودجات"):
+            return y2
+    return 0
+
+
 def open_picker():
     sh("adb shell input keyevent KEYCODE_HOME"); time.sleep(3)
     for (x, y) in [(540, 1500), (540, 900), (900, 1400)]:
@@ -210,7 +227,7 @@ def open_app_widgets():
         if t:
             tap(t, "app"); time.sleep(4)
             return True
-        sh("adb shell input swipe 20 1900 20 500 300"); time.sleep(2)
+        sheet_scroll()
     return False
 
 def place_one(name, idx):
@@ -238,12 +255,27 @@ def place_one(name, idx):
                     break
         if target:
             break
-        sh("adb shell input swipe 20 1900 20 500 300"); time.sleep(2)
+        sheet_scroll()
     if not target:
         print(f"::warning::الودجت «{name}» مش موجود في القايمة")
         shot(f"shot-6-{idx}-notfound.png")
         return False
     print(f"   found: {target[0][:60]}")
+    bb = search_bar_bottom(f"list-{idx}-{i}")
+    if bb and target[2] < bb + 90:
+        print(f"   card sits under the search bar (y={target[2]} bar={bb}) - pulling the list down")
+        sh("adb shell input swipe 540 800 540 1250 400"); time.sleep(2)
+        moved = dump(f"list-{idx}-moved")
+        again = None
+        for n in moved:
+            if name in n[0] and n[2] > bb + 90:
+                again = n
+                break
+        if again:
+            target = again
+            print(f"   card moved clear of the bar: y={target[2]}")
+        else:
+            shot(f"shot-6-{idx}-under-bar.png")
     drag_to_home(target)
     time.sleep(3)
     slug = re.sub(r"[^0-9A-Za-z]+", "-", name)[:24].strip("-") or str(idx)
@@ -268,7 +300,7 @@ print("launcher:", launcher or "unknown")
 ok = 0
 for idx, name in enumerate(WIDGETS, start=1):
     print(f"[{idx}/{len(WIDGETS)}] {name}")
-    if launcher:
+    if launcher and os.environ.get("KEEP_HOME") != "1":
         sh(f"adb shell pm clear {launcher}"); time.sleep(6)
     if place_one(name, idx):
         ok += 1

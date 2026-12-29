@@ -20,6 +20,14 @@ on:
         description: "widget labels to place on the home screen, separated by | (optional)"
         required: false
         default: ""
+      mode:
+        description: "widgets = widget proof only (fast), full = the whole emulator check"
+        required: false
+        default: "full"
+      target:
+        description: "emulator target: google_apis = Pixel launcher, default = AOSP Launcher3"
+        required: false
+        default: "google_apis"
       prev_asset_id:
         description: "release asset id of the PREVIOUS signed APK, to prove the new one installs over it (optional)"
         required: false
@@ -62,12 +70,12 @@ jobs:
         uses: reactivecircus/android-emulator-runner@v2
         with:
           api-level: ${{ inputs.api }}
-          target: google_apis
+          target: ${{ inputs.target }}
           arch: x86_64
           profile: pixel_6
           disable-animations: false
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
-          script: bash tools/emu_check.sh
+          script: bash tools/${{ inputs.mode == 'widgets' && 'emu_widgets_only.sh' || 'emu_check.sh' }}
         env:
           EXPECTED_VC: ${{ inputs.version }}
           WIDGETS: ${{ inputs.widgets }}
@@ -89,6 +97,8 @@ jobs:
             shot-4-*.png
             shot-7-*.png
             shot-8-*.png
+            shot-9-*.png
+            aw-proof.txt
             upgrade-*.txt
             prev.apk
           if-no-files-found: warn

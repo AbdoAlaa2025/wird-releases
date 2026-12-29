@@ -1,0 +1,34 @@
+#!/usr/bin/env bash
+# مسار سريع لإثبات الودجت بس: تركيب النسخة، وبعدين تحطيط الودجتات على الشاشة الرئيسية ولقطات.
+# (الفحص الكامل في emu_check.sh — ده بيشيل الريستارت والترقية عشان نجرب التحطيط بسرعة.)
+set -u
+fail() { echo "::error::$1"; exit 1; }
+
+adb wait-for-device
+adb shell settings put global hide_error_dialogs 1
+adb shell input keyevent KEYCODE_WAKEUP >/dev/null 2>&1 || true
+adb shell wm dismiss-keyguard >/dev/null 2>&1 || true
+
+adb install -r app.apk || fail "تركيب النسخة فشل"
+adb shell dumpsys package com.aladdinadv.wird | grep -m2 -E "versionCode=|versionName=" | tr -d '\r'
+adb shell cmd appwidget grantbind --package com.aladdinadv.wird --user 0 >/dev/null 2>&1 || true
+
+LAUNCHER="$(adb shell cmd package resolve-activity --brief -c android.intent.category.HOME | tr -d '\r' | grep / | head -1 | cut -d/ -f1)"
+echo "launcher: ${LAUNCHER:-unknown}"
+
+echo "== ١) الودجتات الناقصة، كل واحد على شاشة نضيفة"
+WIDGETS="${WIDGETS:-آية اليوم (زر تم)|مواقيت الصلاة|تسبيح سريع}" RESIZE=0 OUTDIR=. \
+  python3 tools/emu_place_widgets.py || echo "::warning::بعض الودجتات ما اتحطتش - شوف shot-6-*"
+
+echo "== ٢) الاتنين بتوع الأزرار على نفس الشاشة، عشان لقطة واحدة تبيّن «قريتها» و«تم»"
+[ -n "$LAUNCHER" ] && adb shell pm clear "$LAUNCHER" >/dev/null 2>&1 && sleep 6
+KEEP_HOME=1 WIDGETS="آية اليوم (زر تم)|وِردي الحالي (زر تم)" RESIZE=0 OUTDIR=. \
+  python3 tools/emu_place_widgets.py || echo "::warning::لقطة الزرارين ما كملتش - شوف shot-6-*"
+adb shell input keyevent KEYCODE_HOME >/dev/null 2>&1; sleep 3
+adb exec-out screencap -p > shot-9-both-buttons.png
+
+adb shell dumpsys appwidget > aw-proof.txt 2>&1 || true
+echo "== إشارات التطبيق في dumpsys appwidget: $(grep -c 'com.aladdinadv.wird' aw-proof.txt)"
+grep -o 'com\.aladdinadv\.wird[^ ]*Receiver' aw-proof.txt | sort -u || true
+ls -l shot-6-*.png shot-9-*.png 2>/dev/null || true
+echo "WIDGETS-ONLY: done"
