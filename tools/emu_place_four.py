@@ -58,11 +58,17 @@ def open_picker():
         w = find(nodes, ["widgets", "الودجات", "أدوات"])
         if w:
             sh(f"adb shell input tap {w['cx']} {w['cy']}"); time.sleep(4)
-            nodes = dump("picker")
-            t = find(nodes, ["وِرد", "wird"])
-            if t:
-                sh(f"adb shell input tap {t['cx']} {t['cy']}"); time.sleep(4)
-                return True
+            # The app's own row can be below the fold in the widget sheet, so scroll for it instead of
+            # giving up on the first screenful (that is why the earlier runs said "menu did not open"
+            # while the menu was in fact open with "Widgets" on it).
+            for _ in range(8):
+                nodes = dump("picker")
+                t = find(nodes, ["وِرد", "wird"])
+                if t:
+                    sh(f"adb shell input tap {t['cx']} {t['cy']}"); time.sleep(4)
+                    return True
+                sh("adb shell input swipe 1060 2200 1060 600 800"); time.sleep(2)
+            print("   الشيت فتح بس صف «وِرد» مش موجود فيه")
         sh("adb shell input keyevent KEYCODE_BACK"); time.sleep(2)
     return False
 
