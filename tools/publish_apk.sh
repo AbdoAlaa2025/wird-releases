@@ -129,12 +129,18 @@ if [ -n "${DELTA_FROM:-}" ]; then
   DFROM="$(python3 -c 'import json,sys;print(json.load(open(sys.argv[1]))["patch_bytes"])' "$tmp/delta.json")"
   PATCH_NAME="wird-$(echo "$DELTA_FROM" | sed 's/.*vc//')-to-$(echo "$TAG" | sed 's/.*vc//').delta"
   cp "$tmp/delta.bin" "$tmp/$PATCH_NAME"
-  python3 - "$tmp/patches.json" "$PATCH_NAME" "$DFROM" "$APK_SHA256" "$tmp/delta.bin" "$REPO" "$TAG" <<'PY'
+  FROMVC="$(printf '%s' "$DELTA_FROM" | sed -nE 's/.*-vc([0-9]+)$/\1/p')"
+  [ -n "$FROMVC" ] || { echo "::error::مش قادر أقرا رقم النسخة القديمة من $DELTA_FROM" >&2; exit 1; }
+  # fromVersionCode و baseSha256 مش تفاصيل تجميل: التطبيق بيقرا fromVersionCode بـgetInt، ولو مفيش المفتاح
+  # الـparse كله بيرجع null والتحديث بيموت بـ«الملف مش مطابق» من غير ما ينزّل حاجة. ده اللي حصل في 0.47.79.
+  python3 - "$tmp/patches.json" "$PATCH_NAME" "$DFROM" "$APK_SHA256" "$tmp/delta.bin" "$REPO" "$TAG" "$prev" "$FROMVC" <<'PY'
 import json,sys,hashlib,os
-out,name,size,newsha,path,repo,tag=sys.argv[1:8]
+out,name,size,newsha,path,repo,tag,prev,fromvc=sys.argv[1:10]
 h=hashlib.sha256(open(path,'rb').read()).hexdigest()
+base=hashlib.sha256(open(prev,'rb').read()).hexdigest()
 json.dump([{"name":name,"url":"https://github.com/%s/releases/download/%s/%s"%(repo,tag,name),
-            "size":int(size),"sha256":h,"to_sha256":newsha}],open(out,'w'),ensure_ascii=False,indent=1)
+            "size":int(size),"sha256":h,"to_sha256":newsha,
+            "fromVersionCode":int(fromvc),"baseSha256":base}],open(out,'w'),ensure_ascii=False,indent=1)
 PY
   cat "$tmp/patches.json"; echo
   PATCHES_FILE="$tmp/patches.json"
@@ -146,6 +152,9 @@ echo "— تجهيز version.json (التطبيق بيقراه من releases/lat
 python3 "$HERE/make_version_json.py" --apk "$APK" --tag "$TAG" --repo "$REPO" \
         ${NOTES_AR:+--notes "$NOTES_AR"} ${PATCHES_FILE:+--patches-file "$PATCHES_FILE"} > "$tmp/version.json" || { echo "::error::مقدرتش أبني version.json" >&2; exit 8; }
 cat "$tmp/version.json"; echo
+# حارس: الفيد لازم يكون قابل للقراءة بالتطبيق نفسه (نفس قواعد UpdateRules.parse)، مش JSON صالح وخلاص.
+python3 "$HERE/check_version_json.py" "$tmp/version.json" \
+  || { echo "::error::version.json التطبيق مش قادر يقراه — النشر اتوقف" >&2; exit 8; }
 VC="$(python3 -c 'import json,sys;print(json.load(open(sys.argv[1]))["versionCode"])' "$tmp/version.json")"
 # الحارس: الرقم جوه الـAPK لازم يطابق الرقم اللي في التاج. من غيره ممكن يتنشر ملف قديم تحت رقم جديد،
 # والمستخدم يشوف «الحزمة خاطئة» أو نسخة مكتوب عليها رقم مش بتاعها.
