@@ -10,7 +10,7 @@
  "apkUrl": "https://github.com/AbdoAlaa2025/wird-releases/releases/download/v0.47.79-vc529/wird-529-signed.apk",
  "apk": "https://github.com/AbdoAlaa2025/wird-releases/releases/download/v0.47.79-vc529/wird-529-signed.apk",
  "size": 163277006,
- "publishedAt": "2026-12-30T03:09:43+02:00",
+ "publishedAt": "2026-12-31T00:51:15+02:00",
  "notes_ar": "- ودجت «آية اليوم»: نص الآية بقى هو الأكبر في الكارت. بيكبر لحد ٤٤sp وبيصغر لحد ١٦sp حسب طول الآية، ومساحته بقت أكتر من نص الكارت، و«آية اليوم» فضل عنوان صغير فوق، وزر «تم» بقى أصغر وأرفع.\n- زر «تم» على ودجت «آية اليوم» بقى يغيّر الآية على طول بعد الدوسة. قبل كده الحالة كانت بتتسجّل لكن وش الودجت كان بيفضل زي ما هو لحد نص ساعة، فالزر كان بيبان مش شغّال.\n- معرض الودجز جوه التطبيق بقى يعرض شكل الودجت اللي بيتحطّ فعلًا.",
  "patches": [
   {
@@ -18,7 +18,9 @@
    "url": "https://github.com/AbdoAlaa2025/wird-releases/releases/download/v0.47.79-vc529/wird-521-to-529.delta",
    "size": 13484841,
    "sha256": "1fbb2bb68c5e7a9a70489f4404a063df3d456514ebac1b9dcc040d02aa59e14d",
-   "to_sha256": "7811d48bc70c3225688945c9cdc9f8218d54189fd43ca1c71657716e79567626"
+   "to_sha256": "7811d48bc70c3225688945c9cdc9f8218d54189fd43ca1c71657716e79567626",
+   "fromVersionCode": 521,
+   "baseSha256": "bb26a426b57ccdddf6b98118777addce310292294d513af2ae721579232071d3"
   }
  ]
 }
