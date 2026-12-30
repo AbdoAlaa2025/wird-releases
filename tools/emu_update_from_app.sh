@@ -48,6 +48,23 @@ if best: print(best[1],best[2])
 PY
 }
 
+echo "== قفل نوافذ أول فتح (إشعارات/جديد/تخطي) عشان الرئيسية تبان"
+for i in $(seq 1 12); do
+  dump ui-first-$i.xml
+  T=""
+  for L in 'بعدين' 'تخطي' 'ليس الآن' 'Skip' 'Later' 'Not now' 'تم' 'موافق'; do
+    T="$(hit ui-first-$i.xml "$L")"
+    [ -n "$T" ] && break
+  done
+  if [ -n "$T" ]; then
+    echo "   قفلت نافذة عند $T (محاولة $i)"
+    adb shell input tap $T; sleep 2
+  else
+    break
+  fi
+done
+adb exec-out screencap -p > shot-update-home.png 2>/dev/null
+
 echo "== مستني بانر التحديث «حدّث الآن»"
 TAPPED=0
 for i in $(seq 1 40); do
