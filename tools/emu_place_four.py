@@ -91,7 +91,9 @@ def place(label):
             print(f"   [{label}] محاولة {attempt}: الودجت مش موجود في اللستة")
             sh("adb shell input keyevent KEYCODE_BACK"); time.sleep(1)
             continue
-        for ty in (1100, 1700, 700, 1400):
+        # 1100 and 1700 sit on the launcher's default icons on a fresh emulator and a drop there can
+        # be refused; 800 and 2100 are clear on that image.
+        for ty in (800, 2100, 1100, 1700, 700, 1400):
             sh(f"adb shell input draganddrop {n['cx']} {n['cy']} 540 {ty} 2000"); time.sleep(4)
             home(); time.sleep(2)
             if find(dump("home"), [label]):
