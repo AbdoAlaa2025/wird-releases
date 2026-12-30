@@ -22,7 +22,7 @@ adb shell dumpsys appwidget 2>/dev/null | grep -c "$PKG/" | tr -d '\r' | sed 's/
 adb shell dumpsys appwidget 2>/dev/null | grep -o "$PKG/[A-Za-z0-9_.]*" | sort -u | sed 's/^/   /' > aw-providers.txt
 cat aw-providers.txt
 
-dump() { adb shell uiautomator dump /tmp/ui.xml >/dev/null 2>&1; adb pull /tmp/ui.xml /tmp/ui.xml >/dev/null 2>&1; }
+dump() { adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1; adb pull /sdcard/ui.xml /tmp/ui.xml >/dev/null 2>&1; }
 tap_text() {
   local label="$1" tries="${2:-12}"
   for i in $(seq 1 "$tries"); do

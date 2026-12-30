@@ -19,7 +19,10 @@ UI = "/tmp/ui.xml"
 
 
 def load(path=UI):
-    root = ET.parse(path).getroot()
+    try:
+        root = ET.parse(path).getroot()
+    except Exception:
+        return []
     parent = {c: p for p in root.iter() for c in p}
     nodes = []
     for n in root.iter("node"):
