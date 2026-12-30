@@ -5,11 +5,11 @@
  "local_build_reason": "no CI minutes / builds run locally",
  "repo": "AbdoAlaa2025/wird-releases",
  "has_tests": true,
- "tests_count": 2656,
+ "tests_count": 2669,
  "tests_cmd": "./gradlew :app:testReleaseUnitTest -PnoMinify",
  "build_cmd": "./gradlew :app:assembleRelease -PnoMinify",
- "log_url": "https://raw.githubusercontent.com/AbdoAlaa2025/wird-releases/main/docs/build-521.log",
+ "log_url": "https://raw.githubusercontent.com/AbdoAlaa2025/wird-releases/main/docs/build-529.log",
  "dirty_files": [],
- "apk_sha256": "bb26a426b57ccdddf6b98118777addce310292294d513af2ae721579232071d3",
- "ran_at": "2026-12-28T02:24:33Z"
+ "apk_sha256": "7811d48bc70c3225688945c9cdc9f8218d54189fd43ca1c71657716e79567626",
+ "ran_at": "2026-12-30T01:08:01Z"
 }
