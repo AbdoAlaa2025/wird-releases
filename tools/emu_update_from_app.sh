@@ -48,38 +48,30 @@ if best: print(best[1],best[2])
 PY
 }
 
-echo "== قفل نوافذ أول فتح (إشعارات/جديد/تخطي) عشان الرئيسية تبان"
-for i in $(seq 1 12); do
-  dump ui-first-$i.xml
-  T=""
-  for L in 'بعدين' 'تخطي' 'ليس الآن' 'Skip' 'Later' 'Not now' 'تم' 'موافق'; do
-    T="$(hit ui-first-$i.xml "$L")"
-    [ -n "$T" ] && break
-  done
-  if [ -n "$T" ]; then
-    echo "   قفلت نافذة عند $T (محاولة $i)"
-    adb shell input tap $T; sleep 2
-  else
-    break
-  fi
-done
-adb exec-out screencap -p > shot-update-home.png 2>/dev/null
-
-echo "== مستني بانر التحديث «حدّث الآن»"
+echo "== مستني الرئيسية والبانر (وقافل أي نافذة أول فتح في السكة)"
 TAPPED=0
-for i in $(seq 1 40); do
+for i in $(seq 1 70); do
   dump ui-update-$i.xml
   P="$(hit ui-update-$i.xml 'حدّث الآن')"
-  if [ -z "$P" ]; then P="$(hit ui-update-$i.xml 'Update now')"; fi
+  [ -z "$P" ] && P="$(hit ui-update-$i.xml 'Update now')"
   if [ -n "$P" ]; then
     adb exec-out screencap -p > shot-update-banner.png 2>/dev/null
     echo "   البانر ظهر بعد ${i} محاولة — دوس عند $P"
     adb shell input tap $P
     TAPPED=1; break
   fi
+  D=""
+  for L in 'بعدين' 'تخطي' 'ليس الآن' 'Skip' 'Later' 'Not now' 'تم'; do
+    D="$(hit ui-update-$i.xml "$L")"
+    [ -n "$D" ] && break
+  done
+  if [ -n "$D" ]; then
+    echo "   قفلت نافذة عند $D (محاولة $i)"
+    adb shell input tap $D
+  fi
   sleep 3
 done
-[ "$TAPPED" = "1" ] || { dump ui-update-final.xml; adb exec-out screencap -p > shot-update-nobanner.png; grep -o 'text="[^"]*"' ui-update-final.xml | head -40; fail "البانر ما ظهرش — التطبيق ما لقاش تحديث أو ما قدرش يقرا version.json"; }
+[ "$TAPPED" = "1" ] || { adb exec-out screencap -p > shot-update-nobanner.png; grep -o 'text="[^"]*"' ui-update-70.xml | grep -v 'text=""' | head -30; fail "البانر ما ظهرش — التطبيق ما لقاش تحديث أو ما قدرش يقرا version.json"; }
 
 echo "== مستني شاشة التثبيت بتاعة النظام"
 INSTALLED=0
