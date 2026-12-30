@@ -75,7 +75,7 @@ jobs:
           profile: pixel_6
           disable-animations: false
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
-          script: bash tools/${{ inputs.mode == 'widgets' && 'emu_widgets_only.sh' || (inputs.mode == 'bind' && 'emu_bind_verse.sh' || (inputs.mode == 'upgrade' && 'emu_upgrade_data.sh' || (inputs.mode == 'update' && 'emu_update_from_app.sh' || (inputs.mode == 'four' && 'emu_four_widgets.sh' || 'emu_check.sh')))) }}
+          script: bash tools/${{ inputs.mode == 'widgets' && 'emu_widgets_only.sh' || (inputs.mode == 'bind' && 'emu_bind_verse.sh' || (inputs.mode == 'upgrade' && 'emu_upgrade_data.sh' || (inputs.mode == 'update' && 'emu_update_from_app.sh' || (inputs.mode == 'pin' && 'emu_pin_widgets.sh' || (inputs.mode == 'four' && 'emu_four_widgets.sh' || 'emu_check.sh'))))) }}
         env:
           EXPECTED_VC: ${{ inputs.version }}
           WIDGETS: ${{ inputs.widgets }}
@@ -116,4 +116,8 @@ jobs:
             ui-inst-*.xml
             ui-inst2.xml
             ui-after-*.xml
+            shot-pin-*.png
+            aw-pin.txt
+            aw-providers.txt
+            aw-instances.txt
           if-no-files-found: warn

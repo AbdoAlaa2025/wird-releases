@@ -1,0 +1,102 @@
+#!/usr/bin/env bash
+# إثبات إن الودجت بتنزل على الهوم من جوه التطبيق نفسه (requestPinAppWidget) — المسار اللي مش محتاج سحب
+# من لستة اللانشر. بنفتح المعرض، وبنضيف الخمسة واحد واحد، وبنعدّ اللي نزل فعلًا.
+set -u
+fail() { echo "::error::$1"; exit 1; }
+PKG=com.aladdinadv.wird
+export OUTDIR=.
+
+adb wait-for-device
+adb shell settings put global hide_error_dialogs 1 >/dev/null 2>&1
+adb shell input keyevent KEYCODE_WAKEUP >/dev/null 2>&1 || true
+adb shell wm dismiss-keyguard >/dev/null 2>&1 || true
+
+[ -f app.apk ] || fail "مفيش app.apk"
+adb install -r app.apk || fail "التركيب فشل"
+adb shell dumpsys package $PKG | grep -m2 -E "versionCode=|versionName=" | tr -d '\r'
+adb shell pm grant $PKG android.permission.POST_NOTIFICATIONS >/dev/null 2>&1 || true
+adb logcat -c >/dev/null 2>&1 || true
+
+echo "== providers المسجّلة عند النظام"
+adb shell dumpsys appwidget 2>/dev/null | grep -c "$PKG/" | tr -d '\r' | sed 's/^/   providers: /'
+adb shell dumpsys appwidget 2>/dev/null | grep -o "$PKG/[A-Za-z0-9_.]*" | sort -u | sed 's/^/   /' > aw-providers.txt
+cat aw-providers.txt
+
+dump() { adb shell uiautomator dump /tmp/ui.xml >/dev/null 2>&1; adb pull /tmp/ui.xml /tmp/ui.xml >/dev/null 2>&1; }
+tap_text() {
+  local label="$1" tries="${2:-12}"
+  for i in $(seq 1 "$tries"); do
+    dump
+    P="$(python3 tools/emu_pin_widgets.py find "$label" 2>/dev/null)"
+    if [ -n "$P" ]; then adb shell input tap $P; return 0; fi
+    adb shell input swipe 540 1800 540 900 300 >/dev/null 2>&1
+    sleep 1
+  done
+  return 1
+}
+
+echo "== فتح التطبيق وقفل نوافذ أول فتح"
+adb shell monkey -p $PKG -c android.intent.category.LAUNCHER 1 >/dev/null 2>&1
+sleep 6
+for i in $(seq 1 10); do
+  dump
+  D=""
+  for L in 'بعدين' 'تخطي' 'ليس الآن' 'تم' 'قفل'; do
+    D="$(python3 tools/emu_pin_widgets.py find "$L" 2>/dev/null)"
+    [ -n "$D" ] && break
+  done
+  [ -z "$D" ] && break
+  adb shell input tap $D; sleep 2
+done
+adb exec-out screencap -p > shot-pin-home.png 2>/dev/null
+
+echo "== الإعدادات ← الودجت"
+tap_text 'الإعدادات' 10 || { dump; python3 tools/emu_pin_widgets.py texts | head -30; fail "مش لاقي الإعدادات"; }
+sleep 3
+tap_text 'الودجت وإزاي تضيفها' 12 || { dump; python3 tools/emu_pin_widgets.py texts | head -30; fail "مش لاقي كارت الودجت"; }
+sleep 4
+adb exec-out screencap -p > shot-pin-gallery.png 2>/dev/null
+
+pin_one() {
+  local name="$1" provider="$2"
+  echo "— $name"
+  for attempt in 1 2 3 4 5 6; do
+    dump
+    P="$(python3 tools/emu_pin_widgets.py add-under "$name" 2>/dev/null)"
+    if [ -n "$P" ]; then
+      adb shell input tap $P
+      sleep 4
+      # تأكيد اللانشر: «أضف تلقائيًا» أو «Add automatically» أو «إضافة»
+      for k in 1 2 3 4 5 6; do
+        dump
+        C="$(python3 tools/emu_pin_widgets.py find 'أضف تلقائيًا' 2>/dev/null)"
+        [ -z "$C" ] && C="$(python3 tools/emu_pin_widgets.py find 'Add automatically' 2>/dev/null)"
+        [ -z "$C" ] && C="$(python3 tools/emu_pin_widgets.py find 'إضافة' 2>/dev/null)"
+        if [ -n "$C" ]; then adb shell input tap $C; sleep 5; break; fi
+        sleep 2
+      done
+      break
+    fi
+    adb shell input swipe 540 1800 540 900 300 >/dev/null 2>&1
+    sleep 1
+  done
+  adb logcat -d -s WIRD_WIDGET:* 2>/dev/null | grep -E "pin (request|result)" | tail -3 | sed 's/^/     /'
+}
+
+pin_one 'وِردي الحالي (تم)' 'WirdDoneWidgetReceiver'
+pin_one 'آية اليوم (تم)' 'halqa.VerseDoneHalqaReceiver'
+pin_one 'مواقيت الصلاة (طولية)' 'PrayerWidgetReceiver'
+pin_one 'تسبيح سريع' 'TasbeehWidgetReceiver'
+pin_one 'ساعة القاهرة ومكة' 'photo.PhClockWorldWidgetReceiver'
+
+sleep 3
+adb exec-out screencap -p > shot-pin-after.png 2>/dev/null
+echo "== نتيجة الـpin من اللوج"
+adb logcat -d -s WIRD_WIDGET:* 2>/dev/null | grep -E "pin request|pin result" | tr -d '\r' | tee aw-pin.txt
+echo "== الودجت اللي على الهوم دلوقتي"
+adb shell dumpsys appwidget 2>/dev/null | grep -E "provider=|appWidgetId=" | tr -d '\r' | tee aw-instances.txt | head -30
+
+PLACED=$(grep -c "pin result=added" aw-pin.txt 2>/dev/null || echo 0)
+echo "PIN-RESULT: placed=$PLACED of 5"
+[ "$PLACED" -ge 1 ] || fail "ولا ودجت نزلت من جوه التطبيق"
+echo "PIN-PROOF: PASS placed=$PLACED"
