@@ -13,14 +13,19 @@ adb shell wm dismiss-keyguard >/dev/null 2>&1 || true
 
 [ -f app.apk ] || fail "مفيش app.apk"
 adb install -r app.apk || fail "التركيب فشل"
-adb shell dumpsys package $PKG | grep -m2 -E "versionCode=|versionName=" | tr -d '\r'
+VC_LINE="$(adb shell dumpsys package $PKG | grep -m1 versionCode | tr -d '\r')"
+echo "   $VC_LINE"
+[ -n "$VC_LINE" ] || fail "التطبيق مش مركّب بعد المحاولة"
 adb shell pm grant $PKG android.permission.POST_NOTIFICATIONS >/dev/null 2>&1 || true
 adb logcat -c >/dev/null 2>&1 || true
 
+# providers بتتسجّل عند أول استعلام من النظام، فبنسأل بعد ما نفتح التطبيق مرة
+adb shell monkey -p $PKG -c android.intent.category.LAUNCHER 1 >/dev/null 2>&1
+sleep 8
 echo "== providers المسجّلة عند النظام"
-adb shell dumpsys appwidget 2>/dev/null | grep -c "$PKG/" | tr -d '\r' | sed 's/^/   providers: /'
-adb shell dumpsys appwidget 2>/dev/null | grep -o "$PKG/[A-Za-z0-9_.]*" | sort -u | sed 's/^/   /' > aw-providers.txt
-cat aw-providers.txt
+adb shell dumpsys appwidget 2>/dev/null | grep -o "$PKG/[A-Za-z0-9_.]*" | sort -u > aw-providers.txt
+echo "   providers: $(wc -l < aw-providers.txt)"
+sed 's/^/   /' aw-providers.txt
 
 dump() { adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1; adb pull /sdcard/ui.xml /tmp/ui.xml >/dev/null 2>&1; }
 tap_text() {
@@ -35,9 +40,7 @@ tap_text() {
   return 1
 }
 
-echo "== فتح التطبيق وقفل نوافذ أول فتح"
-adb shell monkey -p $PKG -c android.intent.category.LAUNCHER 1 >/dev/null 2>&1
-sleep 6
+echo "== قفل نوافذ أول فتح"
 for i in $(seq 1 10); do
   dump
   D=""
@@ -51,8 +54,13 @@ done
 adb exec-out screencap -p > shot-pin-home.png 2>/dev/null
 
 echo "== الإعدادات ← الودجت"
-tap_text 'الإعدادات' 10 || { dump; python3 tools/emu_pin_widgets.py texts | head -30; fail "مش لاقي الإعدادات"; }
-sleep 3
+dump
+if python3 tools/emu_pin_widgets.py find 'الودجت وإزاي تضيفها' >/dev/null 2>&1; then
+  echo "   إحنا في الإعدادات خلاص"
+else
+  tap_text 'الإعدادات' 10 || { dump; python3 tools/emu_pin_widgets.py texts | head -40; fail "مش لاقي الإعدادات"; }
+  sleep 3
+fi
 tap_text 'الودجت وإزاي تضيفها' 12 || { dump; python3 tools/emu_pin_widgets.py texts | head -30; fail "مش لاقي كارت الودجت"; }
 sleep 4
 adb exec-out screencap -p > shot-pin-gallery.png 2>/dev/null
