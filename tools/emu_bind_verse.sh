@@ -32,6 +32,9 @@ echo "== بناء وِرد في التطبيق (عشان ودجت «وِردي �
 OUTDIR=. python3 tools/emu_wird_seed.py || echo "::warning::بناء الورد ما كملش - شوف shot-seed-*"
 adb shell input keyevent KEYCODE_HOME >/dev/null 2>&1; sleep 2
 
+# WIDGETS (the workflow input) doubles as the label word to look for, so the same proven path can
+# place any of the five widgets, not only the ayah.
+if [ -n "${WIDGETS:-}" ]; then export WIDGET_NEEDLE="$WIDGETS"; fi
 echo "== bind بأمر النظام + لقطة قبل/بعد دوسة «تم»"
 OUTDIR=. python3 tools/emu_bind_verse.py || echo "::warning::bind ما كملش - شوف cmd-appwidget-help.txt"
 

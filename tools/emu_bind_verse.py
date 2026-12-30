@@ -9,7 +9,9 @@
 import os, re, subprocess, sys, time
 
 OUT = os.environ.get("OUTDIR", ".")
-NEEDLES = ["آية", "اية"]
+# Default is the ayah widget; any widget can go through the same path by setting WIDGET_NEEDLE and
+# WIDGET_CLASS (the label word the picker shows, and the receiver class).
+NEEDLES = [os.environ.get("WIDGET_NEEDLE", "آية")]
 
 def sh(cmd, t=240):
     return subprocess.run(cmd, shell=True, capture_output=True, text=True, timeout=t).stdout
