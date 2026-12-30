@@ -19,6 +19,10 @@ BEFORE="$(adb shell dumpsys package $PKG | grep -m1 versionCode | tr -d '\r' | s
 echo "UPDATE-BASE: versionCode=$BEFORE"
 [ -n "$BEFORE" ] || fail "مش قادر أقرا versionCode بعد التركيب"
 
+echo "== إذن الإشعارات (عشان نافذة أول فتح ما تحجبش الرئيسية)"
+adb shell pm grant $PKG android.permission.POST_NOTIFICATIONS >/dev/null 2>&1 || true
+adb shell dumpsys package $PKG | grep -m1 POST_NOTIFICATIONS | tr -d '\r'
+
 echo "== صلاحية التثبيت من مصادر غير معروفة"
 adb shell appops set $PKG REQUEST_INSTALL_PACKAGES allow >/dev/null 2>&1 || true
 adb shell settings put global verifier_verify_adb_installs 0 >/dev/null 2>&1 || true
@@ -35,15 +39,25 @@ import re,sys,xml.etree.ElementTree as ET
 path,needle=sys.argv[1],sys.argv[2]
 try: root=ET.parse(path).getroot()
 except Exception: sys.exit(0)
+parent={c:p for p in root.iter() for c in p}
+def box(n):
+    m=re.match(r'\[(\d+),(\d+)\]\[(\d+),(\d+)\]', n.get('bounds') or '')
+    if not m: return None
+    x1,y1,x2,y2=map(int,m.groups()); return (x1,y1,x2,y2)
 best=None
 for n in root.iter('node'):
     t=(n.get('text') or '')+' '+(n.get('content-desc') or '')
-    if needle in t:
-        m=re.match(r'\[(\d+),(\d+)\]\[(\d+),(\d+)\]', n.get('bounds') or '')
-        if m:
-            x1,y1,x2,y2=map(int,m.groups())
-            area=(x2-x1)*(y2-y1)
-            if best is None or area>best[0]: best=(area,(x1+x2)//2,(y1+y2)//2)
+    if needle not in t: continue
+    target=n
+    up=n
+    while up in parent:
+        up=parent[up]
+        if up.get('clickable')=='true':
+            target=up; break
+    b=box(target)
+    if not b: continue
+    area=(b[2]-b[0])*(b[3]-b[1])
+    if best is None or area>best[0]: best=(area,(b[0]+b[2])//2,(b[1]+b[3])//2)
 if best: print(best[1],best[2])
 PY
 }
@@ -61,13 +75,17 @@ for i in $(seq 1 70); do
     TAPPED=1; break
   fi
   D=""
-  for L in 'بعدين' 'تخطي' 'ليس الآن' 'Skip' 'Later' 'Not now' 'تم'; do
+  for L in 'بعدين' 'اسمح' 'تخطي' 'ليس الآن' 'Skip' 'Later' 'Not now' 'تم'; do
     D="$(hit ui-update-$i.xml "$L")"
     [ -n "$D" ] && break
   done
   if [ -n "$D" ]; then
     echo "   قفلت نافذة عند $D (محاولة $i)"
     adb shell input tap $D
+    sleep 1
+    if [ "$D" = "${LASTD:-}" ]; then STRIKE=$(( ${STRIKE:-0} + 1 )); else STRIKE=0; fi
+    LASTD="$D"
+    if [ "$STRIKE" -ge 3 ]; then adb shell input keyevent KEYCODE_BACK; STRIKE=0; fi
   fi
   sleep 3
 done
