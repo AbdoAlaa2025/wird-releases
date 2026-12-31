@@ -184,6 +184,45 @@ else
 fi
 # الفيد (version.json) بيتأخر لآخر خطوة: مفيش لحظة الفيد بيعلن إصدار والأصل لسه مش موجود.
 gh release upload "$TAG" "$APK" "$tmp/test-proof.json" ${PATCHES_FILE:+"$tmp/$PATCH_NAME"} --repo "$REPO" --clobber
+
+# تاج السورس: الإصدار بيبقى شكله «منشور بلا تاج» لو السورس ما اتوسمش في نفس الشغل.
+# الخطوة دي جوه النشر مش في دماغ حد: بتشتغل والإصدار لسه draft، فلو فشلت مفيش حاجة بتظهر للناس.
+# ومابتعدّيش لو التاج موجود على كوميت تاني — تاج غلط أسوأ من مفيش تاج.
+echo "— تاج السورس source-<version>-vc<code>"
+SRC_ROOT="${APP_ROOT:-}"
+if [ -z "$SRC_ROOT" ] || [ ! -d "$SRC_ROOT/.git" ]; then
+  echo "::error::مفيش APP_ROOT فيه مستودع git — مش قادر أوسّم السورس" >&2; exit 16
+fi
+SRC_TAG="source-${TAG#v}"
+BUILD_SHA="$(git -C "$SRC_ROOT" rev-parse HEAD 2>/dev/null || true)"
+[ -n "$BUILD_SHA" ] || { echo "::error::مش قادر أقرا كوميت السورس من $SRC_ROOT" >&2; exit 16; }
+# الرقم جوّه الكوميت نفسه لازم يطابق التاج، وإلا يبقى بنوسّم كوميت مش بتاع الإصدار
+SRC_VC=""
+if git -C "$SRC_ROOT" cat-file -e "$BUILD_SHA:app/build.gradle.kts" 2>/dev/null; then
+  SRC_VC="$(git -C "$SRC_ROOT" show "$BUILD_SHA:app/build.gradle.kts" | sed -nE 's/.*versionCode[[:space:]]*=[[:space:]]*([0-9]+).*/\1/p' | head -1)"
+elif git -C "$SRC_ROOT" cat-file -e "$BUILD_SHA:version.properties" 2>/dev/null; then
+  SRC_VC="$(git -C "$SRC_ROOT" show "$BUILD_SHA:version.properties" | sed -nE 's/^[[:space:]]*(versionCode|vc)[[:space:]]*=[[:space:]]*([0-9]+).*/\2/p' | head -1)"
+fi
+[ -n "$SRC_VC" ] || { echo "::error::مش قادر أقرا رقم النسخة من كوميت السورس $BUILD_SHA" >&2; exit 16; }
+if [ "$SRC_VC" != "$TAGVC" ]; then
+  echo "::error::كوميت السورس $BUILD_SHA جواه versionCode=$SRC_VC والتاج بيقول vc$TAGVC — مش هوسم" >&2; exit 16
+fi
+REMOTE_SHA="$(git -C "$SRC_ROOT" ls-remote --tags origin "refs/tags/$SRC_TAG^{}" 2>/dev/null | awk '{print $1}' | head -1)"
+if [ -n "$REMOTE_SHA" ]; then
+  if [ "$REMOTE_SHA" != "$BUILD_SHA" ]; then
+    echo "::error::التاج $SRC_TAG موجود على $REMOTE_SHA مش على كوميت البناء $BUILD_SHA — مش هينشر" >&2; exit 16
+  fi
+  echo "   source tag already present and matches: $SRC_TAG -> $BUILD_SHA"
+else
+  git -C "$SRC_ROOT" tag -f -a "$SRC_TAG" "$BUILD_SHA" -m "source of $TAG (versionCode $SRC_VC)" \
+    || { echo "::error::مش قادر أعمل التاج $SRC_TAG" >&2; exit 16; }
+  git -C "$SRC_ROOT" push -q origin "refs/tags/$SRC_TAG" \
+    || { echo "::error::مش قادر أدفع التاج $SRC_TAG" >&2; exit 16; }
+  PUSHED_SHA="$(git -C "$SRC_ROOT" ls-remote --tags origin "refs/tags/$SRC_TAG^{}" 2>/dev/null | awk '{print $1}' | head -1)"
+  [ "$PUSHED_SHA" = "$BUILD_SHA" ] || { echo "::error::التاج اتدفع بس على $PUSHED_SHA مش $BUILD_SHA" >&2; exit 16; }
+  echo "   source tag pushed: $SRC_TAG -> $BUILD_SHA (versionCode $SRC_VC)"
+fi
+
 gh release edit "$TAG" --repo "$REPO" --draft=false >/dev/null
 
 echo "— التأكد إن الإصدار منشور مش draft"
