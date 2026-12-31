@@ -49,47 +49,32 @@ tap_text() {
   return 1
 }
 
-echo "== قفل نوافذ أول فتح"
-# دوس على النص، واتأكد إن الشاشة اتغيّرت فعلاً؛ لو ما اتغيّرتش جرّب مركز النص نفسه وبعدين زرار الرجوع.
-tap_verify() {
-  local label="$1"
-  local before after
-  before="$(python3 tools/emu_pin_widgets.py texts 2>/dev/null | md5sum)"
-  P="$(python3 tools/emu_pin_widgets.py find "$label" 2>/dev/null)"
-  [ -z "$P" ] && return 1
-  adb shell input tap $P; sleep 2
+echo "== قفل شاشة الأذونات والوصول للإعدادات"
+# نستنى لغاية ما شاشة معروفة تبان
+for i in $(seq 1 20); do
   dump
-  after="$(python3 tools/emu_pin_widgets.py texts 2>/dev/null | md5sum)"
-  if [ "$before" = "$after" ]; then
-    adb shell input keyevent KEYCODE_BACK; sleep 2
-  fi
-  return 0
-}
-for i in $(seq 1 14); do
-  dump
-  GOT=0
-  for L in 'بعدين' 'تخطي' 'ليس الآن' 'تم' 'قفل'; do
-    if tap_verify "$L"; then GOT=1; break; fi
-  done
-  [ "$GOT" = "0" ] && break
+  if python3 tools/emu_pin_widgets.py find 'تم' >/dev/null 2>&1 ||      python3 tools/emu_pin_widgets.py find 'الودجت وإزاي تضيفها' >/dev/null 2>&1 ||      python3 tools/emu_pin_widgets.py find 'الإعدادات' >/dev/null 2>&1; then break; fi
+  sleep 2
 done
-dump
-python3 tools/emu_pin_widgets.py texts 2>/dev/null | head -12 | sed 's/^/   /' 
+# اقفل شاشة الأذونات بـ«تم» (بتظهر مرة واحدة بعد أول فتح)
+for i in $(seq 1 6); do
+  dump
+  P="$(python3 tools/emu_pin_widgets.py find 'تم' 2>/dev/null)"
+  if [ -z "$P" ]; then break; fi
+  echo "   دوس «تم» عند $P"
+  adb shell input tap $P; sleep 3
+done
 adb exec-out screencap -p > shot-pin-home.png 2>/dev/null
 
 echo "== الإعدادات ← الودجت"
 dump
-IN_SETTINGS=0
-for MARK in 'الودجت وإزاي تضيفها' 'المنبّهات الدقيقة' 'بدون قيود البطارية' 'تنبيه ملء الشاشة'; do
-  if python3 tools/emu_pin_widgets.py find "$MARK" >/dev/null 2>&1; then IN_SETTINGS=1; break; fi
-done
-if [ "$IN_SETTINGS" = "1" ]; then
-  echo "   إحنا في الإعدادات خلاص"
+if python3 tools/emu_pin_widgets.py find 'الودجت وإزاي تضيفها' >/dev/null 2>&1; then
+  echo "   كارت الودجت ظاهر"
 else
-  tap_text 'الإعدادات' 10 || { dump; python3 tools/emu_pin_widgets.py texts | head -40; fail "مش لاقي الإعدادات"; }
+  tap_text 'الإعدادات' 12 || { dump; python3 tools/emu_pin_widgets.py texts | head -40; fail "مش لاقي الإعدادات"; }
   sleep 3
 fi
-tap_text 'الودجت وإزاي تضيفها' 12 || { dump; python3 tools/emu_pin_widgets.py texts | head -30; fail "مش لاقي كارت الودجت"; }
+tap_text 'الودجت وإزاي تضيفها' 14 || { dump; python3 tools/emu_pin_widgets.py texts | head -40; fail "مش لاقي كارت الودجت"; }
 sleep 4
 adb exec-out screencap -p > shot-pin-gallery.png 2>/dev/null
 
