@@ -138,12 +138,14 @@ adb shell monkey -p $PKG -c android.intent.category.LAUNCHER 1 >/dev/null 2>&1 |
 SHOWN=0
 for i in $(seq 1 40); do
   dump ui-mig-$i.xml
-  P="$(hit ui-mig-$i.xml 'افتح معرض الودجت')"
+  P="$(hit ui-mig-$i.xml 'الودجتات بقت خمسة')"
   if [ -n "$P" ]; then
     adb exec-out screencap -p > shot-migrate-dialog.png 2>/dev/null
     echo "MIGRATE-DIALOG: SHOWN at $P (try $i)"
     grep -o 'text="[^"]*"' ui-mig-$i.xml | grep -v 'text=""' | head -12
     SHOWN=1
+    B="$(hit ui-mig-$i.xml 'افتح معرض الودجت')"
+    [ -n "$B" ] && P="$B"
     adb shell input tap $P
     sleep 7
     adb exec-out screencap -p > shot-migrate-picker.png 2>/dev/null
@@ -163,7 +165,7 @@ adb shell monkey -p $PKG -c android.intent.category.LAUNCHER 1 >/dev/null 2>&1 |
 AGAIN=0
 for i in $(seq 1 20); do
   dump ui-again-$i.xml
-  P="$(hit ui-again-$i.xml 'افتح معرض الودجت')"
+  P="$(hit ui-again-$i.xml 'الودجتات بقت خمسة')"
   if [ -n "$P" ]; then AGAIN=1; adb exec-out screencap -p > shot-migrate-second-time.png 2>/dev/null; break; fi
   sleep 2
 done
