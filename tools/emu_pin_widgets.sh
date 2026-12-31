@@ -28,13 +28,18 @@ echo "   providers: $(wc -l < aw-providers.txt)"
 sed 's/^/   /' aw-providers.txt
 
 dump() { adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1; adb pull /sdcard/ui.xml /tmp/ui.xml >/dev/null 2>&1; }
+# بيدوّر على نص ويدوسه، وبيجرّب الاتجاهين: فوق الأول (المحتوى اللي فات) وبعدين تحت.
 tap_text() {
-  local label="$1" tries="${2:-12}"
+  local label="$1" tries="${2:-14}"
   for i in $(seq 1 "$tries"); do
     dump
     P="$(python3 tools/emu_pin_widgets.py find "$label" 2>/dev/null)"
     if [ -n "$P" ]; then adb shell input tap $P; return 0; fi
-    adb shell input swipe 540 1800 540 900 300 >/dev/null 2>&1
+    if [ "$i" -le 5 ]; then
+      adb shell input swipe 540 900 540 1800 250 >/dev/null 2>&1   # لفوق (نشوف اللي فوق)
+    else
+      adb shell input swipe 540 1800 540 900 250 >/dev/null 2>&1   # لتحت
+    fi
     sleep 1
   done
   return 1
