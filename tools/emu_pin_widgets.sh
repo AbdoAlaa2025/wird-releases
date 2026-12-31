@@ -57,12 +57,19 @@ for i in $(seq 1 20); do
   sleep 2
 done
 # اقفل شاشة الأذونات بـ«تم» (بتظهر مرة واحدة بعد أول فتح)
-for i in $(seq 1 6); do
+# زرار «تم» في آخر صفحة الأذونات — بننزل لتحت الصفحة الأول وبعدين ندوسه، ونتأكد إن الشاشة اتغيّرت
+for i in $(seq 1 8); do
   dump
+  if python3 tools/emu_pin_widgets.py find 'الودجت وإزاي تضيفها' >/dev/null 2>&1; then break; fi
   P="$(python3 tools/emu_pin_widgets.py find 'تم' 2>/dev/null)"
-  if [ -z "$P" ]; then break; fi
-  echo "   دوس «تم» عند $P"
-  adb shell input tap $P; sleep 3
+  if [ -n "$P" ]; then
+    echo "   دوس «تم» عند $P (محاولة $i)"
+    adb shell input tap $P; sleep 3
+    dump
+    if ! python3 tools/emu_pin_widgets.py find 'تم' >/dev/null 2>&1; then break; fi
+  fi
+  adb shell input swipe 540 1800 540 700 300 >/dev/null 2>&1
+  sleep 1
 done
 adb exec-out screencap -p > shot-pin-home.png 2>/dev/null
 
