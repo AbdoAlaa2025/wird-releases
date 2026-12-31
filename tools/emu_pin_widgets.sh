@@ -55,7 +55,11 @@ adb exec-out screencap -p > shot-pin-home.png 2>/dev/null
 
 echo "== الإعدادات ← الودجت"
 dump
-if python3 tools/emu_pin_widgets.py find 'الودجت وإزاي تضيفها' >/dev/null 2>&1; then
+IN_SETTINGS=0
+for MARK in 'الودجت وإزاي تضيفها' 'المنبّهات الدقيقة' 'بدون قيود البطارية' 'تنبيه ملء الشاشة'; do
+  if python3 tools/emu_pin_widgets.py find "$MARK" >/dev/null 2>&1; then IN_SETTINGS=1; break; fi
+done
+if [ "$IN_SETTINGS" = "1" ]; then
   echo "   إحنا في الإعدادات خلاص"
 else
   tap_text 'الإعدادات' 10 || { dump; python3 tools/emu_pin_widgets.py texts | head -40; fail "مش لاقي الإعدادات"; }
