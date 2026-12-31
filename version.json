@@ -1,26 +1,26 @@
 {
- "version": "0.47.79",
- "build": "529",
- "apk_url": "https://github.com/AbdoAlaa2025/wird-releases/releases/download/v0.47.79-vc529/wird-529-signed.apk",
+ "version": "0.47.80",
+ "build": "530",
+ "apk_url": "https://github.com/AbdoAlaa2025/wird-releases/releases/download/v0.47.80-vc530/wird-530-signed.apk",
  "page_url": "",
  "size_mb": 156,
- "sha256": "7811d48bc70c3225688945c9cdc9f8218d54189fd43ca1c71657716e79567626",
- "versionCode": 529,
- "versionName": "0.47.79",
- "apkUrl": "https://github.com/AbdoAlaa2025/wird-releases/releases/download/v0.47.79-vc529/wird-529-signed.apk",
- "apk": "https://github.com/AbdoAlaa2025/wird-releases/releases/download/v0.47.79-vc529/wird-529-signed.apk",
+ "sha256": "3f265550bcb3a40b20227bf57cf55cf392250864b276e0eea929f6307614616e",
+ "versionCode": 530,
+ "versionName": "0.47.80",
+ "apkUrl": "https://github.com/AbdoAlaa2025/wird-releases/releases/download/v0.47.80-vc530/wird-530-signed.apk",
+ "apk": "https://github.com/AbdoAlaa2025/wird-releases/releases/download/v0.47.80-vc530/wird-530-signed.apk",
  "size": 163277006,
- "publishedAt": "2026-12-31T00:51:15+02:00",
- "notes_ar": "- ودجت «آية اليوم»: نص الآية بقى هو الأكبر في الكارت. بيكبر لحد ٤٤sp وبيصغر لحد ١٦sp حسب طول الآية، ومساحته بقت أكتر من نص الكارت، و«آية اليوم» فضل عنوان صغير فوق، وزر «تم» بقى أصغر وأرفع.\n- زر «تم» على ودجت «آية اليوم» بقى يغيّر الآية على طول بعد الدوسة. قبل كده الحالة كانت بتتسجّل لكن وش الودجت كان بيفضل زي ما هو لحد نص ساعة، فالزر كان بيبان مش شغّال.\n- معرض الودجز جوه التطبيق بقى يعرض شكل الودجت اللي بيتحطّ فعلًا.",
+ "publishedAt": "2026-12-31T19:48:25+02:00",
+ "notes_ar": "- الودجت القديم بتاع «آية اليوم» بيقف عن الشغل بعد التحديث ده، والودجت الجديدة لازم تتضاف من معرض الودجت.\n- أول ما تفتح التطبيق بعد التحديث هتلاقي شاشة فيها الخطوتين بالصور وزر واحد «افتح معرض الودجت»، والشاشة دي بتظهر مرة واحدة بس ومش هترجع تاني.\n- التحديث ده بيمنع إن الودجت تفضل فاضية على الشاشة الرئيسية من غير ما تعرف إن فيه خطوة ناقصة.",
  "patches": [
   {
-   "name": "wird-521-to-529.delta",
-   "url": "https://github.com/AbdoAlaa2025/wird-releases/releases/download/v0.47.79-vc529/wird-521-to-529.delta",
-   "size": 13484841,
-   "sha256": "1fbb2bb68c5e7a9a70489f4404a063df3d456514ebac1b9dcc040d02aa59e14d",
-   "to_sha256": "7811d48bc70c3225688945c9cdc9f8218d54189fd43ca1c71657716e79567626",
-   "fromVersionCode": 521,
-   "baseSha256": "bb26a426b57ccdddf6b98118777addce310292294d513af2ae721579232071d3"
+   "name": "wird-529-to-530.delta",
+   "url": "https://github.com/AbdoAlaa2025/wird-releases/releases/download/v0.47.80-vc530/wird-529-to-530.delta",
+   "size": 8793357,
+   "sha256": "4e47b8bc7c9aa219d645cd517f5a70c741c3505d2533f8d903c9f9742a648480",
+   "to_sha256": "3f265550bcb3a40b20227bf57cf55cf392250864b276e0eea929f6307614616e",
+   "fromVersionCode": 529,
+   "baseSha256": "7811d48bc70c3225688945c9cdc9f8218d54189fd43ca1c71657716e79567626"
   }
  ]
 }
