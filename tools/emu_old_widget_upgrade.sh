@@ -17,6 +17,12 @@ adb shell dumpsys package $PKG | grep -m1 versionCode | tr -d '\r' | sed 's/^/OL
 adb shell cmd appwidget grantbind --package $PKG --user 0 >/dev/null 2>&1 || true
 adb shell pm grant $PKG android.permission.POST_NOTIFICATIONS >/dev/null 2>&1 || true
 
+# providers بتتسجّل عند أول استعلام، فلازم نفتح التطبيق الأول وإلا اللستة تبقى فاضية
+adb shell monkey -p $PKG -c android.intent.category.LAUNCHER 1 >/dev/null 2>&1
+sleep 10
+adb shell input keyevent KEYCODE_HOME >/dev/null 2>&1
+sleep 2
+
 echo "== providers في 521"
 adb shell dumpsys appwidget 2>/dev/null | grep -o "$PKG/[A-Za-z0-9_.]*" | sort -u > aw-old-providers.txt
 echo "   $(wc -l < aw-old-providers.txt) provider"
