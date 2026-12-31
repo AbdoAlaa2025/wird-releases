@@ -131,3 +131,42 @@ if [ "$AFTER" = "$BEFORE" ]; then
   exit 1
 fi
 echo "UPDATE-FROM-APP: PASS $BEFORE -> $AFTER"
+
+# 530: شاشة الترحيل. بعد الترقية لازم تظهر مرة واحدة، وفيها الخطوتين، وزر يفتح معرض الودجت.
+echo "== شاشة الترحيل بعد الترقية (530)"
+adb shell monkey -p $PKG -c android.intent.category.LAUNCHER 1 >/dev/null 2>&1 || adb shell am start -n $PKG/.MainActivity >/dev/null 2>&1
+SHOWN=0
+for i in $(seq 1 40); do
+  dump ui-mig-$i.xml
+  P="$(hit ui-mig-$i.xml 'افتح معرض الودجت')"
+  if [ -n "$P" ]; then
+    adb exec-out screencap -p > shot-migrate-dialog.png 2>/dev/null
+    echo "MIGRATE-DIALOG: SHOWN at $P (try $i)"
+    grep -o 'text="[^"]*"' ui-mig-$i.xml | grep -v 'text=""' | head -12
+    SHOWN=1
+    adb shell input tap $P
+    sleep 7
+    adb exec-out screencap -p > shot-migrate-picker.png 2>/dev/null
+    break
+  fi
+  sleep 3
+done
+[ "$SHOWN" = "1" ] || { adb exec-out screencap -p > shot-migrate-missing.png 2>/dev/null; grep -o 'text="[^"]*"' ui-mig-40.xml 2>/dev/null | grep -v 'text=""' | head -30; fail "شاشة الترحيل ما ظهرتش بعد الترقية"; }
+
+echo "== الشاشة الرئيسية بعد الترقية (مفيش ودجت فاضي بيفضل)"
+adb shell input keyevent KEYCODE_HOME >/dev/null 2>&1; sleep 4
+adb exec-out screencap -p > shot-home-after-update.png 2>/dev/null
+
+echo "== الشاشة لازم تظهر مرة واحدة بس: نقفل التطبيق ونفتحه تاني"
+adb shell am force-stop $PKG >/dev/null 2>&1; sleep 2
+adb shell monkey -p $PKG -c android.intent.category.LAUNCHER 1 >/dev/null 2>&1 || adb shell am start -n $PKG/.MainActivity >/dev/null 2>&1
+AGAIN=0
+for i in $(seq 1 20); do
+  dump ui-again-$i.xml
+  P="$(hit ui-again-$i.xml 'افتح معرض الودجت')"
+  if [ -n "$P" ]; then AGAIN=1; adb exec-out screencap -p > shot-migrate-second-time.png 2>/dev/null; break; fi
+  sleep 2
+done
+if [ "$AGAIN" = "1" ]; then echo "MIGRATE-DIALOG: ONCE-ONLY FAIL (رجعت تاني)"; else echo "MIGRATE-DIALOG: ONCE-ONLY PASS"; fi
+adb exec-out screencap -p > shot-after-relaunch.png 2>/dev/null
+[ "$AGAIN" = "0" ] || fail "شاشة الترحيل رجعت تاني بعد ما اتقفلت"
