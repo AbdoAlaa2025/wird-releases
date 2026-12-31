@@ -71,6 +71,15 @@ for i in $(seq 1 8); do
   adb shell input swipe 540 1800 540 700 300 >/dev/null 2>&1
   sleep 1
 done
+# لو الشاشة لسه مصمّمة، اخرج منها بالرجوع
+for i in 1 2 3; do
+  dump
+  if python3 tools/emu_pin_widgets.py find 'الودجت وإزاي تضيفها' >/dev/null 2>&1; then break; fi
+  adb shell input keyevent KEYCODE_BACK >/dev/null 2>&1
+  sleep 2
+done
+dump
+echo "   الشاشة الحالية:"; python3 tools/emu_pin_widgets.py texts 2>/dev/null | head -6 | sed 's/^/     /' 
 adb exec-out screencap -p > shot-pin-home.png 2>/dev/null
 
 echo "== الإعدادات ← الودجت"
