@@ -16,7 +16,11 @@ adb install -r app.apk || fail "التركيب فشل"
 VC_LINE="$(adb shell dumpsys package $PKG | grep -m1 versionCode | tr -d '\r')"
 echo "   $VC_LINE"
 [ -n "$VC_LINE" ] || fail "التطبيق مش مركّب بعد المحاولة"
-adb shell pm grant $PKG android.permission.POST_NOTIFICATIONS >/dev/null 2>&1 || true
+for PERM in POST_NOTIFICATIONS ACCESS_FINE_LOCATION ACCESS_COARSE_LOCATION; do
+  adb shell pm grant $PKG android.permission.$PERM >/dev/null 2>&1 || true
+done
+adb shell appops set $PKG SCHEDULE_EXACT_ALARM allow >/dev/null 2>&1 || true
+adb shell dumpsys deviceidle whitelist +$PKG >/dev/null 2>&1 || true
 adb logcat -c >/dev/null 2>&1 || true
 
 # providers بتتسجّل عند أول استعلام من النظام، فبنسأل بعد ما نفتح التطبيق مرة
@@ -46,16 +50,31 @@ tap_text() {
 }
 
 echo "== قفل نوافذ أول فتح"
-for i in $(seq 1 10); do
+# دوس على النص، واتأكد إن الشاشة اتغيّرت فعلاً؛ لو ما اتغيّرتش جرّب مركز النص نفسه وبعدين زرار الرجوع.
+tap_verify() {
+  local label="$1"
+  local before after
+  before="$(python3 tools/emu_pin_widgets.py texts 2>/dev/null | md5sum)"
+  P="$(python3 tools/emu_pin_widgets.py find "$label" 2>/dev/null)"
+  [ -z "$P" ] && return 1
+  adb shell input tap $P; sleep 2
   dump
-  D=""
+  after="$(python3 tools/emu_pin_widgets.py texts 2>/dev/null | md5sum)"
+  if [ "$before" = "$after" ]; then
+    adb shell input keyevent KEYCODE_BACK; sleep 2
+  fi
+  return 0
+}
+for i in $(seq 1 14); do
+  dump
+  GOT=0
   for L in 'بعدين' 'تخطي' 'ليس الآن' 'تم' 'قفل'; do
-    D="$(python3 tools/emu_pin_widgets.py find "$L" 2>/dev/null)"
-    [ -n "$D" ] && break
+    if tap_verify "$L"; then GOT=1; break; fi
   done
-  [ -z "$D" ] && break
-  adb shell input tap $D; sleep 2
+  [ "$GOT" = "0" ] && break
 done
+dump
+python3 tools/emu_pin_widgets.py texts 2>/dev/null | head -12 | sed 's/^/   /' 
 adb exec-out screencap -p > shot-pin-home.png 2>/dev/null
 
 echo "== الإعدادات ← الودجت"
