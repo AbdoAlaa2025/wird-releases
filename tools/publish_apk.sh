@@ -207,12 +207,46 @@ fi
 if [ "$SRC_VC" != "$TAGVC" ]; then
   echo "::error::كوميت السورس $BUILD_SHA جواه versionCode=$SRC_VC والتاج بيقول vc$TAGVC — مش هوسم" >&2; exit 16
 fi
+vc_of() {
+  local sha="$1" v=""
+  if git -C "$SRC_ROOT" cat-file -e "$sha:version.properties" 2>/dev/null; then
+    v="$(git -C "$SRC_ROOT" show "$sha:version.properties" | sed -nE 's/^[[:space:]]*(versionCode|vc)[[:space:]]*=[[:space:]]*([0-9]+).*/\2/p' | head -1)"
+  fi
+  if [ -z "$v" ] && git -C "$SRC_ROOT" cat-file -e "$sha:app/build.gradle.kts" 2>/dev/null; then
+    v="$(git -C "$SRC_ROOT" show "$sha:app/build.gradle.kts" | sed -nE 's/.*versionCode[[:space:]]*=[[:space:]]*([0-9]+).*/\1/p' | head -1)"
+  fi
+  if [ -z "$v" ] && git -C "$SRC_ROOT" cat-file -e "$sha:app/build.gradle" 2>/dev/null; then
+    v="$(git -C "$SRC_ROOT" show "$sha:app/build.gradle" | sed -nE 's/.*versionCode[[:space:]]*([0-9]+).*/\1/p' | head -1)"
+  fi
+  printf '%s' "$v"
+}
+
 REMOTE_SHA="$(git -C "$SRC_ROOT" ls-remote --tags origin "refs/tags/$SRC_TAG^{}" 2>/dev/null | awk '{print $1}' | head -1)"
 if [ -n "$REMOTE_SHA" ]; then
   if [ "$REMOTE_SHA" != "$BUILD_SHA" ]; then
-    echo "::error::التاج $SRC_TAG موجود على $REMOTE_SHA مش على كوميت البناء $BUILD_SHA — مش هينشر" >&2; exit 16
+    # القفل الدائم: رفعة فشلت بعد التوسيم والمحاولة الجاية بتبني كوميت جديد بنفس الرقم.
+    # المخرج الوحيد: نفس رقم النسخة + ALLOW_RETAG=1 → التاج يتنقل.
+    git -C "$SRC_ROOT" fetch -q --force origin "refs/tags/$SRC_TAG:refs/tags/$SRC_TAG" 2>/dev/null || true
+    OLD_VC="$(vc_of "$REMOTE_SHA")"
+    if [ -z "$OLD_VC" ]; then
+      echo "::error::التاج $SRC_TAG على $REMOTE_SHA مش على كوميت البناء $BUILD_SHA، ومش قادر أقرا رقم النسخة منه — مش هينشر" >&2; exit 16
+    fi
+    if [ "$OLD_VC" != "$TAGVC" ]; then
+      echo "::error::التاج $SRC_TAG على $REMOTE_SHA (versionCode $OLD_VC) مش على كوميت البناء $BUILD_SHA (versionCode $TAGVC) — رقمين مختلفين، مش هوسم" >&2; exit 16
+    fi
+    if [ "${ALLOW_RETAG:-0}" != "1" ]; then
+      echo "::error::التاج $SRC_TAG على $REMOTE_SHA و@ كوميت البناء $BUILD_SHA — نفس رقم النسخة ($TAGVC). لو ده إعادة محاولة لرفعة فشلت، شغّل بـALLOW_RETAG=1 عشان التاج يتنقل." >&2; exit 16
+    fi
+    git -C "$SRC_ROOT" tag -f -a "$SRC_TAG" "$BUILD_SHA" -m "source of $TAG (versionCode $SRC_VC)" \
+      || { echo "::error::مش قادر أنقل التاج $SRC_TAG" >&2; exit 16; }
+    git -C "$SRC_ROOT" push -q -f origin "refs/tags/$SRC_TAG" \
+      || { echo "::error::مش قادر أدفع التاج المنقول $SRC_TAG" >&2; exit 16; }
+    NEW_SHA="$(git -C "$SRC_ROOT" ls-remote --tags origin "refs/tags/$SRC_TAG^{}" 2>/dev/null | awk '{print $1}' | head -1)"
+    [ "$NEW_SHA" = "$BUILD_SHA" ] || { echo "::error::التاج بعد النقل بيشاور على ${NEW_SHA:-لا شيء} مش $BUILD_SHA" >&2; exit 16; }
+    echo "   retag: $REMOTE_SHA -> $BUILD_SHA (same vc $TAGVC)"
+    RETAGGED=1
   fi
-  echo "   source tag already present and matches: $SRC_TAG -> $BUILD_SHA"
+  [ "${RETAGGED:-0}" = "1" ] || echo "   source tag already present and matches: $SRC_TAG -> $BUILD_SHA"
 else
   git -C "$SRC_ROOT" tag -f -a "$SRC_TAG" "$BUILD_SHA" -m "source of $TAG (versionCode $SRC_VC)" \
     || { echo "::error::مش قادر أعمل التاج $SRC_TAG" >&2; exit 16; }
