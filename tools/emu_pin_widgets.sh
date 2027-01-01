@@ -87,20 +87,16 @@ dump
 if python3 tools/emu_pin_widgets.py find 'الودجت وإزاي تضيفها' >/dev/null 2>&1; then
   echo "   كارت الودجت ظاهر"
 else
-  # التاب ممكن يكون مقطوع عند حد الشاشة فمش بيتقرا بالاسم: بنجرب الاسم، وبعدين ندوس على مكان
-  # التاب الأخير (يمين) بإحداثيات الشاشة الحقيقية بدل ما الفحص يفشل من غير ما يجرّب.
-  if ! tap_text 'الإعدادات' 12; then
-    SZ="$(adb shell wm size 2>/dev/null | tr -d '\r' | sed -nE 's/.* ([0-9]+)x([0-9]+).*/\1 \2/p')"
-    W="$(echo "$SZ" | cut -d' ' -f1)"; H="$(echo "$SZ" | cut -d' ' -f2)"
-    W="${W:-1080}"; H="${H:-2400}"
-    echo "   «الإعدادات» مش في الشجرة — بدوس على مكان التاب الأخير ($((W*9/10)),$((H-40)))"
-    adb shell input tap $((W*9/10)) $((H-40)); sleep 3
-    if ! python3 tools/emu_pin_widgets.py find 'الودجت وإزاي تضيفها' >/dev/null 2>&1; then
-      adb shell input tap $((W*9/10)) $((H-70)); sleep 3
-    fi
-    python3 tools/emu_pin_widgets.py find 'الودجت وإزاي تضيفها' >/dev/null 2>&1 || {
-      dump; python3 tools/emu_pin_widgets.py texts | head -40; fail "مش لاقي الإعدادات حتى بالإحداثيات"; }
-  fi
+  # وِرد ماعندوش شريط تنقل سفلي (اتشال في 473): «الإعدادات» كارت في شبكة الرئيسية تحت،
+  # فلازم نسكرول الرئيسية لحد ما يبان. المحاولة القديمة كانت بتدور على تاب مش موجود.
+  found=no
+  for i in $(seq 1 12); do
+    dump
+    if python3 tools/emu_pin_widgets.py find 'الإعدادات' >/dev/null 2>&1; then found=yes; break; fi
+    adb shell input swipe 540 1700 540 700 300 >/dev/null 2>&1; sleep 2
+  done
+  [ "$found" = yes ] || { dump; python3 tools/emu_pin_widgets.py texts | head -40; fail "مش لاقي كارت الإعدادات في الرئيسية بعد السكرول"; }
+  tap_text 'الإعدادات' 8 || { dump; fail "مش قادر أدوس على كارت الإعدادات"; }
   sleep 3
 fi
 tap_text 'الودجت وإزاي تضيفها' 14 || { dump; python3 tools/emu_pin_widgets.py texts | head -40; fail "مش لاقي كارت الودجت"; }
