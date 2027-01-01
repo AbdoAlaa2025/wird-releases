@@ -80,8 +80,15 @@ def scroll_find(words, tries=6):
 PKG = "com.aladdinadv.wird"
 
 def app_fg():
-    out = sh("adb shell dumpsys activity activities 2>/dev/null | grep -m1 topResumedActivity")
-    return PKG in out
+    """التطبيق في المقدمة؟ بنقبل كمان نافذة إذن النظام لأن التطبيق بيبقى تحتها شغّال.
+
+    الفحص القديم كان بيعتمد على topResumedActivity بس، ولما نافذة إذن نظام تبقى فوق،
+    كان بيقول «التطبيق خرج» ويحاول يفتحه من جديد فيلف في حلقة.
+    """
+    win = sh("adb shell dumpsys window 2>/dev/null | grep -m1 mCurrentFocus")
+    if PKG in win: return True
+    if "permissioncontroller" in win or "GrantPermissions" in win: return True
+    return PKG in sh("adb shell dumpsys activity activities 2>/dev/null | grep -m1 topResumedActivity")
 
 def launch(wait=40):
     """يفتح التطبيق ويستنى لحد ما يبقى في المقدمة فعلًا.
@@ -111,6 +118,12 @@ for _ in range(8):
         reached = True
         break
     d = find_exact(ns0, CLOSERS)
+    if not d:
+        # قائمة الأذونات طويلة وزرار «تم» في آخرها — بنسكرول وندوّر تاني
+        for _ in range(3):
+            sh("adb shell input swipe 540 1700 540 700 400"); time.sleep(2)
+            d = find_exact(nodes(), CLOSERS)
+            if d: break
     if d:
         print(f"   (بغلق «{d['label']}»)")
         sh(f"adb shell input tap {d['cx']} {d['cy']}"); time.sleep(4)
