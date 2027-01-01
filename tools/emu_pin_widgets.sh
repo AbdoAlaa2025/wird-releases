@@ -31,7 +31,7 @@ adb shell dumpsys appwidget 2>/dev/null | grep -o "$PKG/[A-Za-z0-9_.]*" | sort -
 echo "   providers: $(wc -l < aw-providers.txt)"
 sed 's/^/   /' aw-providers.txt
 
-dump() { adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1; adb pull /sdcard/ui.xml /tmp/ui.xml >/dev/null 2>&1; }
+dump() { adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1; adb pull /sdcard/ui.xml /tmp/ui.xml >/dev/null 2>&1; cp /tmp/ui.xml ./ui-pin.xml 2>/dev/null || true; }
 # بيدوّر على نص ويدوسه، وبيجرّب الاتجاهين: فوق الأول (المحتوى اللي فات) وبعدين تحت.
 tap_text() {
   local label="$1" tries="${2:-14}"
@@ -90,10 +90,22 @@ else
   # وِرد ماعندوش شريط تنقل سفلي (اتشال في 473): «الإعدادات» كارت في شبكة الرئيسية تحت،
   # فلازم نسكرول الرئيسية لحد ما يبان. المحاولة القديمة كانت بتدور على تاب مش موجود.
   found=no
-  for i in $(seq 1 12); do
+  prev=""
+  for i in $(seq 1 14); do
     dump
     if python3 tools/emu_pin_widgets.py find 'الإعدادات' >/dev/null 2>&1; then found=yes; break; fi
-    adb shell input swipe 540 1700 540 700 300 >/dev/null 2>&1; sleep 2
+    # سحبة واحدة من نقطة واحدة مش كفاية: كارت «صدقة جارية» قابل للدوس وممكن يبلع الإيماءة،
+    # فبنجرّب أربع هندسات مختلفة ونقارن الـdump قبل وبعد عشان نعرف إن الصفحة بتتسكرول فعلًا.
+    cur="$(md5sum ui-pin.xml 2>/dev/null | cut -d' ' -f1)"
+    [ "$cur" = "$prev" ] && echo "   السحبة $i ما غيّرتش الشاشة"
+    prev="$cur"
+    case "$i" in
+      1|2|3) adb shell input swipe 1000 2000 1000 700 600 >/dev/null 2>&1 ;;
+      4|5|6) adb shell input swipe 200 2000 200 700 600 >/dev/null 2>&1 ;;
+      7|8|9) adb shell input swipe 540 2150 540 650 900 >/dev/null 2>&1 ;;
+      *)     adb shell input swipe 1000 1900 1000 500 1200 >/dev/null 2>&1 ;;
+    esac
+    sleep 2
   done
   [ "$found" = yes ] || { dump; python3 tools/emu_pin_widgets.py texts | head -40; fail "مش لاقي كارت الإعدادات في الرئيسية بعد السكرول"; }
   tap_text 'الإعدادات' 8 || { dump; fail "مش قادر أدوس على كارت الإعدادات"; }
