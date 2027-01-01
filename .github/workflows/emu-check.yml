@@ -138,6 +138,11 @@ jobs:
             prev.apk
             db-counts-*.txt
             datastore-*.txt
+            home-*.png
+            pl-*.xml
+            w2-*.xml
+            w3-*.xml
+            wf-*.xml
             wird-plan-after-ui.txt
             ui-after-upgrade*.xml
             ui-four-*.xml
