@@ -108,4 +108,47 @@ if [ -z "$RUNNING" ]; then
   adb logcat -d > logcat-smoke.txt 2>/dev/null || true
   fail "التطبيق مش شغال بعد الفتح (مفيش pid) — شوف logcat-smoke.txt"
 fi
-echo "SMOKE: PASS ($PKG شغال، مفيش كراش)"
+
+# «مفيش كراش» لوحدها مش دليل: ممكن التطبيق يفتح على شاشة بيضا. الفحص ده بيطلب تلات حاجات
+# من الشاشة نفسها، ولو واحدة مش موجودة النتيجة «مش متحقق» مش «نجاح».
+echo "== ١) الصورة فيها محتوى فعلي؟"
+SHOT=shot-smoke-home-clean.png
+[ -f "$SHOT" ] || SHOT=shot-smoke-home.png
+COLORS=""
+if command -v identify >/dev/null 2>&1; then
+  COLORS="$(identify -format '%k' "$SHOT" 2>/dev/null | head -1)"
+fi
+case "$COLORS" in ''|*[!0-9]*) COLORS=0;; esac
+echo "   ألوان فريدة في اللقطة: $COLORS"
+[ "$COLORS" -ge 500 ] && SHOT_OK=1 || SHOT_OK=0
+
+echo "== ٢) نص من التطبيق نفسه على الشاشة؟"
+DUMP=ui-smoke-clean.xml
+[ -f "$DUMP" ] || DUMP=ui-smoke.xml
+TEXTS="$(grep -o 'text="[^"]*"' "$DUMP" 2>/dev/null | grep -v 'text=""' | wc -l)"
+DUMP_PKG="$(grep -o 'package="[^"]*"' "$DUMP" 2>/dev/null | head -1 | sed 's/package="//;s/"//')"
+echo "   عدد النصوص: $TEXTS · الحزمة في الـdump: ${DUMP_PKG:-none}"
+grep -o 'text="[^"]*"' "$DUMP" 2>/dev/null | grep -v 'text=""' | head -8
+TEXT_OK=0
+[ "$TEXTS" -ge 3 ] && [ "$DUMP_PKG" = "$PKG" ] && TEXT_OK=1
+
+echo "== ٣) الـactivity اللي في المقدمة بتاعة التطبيق؟"
+FG="$(adb shell dumpsys activity activities 2>/dev/null | tr -d '\r' | grep -m3 -E 'topResumedActivity|ResumedActivity' | head -3)"
+echo "   $FG"
+FG_OK=0
+printf '%s' "$FG" | grep -q "$PKG" && FG_OK=1
+
+echo "SMOKE-SHOT-COLORS: $COLORS"
+echo "SMOKE-APP-TEXT: $TEXTS nodes (package ${DUMP_PKG:-none})"
+echo "SMOKE-FOREGROUND: $([ "$FG_OK" = 1 ] && echo app || echo not-app)"
+if [ "$SHOT_OK" = 1 ] && [ "$TEXT_OK" = 1 ] && [ "$FG_OK" = 1 ]; then
+  echo "SMOKE: PASS ($PKG — صورة فيها $COLORS لون، $TEXTS نص من التطبيق، والـactivity بتاعته في المقدمة، ومفيش كراش)"
+else
+  REASONS=""
+  [ "$SHOT_OK" = 1 ] || REASONS="$REASONS الصورة فاضية/بلا محتوى($COLORS لون);"
+  [ "$TEXT_OK" = 1 ] || REASONS="$REASONS نص التطبيق مش ظاهر($TEXTS);"
+  [ "$FG_OK" = 1 ] || REASONS="$REASONS المقدمة مش التطبيق;"
+  echo "SMOKE: NOT VERIFIED —$REASONS"
+  adb logcat -d > logcat-smoke.txt 2>/dev/null || true
+  exit 1
+fi
