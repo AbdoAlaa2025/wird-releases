@@ -1,26 +1,26 @@
 {
- "version": "0.47.81",
- "build": "531",
- "apk_url": "https://github.com/AbdoAlaa2025/wird-releases/releases/download/v0.47.81-vc531/wird-531-signed.apk",
+ "version": "0.47.82",
+ "build": "532",
+ "apk_url": "https://github.com/AbdoAlaa2025/wird-releases/releases/download/v0.47.82-vc532/wird-532-signed.apk",
  "page_url": "",
- "size_mb": 156,
- "sha256": "dfe0fb352fe6d604aef6f4fd49152757411d2fd814daab382a12d4468a5f262f",
- "versionCode": 531,
- "versionName": "0.47.81",
- "apkUrl": "https://github.com/AbdoAlaa2025/wird-releases/releases/download/v0.47.81-vc531/wird-531-signed.apk",
- "apk": "https://github.com/AbdoAlaa2025/wird-releases/releases/download/v0.47.81-vc531/wird-531-signed.apk",
- "size": 163277006,
- "publishedAt": "2026-12-31T21:59:05+02:00",
- "notes_ar": "- شاشة الودجت اللي كانت المفروض تظهر بعد تحديث 530 ما ظهرتش: التطبيق افتكر إن ده أول تشغيل على الجهاز وسكت.\n- دلوقتي الشاشة بتظهر مرة واحدة بعد أي تحديث، وبتقول الخطوتين بالصور وزر واحد «افتح معرض الودجت».\n- في التثبيت الجديد الشاشة ما بتظهرش خالص، لأن مفيش ودجت قديم على الشاشة أصلًا.",
+ "size_mb": 162,
+ "sha256": "06fc9830919bdea89d9cc48a998985e2c5b31d7c3c7a356d4d999a0f0fdeda5a",
+ "versionCode": 532,
+ "versionName": "0.47.82",
+ "apkUrl": "https://github.com/AbdoAlaa2025/wird-releases/releases/download/v0.47.82-vc532/wird-532-signed.apk",
+ "apk": "https://github.com/AbdoAlaa2025/wird-releases/releases/download/v0.47.82-vc532/wird-532-signed.apk",
+ "size": 170340828,
+ "publishedAt": "2027-01-01T10:42:19+02:00",
+ "notes_ar": "تحديث جديد من وِرد.",
  "patches": [
   {
-   "name": "wird-530-to-531.delta",
-   "url": "https://github.com/AbdoAlaa2025/wird-releases/releases/download/v0.47.81-vc531/wird-530-to-531.delta",
-   "size": 8793416,
-   "sha256": "b48320fe74e34c056a3eaa68c6083184ab800e897a4d7382e6890784f5b67726",
-   "to_sha256": "dfe0fb352fe6d604aef6f4fd49152757411d2fd814daab382a12d4468a5f262f",
-   "fromVersionCode": 530,
-   "baseSha256": "3f265550bcb3a40b20227bf57cf55cf392250864b276e0eea929f6307614616e"
+   "name": "wird-531-to-532.delta",
+   "url": "https://github.com/AbdoAlaa2025/wird-releases/releases/download/v0.47.82-vc532/wird-531-to-532.delta",
+   "size": 20539269,
+   "sha256": "c8fc1465c3585281e21ba3cca50603e9739513f7842458e8fe293749c3d79e1a",
+   "to_sha256": "06fc9830919bdea89d9cc48a998985e2c5b31d7c3c7a356d4d999a0f0fdeda5a",
+   "fromVersionCode": 531,
+   "baseSha256": "dfe0fb352fe6d604aef6f4fd49152757411d2fd814daab382a12d4468a5f262f"
   }
  ]
 }
