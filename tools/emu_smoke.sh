@@ -8,6 +8,7 @@ PROOF_FILE=emu-proof.json
 write_proof() {  # $1 = PASS | NOT_VERIFIED | FAIL
   EMU_STATUS="$1" EMU_PKG="${PKG:-}" EMU_VERSION="${EMU_VERSION:-${GITHUB_REF_NAME:-}}" \
   EMU_VC="${VC:-}" EMU_COLORS="${COLORS:-0}" EMU_AREA="${AREA:-0}" EMU_TEXTS="${TEXTS:-0}" EMU_FG="${FG_OK:-0}" \
+  EMU_TEXT_MODE="${EMU_TEXT_MODE:-uiautomator}" \
   EMU_RUN_ID="${GITHUB_RUN_ID:-}" EMU_REPO="${GITHUB_REPOSITORY:-}" \
   python3 - <<'PYPROOF'
 import datetime, hashlib, json, os
@@ -28,6 +29,7 @@ proof = {
     'colors': int(env('EMU_COLORS', '0')),
     'area': float(env('EMU_AREA', '0')),
     'texts': int(env('EMU_TEXTS', '0')),
+    'text_mode': env('EMU_TEXT_MODE', 'uiautomator'),
     'foreground': 'app' if env('EMU_FG') == '1' else 'not-app',
     'run_id': run_id,
     'run_url': ('https://github.com/%s/actions/runs/%s' % (env('EMU_REPO'), run_id)) if run_id else '',
@@ -142,26 +144,53 @@ RUNNING="$(adb shell pidof "$PKG" 2>/dev/null | tr -d '\r')"
 echo "SMOKE-PID: ${RUNNING:-none}"
 
 echo "== كراش في اللوج؟ (عملية التطبيق بس)"
+LOGCAT_ALL="$(adb logcat -d 2>/dev/null)"
 CRASH=""
+# ١) FATAL EXCEPTION جوه عملية التطبيق
 if [ -n "$RUNNING" ]; then
-  CRASH="$(adb logcat -d --pid="$RUNNING" 2>/dev/null | grep -A25 -E 'FATAL EXCEPTION' | head -30)"
+  CRASH="$(printf '%s' "$LOGCAT_ALL" | grep -A25 -E 'FATAL EXCEPTION' | grep -B3 -A25 "$PKG" | head -30)"
 fi
+# ٢) استثناء قاتل اتسجل باسم الحزمة حتى لو العملية ماتت
 if [ -z "$CRASH" ]; then
-  # احتياطي: لو العملية ماتت، بنشوف هل اللوج بيقول إن هي اللي وقعت
-  CRASH="$(adb logcat -d 2>/dev/null | grep -A25 -E "Process: $PKG" | grep -E "FATAL|Exception|Process: $PKG" | head -20)"
+  CRASH="$(printf '%s' "$LOGCAT_ALL" | grep -A25 -E "Process: $PKG" | grep -E "FATAL|Exception|Process: $PKG" | head -20)"
 fi
+# ٣) كراش أصلي (native): «Fatal signal 11 (SIGSEGV) … (com.x)». ده اللي كان بيعدّي
+#    «مفيش كراش» على وقع حقيقي في مكتبة أصلية (libflutter.so مثلًا).
+if [ -z "$CRASH" ]; then
+  CRASH="$(printf '%s' "$LOGCAT_ALL" | grep -E "Fatal signal [0-9]+ .*\($PKG\)" | head -5)"
+fi
+# ٤) تومبستون: سطر Cmdline أو الترويسة >>> pkg <<<
+if [ -z "$CRASH" ]; then
+  CRASH="$(printf '%s' "$LOGCAT_ALL" | grep -E "Cmdline: $PKG|>>> $PKG <<<" | head -5)"
+fi
+# ملاحظة: «has died» مش سبب كراش — دي إشعار موت. استخدامها كسبب بيسمّي الكراش
+# «قتل من النظام» ويضيّع السبب الحقيقي.
 if [ -n "$CRASH" ]; then
   echo "$CRASH"
   adb logcat -d > logcat-smoke.txt 2>/dev/null || true
   echo "SMOKE-CRASH: YES"
-  write_proof FAIL
+  echo "SMOKE-STATUS: CRASHED"
+  write_proof CRASHED
   exit 1
 fi
 echo "SMOKE-CRASH: NO"
 
+# مفيش كراش بس العملية مش موجودة: النظام قتلها (ذاكرة/سكون). ده مش «التطبيق وقع»،
+# بس برضه مش نجاح — بنسميه KILLED-BY-SYSTEM عشان مايتلبسش على CRASHED.
 if [ -z "$RUNNING" ]; then
   adb logcat -d > logcat-smoke.txt 2>/dev/null || true
-  fail "التطبيق مش شغال بعد الفتح (مفيش pid) — شوف logcat-smoke.txt"
+  KILL="$(printf '%s' "$LOGCAT_ALL" | grep -E "am_kill.*$PKG|lowmemorykiller.*$PKG|Killing [0-9]+:$PKG" | head -3)"
+  if [ -n "$KILL" ]; then
+    echo "$KILL"
+    echo "SMOKE-STATUS: KILLED-BY-SYSTEM"
+    write_proof KILLED_BY_SYSTEM
+    echo "::error::النظام قتل عملية التطبيق بعد الفتح — مش كراش، بس مش دليل نجاح"
+    exit 1
+  fi
+  echo "SMOKE-STATUS: NOT-RUNNING"
+  write_proof FAIL
+  echo "::error::التطبيق مش شغال بعد الفتح (مفيش pid) — شوف logcat-smoke.txt"
+  exit 1
 fi
 
 # «مفيش كراش» لوحدها مش دليل: ممكن التطبيق يفتح على شاشة بيضا. الفحص ده بيطلب تلات حاجات
@@ -178,22 +207,34 @@ fi
 case "$COLORS" in ''|*[!0-9]*) COLORS=0;; esac
 case "$AREA" in ''|*[!0-9.]*) AREA=0.000;; esac
 echo "   ألوان فريدة: $COLORS · مساحة غير الخلفية: $AREA"
-# العدّاد لوحده مؤشر ضعيف على تصميم مسطّح (شاشة سليمة بتطلع ١٧٦ لون). النسبة هي اللي
-# بتمسك الشاشة اللي فيها هيدر وباقيها فاضي.
+# العدّاد لوحده مؤشر ضعيف على تصميم مسطّح (شاشة سليمة بتطلع ١٧٦ لون). المساحة **أرضية فقط**
+# ضد الشاشة الفاضية — مش حكم على التصميم: تصميم كروت بيضا على خلفية فاتحة بيطلع ٠٫٠٨ وهو سليم.
 SHOT_OK=0
-if [ "$COLORS" -ge 60 ] && python3 -c "import sys; sys.exit(0 if float('$AREA') >= 0.15 else 1)"; then
+if [ "$COLORS" -ge 60 ] && python3 -c "import sys; sys.exit(0 if float('$AREA') >= 0.05 else 1)"; then
   SHOT_OK=1
 fi
 
-echo "== ٢) نص من التطبيق نفسه على الشاشة؟"
-DUMP=ui-smoke-clean.xml
-[ -f "$DUMP" ] || DUMP=ui-smoke.xml
-TEXTS="$(grep -o 'text="[^"]*"' "$DUMP" 2>/dev/null | grep -v 'text=""' | wc -l)"
-DUMP_PKG="$(grep -o 'package="[^"]*"' "$DUMP" 2>/dev/null | head -1 | sed 's/package="//;s/"//')"
-echo "   عدد النصوص: $TEXTS · الحزمة في الـdump: ${DUMP_PKG:-none}"
-grep -o 'text="[^"]*"' "$DUMP" 2>/dev/null | grep -v 'text=""' | head -8
+TEXT_MODE="${EMU_TEXT_MODE:-uiautomator}"
+echo "== ٢) نص من التطبيق نفسه على الشاشة؟ (الوضع: $TEXT_MODE)"
 TEXT_OK=0
-[ "$TEXTS" -ge 3 ] && [ "$DUMP_PKG" = "$PKG" ] && TEXT_OK=1
+if [ "$TEXT_MODE" = "internal" ]; then
+  # تطبيقات بترسم بنفسها (Godot · Unity · Flutter) مش بتعمل Views، فـuiautomator أعمى عنها
+  # حتى لو الشاشة مليانة كلام. العقد: التطبيق بيطبع «EMU-SCREEN: <اسم الشاشة>» في اللوج
+  # بعد ما الشاشة تظهر فعلًا — والأداة بتقبل السطر ده بديل معتمد لشرط النصوص.
+  SCREENS="$(printf '%s' "$LOGCAT_ALL" | grep -o 'EMU-SCREEN: .*' | sed 's/EMU-SCREEN: //' | tail -5)"
+  TEXTS="$(printf '%s' "$SCREENS" | grep -c . || true)"
+  DUMP_PKG="$PKG"
+  echo "   بصمة داخلية: $TEXTS سطر · آخرها: $(printf '%s' "$SCREENS" | tail -1)"
+  [ "$TEXTS" -ge 1 ] && TEXT_OK=1
+else
+  DUMP=ui-smoke-clean.xml
+  [ -f "$DUMP" ] || DUMP=ui-smoke.xml
+  TEXTS="$(grep -o 'text="[^"]*"' "$DUMP" 2>/dev/null | grep -v 'text=""' | wc -l)"
+  DUMP_PKG="$(grep -o 'package="[^"]*"' "$DUMP" 2>/dev/null | head -1 | sed 's/package="//;s/"//')"
+  echo "   عدد النصوص: $TEXTS · الحزمة في الـdump: ${DUMP_PKG:-none}"
+  grep -o 'text="[^"]*"' "$DUMP" 2>/dev/null | grep -v 'text=""' | head -8
+  [ "$TEXTS" -ge 3 ] && [ "$DUMP_PKG" = "$PKG" ] && TEXT_OK=1
+fi
 
 echo "== ٣) الـactivity اللي في المقدمة بتاعة التطبيق؟"
 FG="$(adb shell dumpsys activity activities 2>/dev/null | tr -d '\r' | grep -m3 -E 'topResumedActivity|ResumedActivity' | head -3)"
@@ -203,7 +244,7 @@ printf '%s' "$FG" | grep -q "$PKG" && FG_OK=1
 
 echo "SMOKE-SHOT-COLORS: $COLORS"
 echo "SMOKE-SHOT-AREA: $AREA"
-echo "SMOKE-APP-TEXT: $TEXTS nodes (package ${DUMP_PKG:-none})"
+echo "SMOKE-APP-TEXT: $TEXTS nodes (package ${DUMP_PKG:-none}) · mode ${TEXT_MODE:-uiautomator}"
 echo "SMOKE-FOREGROUND: $([ "$FG_OK" = 1 ] && echo app || echo not-app)"
 if [ "$SHOT_OK" = 1 ] && [ "$TEXT_OK" = 1 ] && [ "$FG_OK" = 1 ]; then
   echo "SMOKE: PASS ($PKG — صورة فيها $COLORS لون و$AREA مساحة غير الخلفية، $TEXTS نص من التطبيق، والـactivity بتاعته في المقدمة، ومفيش كراش)"
