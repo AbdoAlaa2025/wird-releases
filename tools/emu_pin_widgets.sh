@@ -122,6 +122,15 @@ for L in 'اقفل كل الإرشادات' 'تخطي' 'Skip' 'Close'; do
     break
   fi
 done
+# قفل الجولة بيروح لشاشة «الجديد» مش للإعدادات، فبنرجع بالباك لحد ما عنوان الإعدادات يبان تاني.
+for i in 1 2 3; do
+  dump
+  python3 tools/emu_pin_widgets.py find 'الودجت وإزاي تضيفها' >/dev/null 2>&1 && break
+  python3 tools/emu_pin_widgets.py find 'الإعدادات' >/dev/null 2>&1 || { adb shell input keyevent KEYCODE_BACK >/dev/null 2>&1; sleep 2; }
+  python3 tools/emu_pin_widgets.py find 'الودجت وإزاي تضيفها' >/dev/null 2>&1 && break
+  # الكارت ممكن يكون تحت: سحبة واحدة جوه الإعدادات
+  adb shell input swipe 1000 2000 1000 800 600 >/dev/null 2>&1; sleep 2
+done
 tap_text 'الودجت وإزاي تضيفها' 14 || { dump; python3 tools/emu_pin_widgets.py texts | head -40; fail "مش لاقي كارت الودجت"; }
 sleep 4
 adb exec-out screencap -p > shot-pin-gallery.png 2>/dev/null
