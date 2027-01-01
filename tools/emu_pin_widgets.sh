@@ -111,6 +111,17 @@ else
   tap_text 'الإعدادات' 8 || { dump; fail "مش قادر أدوس على كارت الإعدادات"; }
   sleep 3
 fi
+# شاشة الإعدادات أول ما تتفتح بيظهر فوقها جولة إرشاد («1/9 · التالي · تخطي · اقفل كل الإرشادات»)
+# وبتمنع الوصول للكروت تحتها. بنقفلها الأول، وبعدين بندور على الكارت.
+for L in 'اقفل كل الإرشادات' 'تخطي' 'Skip' 'Close'; do
+  dump
+  if python3 tools/emu_pin_widgets.py find "$L" >/dev/null 2>&1; then
+    echo "   بقفل جولة الإرشاد بـ«$L»"
+    tap_text "$L" 3 || true
+    sleep 2
+    break
+  fi
+done
 tap_text 'الودجت وإزاي تضيفها' 14 || { dump; python3 tools/emu_pin_widgets.py texts | head -40; fail "مش لاقي كارت الودجت"; }
 sleep 4
 adb exec-out screencap -p > shot-pin-gallery.png 2>/dev/null
