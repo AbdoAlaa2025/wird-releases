@@ -105,6 +105,9 @@ jobs:
           script: bash tools/${{ inputs.mode == 'widgets' && 'emu_widgets_only.sh' || (inputs.mode == 'bind' && 'emu_bind_verse.sh' || (inputs.mode == 'upgrade' && 'emu_upgrade_data.sh' || (inputs.mode == 'update' && 'emu_update_from_app.sh' || (inputs.mode == 'migrate' && 'emu_migrate_only.sh' || (inputs.mode == 'smoke' && 'emu_smoke.sh' || (inputs.mode == 'pin' && 'emu_pin_widgets.sh' || (inputs.mode == 'oldwidget' && 'emu_old_widget_upgrade.sh' || (inputs.mode == 'four' && 'emu_four_widgets.sh' || (inputs.mode == 'glass' && 'emu_glass_shot.sh' || 'emu_check.sh'))))))))) }}
         env:
           EXPECTED_VC: ${{ inputs.version }}
+          # رقم النسخة اللي بيتكتب في emu-proof.json: من غير السطر ده السكربت بياخد اسم الفرع
+          # (main) والبوابة بترفض إثبات ناجح لأن النسخة مش مطابقة.
+          EMU_VERSION: ${{ inputs.version }}
           WIDGETS: ${{ inputs.widgets }}
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           SMOKE_TAP_TEXT: ${{ inputs.tap_text }}
