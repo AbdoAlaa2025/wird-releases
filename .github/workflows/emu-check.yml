@@ -67,9 +67,17 @@ jobs:
             # وقت البوابة قبل اللايف. فلو الـtag مالوش نتيجة، بندوّر في قايمة الإصدارات
             # (اللي بترجّع المسودات) وناخد الـid منها. من غير ده كل نشر بيتوقف عند البوابة.
             ID="$(gh api "repos/$GITHUB_REPOSITORY/releases/tags/$TAG_ID" --jq '[.assets[] | select(.name|endswith(".apk"))] | .[0].id' 2>/dev/null || true)"
-            if [ -z "$ID" ] || [ "$ID" = "null" ]; then
-              RID="$(gh api "repos/$GITHUB_REPOSITORY/releases?per_page=100" --jq "[.[] | select(.tag_name==\"$TAG_ID\")][0].id" 2>/dev/null || true)"
-              if [ -n "$RID" ] && [ "$RID" != "null" ]; then
+            # gh بيكتب جسم خطأ 404 على stdout مش على stderr، فالـID كان بيبقى نص JSON
+            # وبعدين «مش فاضي» فيعدّي من غير ما يدوّر على المسودة. لازم نتأكد إنه رقم.
+            case "$ID" in ''|*[!0-9]*) ID="" ;; esac
+            if [ -z "$ID" ]; then
+              # بدون أي هروب داخل jq: بنكوّن التعبير بدمج نصّي بين علامتين مفردتين،
+              # عشان علامات التنصيص المزدوجة ما تتلخبطش مع صدفة الشل.
+              RID="$(gh api "repos/$GITHUB_REPOSITORY/releases?per_page=100" \
+                     --jq '.[] | select(.tag_name=="'"$TAG_ID"'") | .id' 2>&1 | head -1 || true)"
+              case "$RID" in ''|*[!0-9]*) RID="" ;; esac
+              echo "   بحث المسودة: TAG=$TAG_ID RID=${RID:-فاضي}"
+              if [ -n "$RID" ]; then
                 echo "   (مسودة — لقيتها بالـid: $RID)"
                 ID="$(gh api "repos/$GITHUB_REPOSITORY/releases/$RID" --jq '[.assets[] | select(.name|endswith(".apk"))] | .[0].id')"
               fi
