@@ -18,7 +18,7 @@ if [ ! -f "$PROOF" ]; then
 fi
 
 python3 - "$PROOF" "$SHA" "$VERSION" "$VC" <<'PY'
-import io, json, sys, datetime
+import io, json, re, sys, datetime
 proof_path, sha, version, vc = sys.argv[1], sys.argv[2], sys.argv[3], sys.argv[4]
 try:
     p = json.load(io.open(proof_path, encoding='utf-8'))
@@ -29,7 +29,14 @@ if p.get('status') != 'PASS':
     problems.append('الحالة %r مش PASS' % p.get('status'))
 if p.get('apk_sha256') != sha:
     problems.append('البصمة في الإثبات %r مش بصمة الـAPK %r' % (p.get('apk_sha256'), sha))
-if str(p.get('version', '')) != version:
+# 535: الـworkflow بيكتب النسخة بالشكل اللي اتبعتله (تاج كامل زي v0.47.84-vc534)، والنشر بيسأل
+# بالنسخة لوحدها (0.47.84). الاتنين نفس الحاجة — بنطبّع الشكل قبل المقارنة، ورقم النسخة بيتفحص لوحده تحت.
+def norm(v):
+    v = str(v or '').strip()
+    v = re.sub(r'^v', '', v)
+    v = re.sub(r'-vc\d+$', '', v)
+    return v
+if norm(p.get('version')) != norm(version):
     problems.append('النسخة في الإثبات %r مش %r' % (p.get('version'), version))
 if str(p.get('versionCode', '')) not in ('', vc):
     problems.append('رقم النسخة في الإثبات %r مش %r' % (p.get('versionCode'), vc))
