@@ -35,6 +35,47 @@ adb shell monkey -p "$PKG" -c android.intent.category.LAUNCHER 1 >/dev/null 2>&1
 
 sleep 12
 adb exec-out screencap -p > shot-smoke-home.png 2>/dev/null || true
+
+# نافذة إذن الإشعارات بتقعد فوق الشاشة الرئيسية وبتخفي نصها، فبنقفلها وبعدها نصوّر تاني
+dump() { adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1; adb pull /sdcard/ui.xml "$1" >/dev/null 2>&1; }
+hit() { python3 - "$1" "$2" <<'PY'
+import re,sys,xml.etree.ElementTree as ET
+path,needle=sys.argv[1],sys.argv[2]
+try: root=ET.parse(path).getroot()
+except Exception: sys.exit(0)
+parent={c:p for p in root.iter() for c in p}
+def box(n):
+    m=re.match(r'\[(\d+),(\d+)\]\[(\d+),(\d+)\]', n.get('bounds') or '')
+    if not m: return None
+    x1,y1,x2,y2=map(int,m.groups()); return (x1,y1,x2,y2)
+best=None
+for n in root.iter('node'):
+    t=(n.get('text') or '')+' '+(n.get('content-desc') or '')
+    if needle not in t: continue
+    target=n; up=n
+    while up in parent:
+        up=parent[up]
+        if up.get('clickable')=='true': target=up; break
+    b=box(target)
+    if not b: continue
+    area=(b[2]-b[0])*(b[3]-b[1])
+    if best is None or area>best[0]: best=(area,(b[0]+b[2])//2,(b[1]+b[3])//2)
+if best: print(best[1],best[2])
+PY
+}
+for round in 1 2 3; do
+  dump ui-perm-$round.xml
+  T=""
+  for L in 'Allow' 'السماح' 'While using the app' 'أثناء استخدام التطبيق' 'OK' 'حسنًا' 'Got it' 'تم' 'Skip' 'تخطي'; do
+    T="$(hit ui-perm-$round.xml "$L")"; [ -n "$T" ] && break
+  done
+  [ -z "$T" ] && break
+  echo "   قفلت نافذة إذن عند $T (محاولة $round)"
+  adb shell input tap $T; sleep 4
+done
+sleep 3
+adb exec-out screencap -p > shot-smoke-home-clean.png 2>/dev/null || true
+adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1; adb pull /sdcard/ui.xml ui-smoke-clean.xml >/dev/null 2>&1 || true
 adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1
 adb pull /sdcard/ui.xml ui-smoke.xml >/dev/null 2>&1 || true
 echo "== نص الشاشة:"
