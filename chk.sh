@@ -1,4 +1,6 @@
 #!/bin/bash
+# pipefail: من غيره كود الخروج بيبقى بتاع tail، وفشل gradle بيتبلع والسكربت بيرجع نجاح.
+set -o pipefail
 cd /tmp
 export JAVA_HOME=$(ls -d /tmp/jdk-17* | head -1)
 export PATH=$JAVA_HOME/bin:$PATH
@@ -9,8 +11,8 @@ echo "sdk.dir=/tmp/sdk" > local.properties
 {
   echo "=== commit ==="
   echo "5002ef2 (511)"
-  ./gradlew :app:testReleaseUnitTest --tests "com.aladdinadv.wird.DesignAShotsTest" --tests "com.aladdinadv.wird.GalleryPinTest" \ || exit 1
-    -PnoMinify --no-daemon --console=plain -g /tmp/.gradle 2>&1 | tail -40
+  ./gradlew :app:testReleaseUnitTest --tests "com.aladdinadv.wird.DesignAShotsTest" --tests "com.aladdinadv.wird.GalleryPinTest" \
+    -PnoMinify --no-daemon --console=plain -g /tmp/.gradle 2>&1 | tail -40 || exit 1
 } > /tmp/chk.log 2>&1
 echo "CHK_DONE"
 REL=$(curl -sS -X POST -H "Authorization: token $T" -H 'Accept: application/vnd.github+json' \
