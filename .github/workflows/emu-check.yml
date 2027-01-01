@@ -13,6 +13,10 @@ on:
         description: "رابط عام مباشر لأي APK (لفحص تطبيق مش بتاع وِرد) — بيغني عن asset_id"
         required: false
         default: ""
+      tag:
+        description: "تاج إصدار (حتى لو draft) يتنزّل الـAPK بتاعه بتوكن الريبو — للمسودة قبل اللايف"
+        required: false
+        default: ""
       version:
         description: "version label for the artifact names"
         required: true
@@ -56,7 +60,13 @@ jobs:
           ASSET_ID: ${{ inputs.asset_id }}
         run: |
           set -euo pipefail
-          if [ -n "${{ inputs.apk_url }}" ]; then
+          if [ -n "${{ inputs.tag }}" ]; then
+            # المسودة قبل اللايف: الـasset بيتنزّل بتوكن الريبو نفسه، مش بلينك عام.
+            TAG_ID="${{ inputs.tag }}"
+            ID="$(gh api "repos/$GITHUB_REPOSITORY/releases/tags/$TAG_ID" --jq '[.assets[] | select(.name|endswith(".apk"))] | .[0].id')"
+            [ -n "$ID" ] && [ "$ID" != "null" ] || { echo "::error::مفيش APK على الإصدار $TAG_ID"; exit 1; }
+            gh api -H "Accept: application/octet-stream" "repos/$GITHUB_REPOSITORY/releases/assets/$ID" > app.apk
+          elif [ -n "${{ inputs.apk_url }}" ]; then
             case "${{ inputs.apk_url }}" in
               *api.github.com*)  # أصل في ريبو خاص: بيتنزّل بتوكن يقدر يقراه
                 GH_TOKEN="${{ secrets.SMOKE_READ_TOKEN || secrets.GITHUB_TOKEN }}" gh api -H "Accept: application/octet-stream" "${{ inputs.apk_url }}" > app.apk ;;

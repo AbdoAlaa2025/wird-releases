@@ -202,6 +202,53 @@ fi
 # الفيد (version.json) بيتأخر لآخر خطوة: مفيش لحظة الفيد بيعلن إصدار والأصل لسه مش موجود.
 gh release upload "$TAG" "$APK" "$tmp/test-proof.json" ${PATCHES_FILE:+"$tmp/$PATCH_NAME"} --repo "$REPO" --clobber
 
+# ---- بوابة الإيميوليتر: المسودة قبل اللايف -------------------------------------------------------
+# الفحص مش خطوة جانبية: النشر نفسه بيشغّل emu على الأصل اللي في المسودة، والإصدار لسه draft.
+# الشروط التلاتة (≥500 لون · ≥3 نص من الحزمة · الـactivity بتاعتنا في المقدمة) جوّه tools/emu_smoke.sh،
+# وهنا بنطلب كمان سطر «SMOKE: PASS» ونجاح الرن — «مفيش كراش» لوحدها مش دليل إن التطبيق فتح.
+# فشل الفحص = الإصدار يفضل draft ومفيش لايف. وتاج السورس لسه ما اتعملش، فمفيش أثر يتنضف.
+EMU_MODE="${EMU_MODE:-smoke}"
+EMU_TIMEOUT_MIN="${EMU_TIMEOUT_MIN:-50}"
+if [ "${EMU_GATE:-1}" = "1" ]; then
+  echo "— فحص الإيميوليتر على المسودة ($EMU_MODE) قبل اللايف"
+  BEFORE_RUN="$(gh run list --repo "$REPO" --workflow emu-check.yml --limit 1 --json databaseId --jq '.[0].databaseId' 2>/dev/null || true)"
+  gh workflow run emu-check.yml --repo "$REPO" --ref main -f version="$TAG" -f mode="$EMU_MODE" -f tag="$TAG" \
+    || { echo "::error::مش قادر أشغّل فحص الإيميوليتر — الإصدار هيفضل draft" >&2; exit 20; }
+  RUN_ID=""
+  for i in $(seq 1 20); do
+    sleep 6
+    CAND="$(gh run list --repo "$REPO" --workflow emu-check.yml --limit 1 --json databaseId --jq '.[0].databaseId' 2>/dev/null || true)"
+    if [ -n "$CAND" ] && [ "$CAND" != "${BEFORE_RUN:-}" ]; then RUN_ID="$CAND"; break; fi
+  done
+  [ -n "$RUN_ID" ] || { echo "::error::الفحص اتدفع بس مفيش رن ظهر — الإصدار هيفضل draft" >&2; exit 20; }
+  echo "   emu run: $RUN_ID"
+  WAITED=0
+  while :; do
+    ST="$(gh run view "$RUN_ID" --repo "$REPO" --json status,conclusion --jq '.status+"/"+(.conclusion//"-")' 2>/dev/null || echo unknown/-)"
+    case "$ST" in completed/*) break;; esac
+    if [ "$WAITED" -ge $(( EMU_TIMEOUT_MIN * 6 )) ]; then
+      echo "::error::فحص الإيميوليتر عدّى ${EMU_TIMEOUT_MIN} دقيقة وما خلصش ($ST) — الإصدار هيفضل draft" >&2; exit 20
+    fi
+    sleep 10; WAITED=$((WAITED+1))
+  done
+  echo "   emu result: $ST"
+  EMU_LOG="$tmp/emu-$RUN_ID.log"
+  gh run view "$RUN_ID" --repo "$REPO" --log > "$EMU_LOG" 2>&1 || true
+  grep -aE 'SMOKE-(SHOT-COLORS|APP-TEXT|FOREGROUND|CRASH):' "$EMU_LOG" | cut -f3- | tail -6 || true
+  PASS_LINE="$(grep -a 'SMOKE: PASS' "$EMU_LOG" | tail -1 | cut -f3-)"
+  if [ "${ST##*/}" != "success" ] || [ -z "$PASS_LINE" ]; then
+    echo "::error::فحص الإيميوليتر ما عدّاش ($ST) — الإصدار هيفضل draft ومش هينشر. اللوج: $EMU_LOG" >&2
+    exit 20
+  fi
+  echo "   $PASS_LINE"
+  ART="$tmp/emu-art"; rm -rf "$ART"; mkdir -p "$ART"
+  gh run download "$RUN_ID" --repo "$REPO" -D "$ART" >/dev/null 2>&1 || true
+  SHOT="$(ls "$ART"/*/shot-smoke-home-clean.png "$ART"/*/shot-smoke-home.png 2>/dev/null | head -1)"
+  if [ -n "$SHOT" ]; then cp "$SHOT" "$tmp/emu-shot.png" 2>/dev/null || true; echo "   EMU_SHOT: ${SHOT}"; else echo "   (مفيش لقطة في الأرتفاكت — الفحص مش مقبول كإثبات بصري)"; fi
+else
+  echo "— تحذير: EMU_GATE=0 — الفحص متوقف بأمر صريح"
+fi
+
 # تاج السورس: الإصدار بيبقى شكله «منشور بلا تاج» لو السورس ما اتوسمش في نفس الشغل.
 # الخطوة دي جوه النشر مش في دماغ حد: بتشتغل والإصدار لسه draft، فلو فشلت مفيش حاجة بتظهر للناس.
 # ومابتعدّيش لو التاج موجود على كوميت تاني — تاج غلط أسوأ من مفيش تاج.
