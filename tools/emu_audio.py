@@ -126,11 +126,14 @@ def dismiss_guide():
         else:
             return
 
-def scroll_find(words, tries=6):
+def scroll_find(words, tries=10):
+    """بيدوّر بالسكرول، وبيطبع اللي شايفه كل خطوة — عشان لو الاسم مختلف نعرف بدل ما نخمّن."""
     for i in range(tries):
-        ns = nodes()
+        ns = nodes(f"scroll-{i}")
         n = find(ns, words)
         if n: return n
+        seen = [x["label"] for x in ns if x["label"]][:14]
+        print(f"   [سكرول {i}] شفت: {' | '.join(seen)}")
         sh("adb shell input swipe 540 1600 540 700 500"); time.sleep(2)
     return None
 
