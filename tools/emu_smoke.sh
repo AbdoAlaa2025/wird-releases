@@ -12,11 +12,18 @@ adb shell wm dismiss-keyguard >/dev/null 2>&1 || true
 [ -f app.apk ] || fail "مفيش app.apk"
 echo "== sha256: $(sha256sum app.apk | cut -d' ' -f1)"
 
-PKG="$(/usr/local/lib/android/sdk/build-tools/*/aapt2 dump badging app.apk 2>/dev/null | sed -nE "s/^package: name='([^']+)'.*/\1/p" | head -1)"
-[ -n "$PKG" ] || PKG="$(aapt2 dump badging app.apk 2>/dev/null | sed -nE "s/^package: name='([^']+)'.*/\1/p" | head -1)"
+unzip -tq app.apk >/dev/null 2>&1 || fail "الملف اللي نزل مش APK سليم (zip مكسور)"
+# aapt2 مش مضمون إنه على الـPATH ولا إن الـglob بيمشي في sh؛ بندوّر عليه بترتيب
+AAPT2="$(ls -d /usr/local/lib/android/sdk/build-tools/*/aapt2 2>/dev/null | sort -V | tail -1)"
+[ -n "$AAPT2" ] && [ -x "$AAPT2" ] || AAPT2="$(command -v aapt2 2>/dev/null || true)"
+[ -n "$AAPT2" ] && [ -x "$AAPT2" ] || AAPT2="$(find /usr/local/lib/android /opt /usr -name aapt2 -type f 2>/dev/null | head -1)"
+[ -n "$AAPT2" ] || fail "مفيش aapt2 على الجهاز — مش قادر أقرا اسم الحزمة"
+echo "== aapt2: $AAPT2"
+BADGING="$("$AAPT2" dump badging app.apk 2>/dev/null | head -1)"
+echo "$BADGING"
+PKG="$(printf '%s' "$BADGING" | sed -nE "s/^package: name='([^']+)'.*/\1/p")"
 [ -n "$PKG" ] || fail "مش قادر أقرا اسم الحزمة من الـAPK"
 echo "SMOKE-PKG: $PKG"
-aapt2 dump badging app.apk 2>/dev/null | head -1 || true
 
 adb install -r app.apk || fail "التركيب فشل"
 adb logcat -c >/dev/null 2>&1 || true
