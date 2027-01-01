@@ -33,6 +33,10 @@ on:
         description: "emulator target: google_apis = Pixel launcher, default = AOSP Launcher3"
         required: false
         default: "google_apis"
+      tap_text:
+        description: "نص يتدوس عليه بعد اللقطة (اختياري، زي تاب الإعدادات)"
+        required: false
+        default: ""
       prev_asset_id:
         description: "release asset id of the PREVIOUS signed APK, to prove the new one installs over it (optional)"
         required: false
@@ -49,6 +53,7 @@ jobs:
       - name: نزّل الـAPK بالأصل
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          SMOKE_TAP_TEXT: ${{ inputs.tap_text }}
           ASSET_ID: ${{ inputs.asset_id }}
         run: |
           set -euo pipefail

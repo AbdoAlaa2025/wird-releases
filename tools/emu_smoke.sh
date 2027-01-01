@@ -138,6 +138,20 @@ echo "   $FG"
 FG_OK=0
 printf '%s' "$FG" | grep -q "$PKG" && FG_OK=1
 
+# خطوة اختيارية: دوس على نص معيّن (زي تاب الإعدادات) وصوّر الشاشة اللي بعده
+if [ -n "${SMOKE_TAP_TEXT:-}" ]; then
+  echo "== دوس على \"$SMOKE_TAP_TEXT\" وصوّر"
+  for i in 1 2 3 4 5 6; do
+    dump ui-tap-$i.xml
+    T="$(hit ui-tap-$i.xml "$SMOKE_TAP_TEXT")"
+    [ -n "$T" ] && { adb shell input tap $T; sleep 4; adb exec-out screencap -p > shot-smoke-after-tap.png 2>/dev/null; break; }
+    sleep 2
+  done
+  adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1; adb pull /sdcard/ui.xml ui-smoke-after-tap.xml >/dev/null 2>&1 || true
+  echo "== نص الشاشة بعد الدوس:"
+  grep -o 'text="[^"]*"' ui-smoke-after-tap.xml 2>/dev/null | grep -v 'text=""' | head -25
+fi
+
 echo "SMOKE-SHOT-COLORS: $COLORS"
 echo "SMOKE-APP-TEXT: $TEXTS nodes (package ${DUMP_PKG:-none})"
 echo "SMOKE-FOREGROUND: $([ "$FG_OK" = 1 ] && echo app || echo not-app)"
