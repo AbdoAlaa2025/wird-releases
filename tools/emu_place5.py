@@ -66,7 +66,7 @@ def cells(ns):
             out.append(n)
     return out
 
-sh("adb shell wm density 280"); time.sleep(3)
+sh("adb shell wm density 200"); time.sleep(3)
 sh("adb shell am force-stop com.google.android.apps.nexuslauncher"); time.sleep(3)
 
 if not open_picker():
@@ -77,6 +77,12 @@ ns, _ = nodes("picker")
 cs = cells(ns)
 names = [n["label"] for n in ns if n["rid"].endswith(":id/widget_name")]
 print(f"عدد الخلايا في المنتقي: {len(cs)} · أسماء: {' | '.join(names)}")
+# هندسة القايمة: آخر خلية وآخر الجدول — لو الجدول بيمتد تحت آخر خلية فيه عناصر مستخبية
+tbl = [n for n in ns if n["rid"].endswith(":id/widgets_table")]
+for n in tbl:
+    print(f"هندسة: جدول الودجتات ارتفاعه={n['h']} ومركزه y={n['cy']}")
+for i, c in enumerate(cs):
+    print(f"هندسة: خلية {i} أعلى={c['cy']-c['h']//2} أسفل={c['cy']+c['h']//2}")
 print(f"ودجتات مربوطة قبل: {bound_count()}")
 
 placed = []
