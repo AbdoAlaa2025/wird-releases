@@ -58,7 +58,11 @@ jobs:
         run: |
           set -euo pipefail
           if [ -n "${{ inputs.apk_url }}" ]; then
-            curl -fsSL "${{ inputs.apk_url }}" -o app.apk
+            case "${{ inputs.apk_url }}" in
+              *api.github.com*)  # أصل في ريبو خاص: بيتنزّل بالتوكن مش بـcurl
+                gh api -H "Accept: application/octet-stream" "${{ inputs.apk_url }}" > app.apk ;;
+              *) curl -fsSL "${{ inputs.apk_url }}" -o app.apk ;;
+            esac
           else
             gh api -H "Accept: application/octet-stream" "repos/$GITHUB_REPOSITORY/releases/assets/$ASSET_ID" > app.apk
           fi
