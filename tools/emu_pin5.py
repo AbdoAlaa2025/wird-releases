@@ -62,31 +62,57 @@ def bound():
 # الترتيب الحقيقي بعد أول فتح: دايلوج إذن الإشعارات («بعدين») ← قائمة الأذونات («تم»، آخر صفحة)
 # ← الرئيسية وعليها **جولة إرشاد 33 خطوة** («1 / 33» + «اقفل كل الإرشادات»). لازم نقفل الجولة
 # الأول، وإلا الجولة بتغطي شبكة الرئيسية وكل بحث بعد كده بيرجع فاضي.
+# الدوال دي مستقلة عن أي مساعد تاني في الملف عشان تشتغل في أي سكربت من غير تعارض أسماء.
 HOME = ["فتح المواقيت", "اختر مدينتك", "المسبحة", "القراءة والحفظ", "المكتبة", "متابعتي"]
 CLOSERS = ["اقفل كل الإرشادات", "بعدين", "تخطي", "حسنًا", "لاحقًا", "قفل", "تم"]
+
+def _exact(ns, words):
+    for n in ns:
+        if n["label"] in words: return n
+    for n in ns:
+        if n["label"] and len(n["label"]) <= 14 and any(n["label"].startswith(w) for w in words): return n
+    return None
+
+def _tap(n, why=""):
+    if not n: return False
+    sh(f"adb shell input tap {n['cx']} {n['cy']}")
+    print(f"   tap «{n['label'][:38]}» {why}")
+    time.sleep(3)
+    return True
+
+def _fg():
+    win = sh("adb shell dumpsys window 2>/dev/null | grep -m1 mCurrentFocus")
+    if "com.aladdinadv.wird" in win: return True
+    if "permissioncontroller" in win or "GrantPermissions" in win: return True
+    return "com.aladdinadv.wird" in sh("adb shell dumpsys activity activities 2>/dev/null | grep -m1 topResumedActivity")
+
+def _launch():
+    sh("adb shell am start -W -n com.aladdinadv.wird/.MainActivity >/dev/null 2>&1")
+    for _ in range(20):
+        if _fg(): return True
+        time.sleep(2)
+    return False
 
 def reach_home(limit=12):
     for i in range(limit):
         ns = nodes()
-        tour = find_exact(ns, ["اقفل كل الإرشادات"])
+        tour = _exact(ns, ["اقفل كل الإرشادات"])
         if tour:
-            tap(tour, "قفل جولة الإرشاد"); time.sleep(2); continue
-        d = find_exact(ns, CLOSERS)
+            _tap(tour, "قفل جولة الإرشاد"); time.sleep(2); continue
+        d = _exact(ns, CLOSERS)
         if d:
-            tap(d, "قفل نافذة"); time.sleep(2); continue
+            _tap(d, "قفل نافذة"); time.sleep(2); continue
         if find(ns, HOME):
             return True
-        # «تم» في آخر صفحة الأذونات — بنسكرول وندوّر
         found = False
         for _ in range(3):
             sh("adb shell input swipe 540 1700 540 700 400"); time.sleep(2)
-            ns2 = nodes()
-            d2 = find_exact(ns2, CLOSERS)
+            d2 = _exact(nodes(), CLOSERS)
             if d2:
-                tap(d2, "قفل بعد السكرول"); time.sleep(2); found = True; break
+                _tap(d2, "قفل بعد السكرول"); time.sleep(2); found = True; break
         if found: continue
-        if not fg():
-            launch(); continue
+        if not _fg():
+            _launch(); continue
         sh("adb shell input swipe 540 1700 540 700 400"); time.sleep(2)
     return bool(find(nodes(), HOME))
 
