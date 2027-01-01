@@ -43,6 +43,9 @@ PYPROOF
 fail() { write_proof FAIL; echo "::error::$1"; exit 1; }
 
 adb wait-for-device
+# الشاشة كانت بتنطفي في نص الفحص، فاللقطة التانية بتطلع سودا كلها (لون واحد) والنتيجة
+# «الصورة فاضية» على شاشة سليمة. stayon بيخلي الشاشة مولّعة طول الفحص.
+adb shell svc power stayon true >/dev/null 2>&1 || true
 adb shell settings put global hide_error_dialogs 1 >/dev/null 2>&1
 adb shell input keyevent KEYCODE_WAKEUP >/dev/null 2>&1 || true
 adb shell wm dismiss-keyguard >/dev/null 2>&1 || true
@@ -92,7 +95,13 @@ if [ -z "$STARTED" ]; then
 fi
 
 sleep 12
-adb exec-out screencap -p > shot-smoke-home.png 2>/dev/null || true
+shot() {  # $1 = اسم الملف
+  adb shell input keyevent KEYCODE_WAKEUP >/dev/null 2>&1 || true
+  adb shell wm dismiss-keyguard >/dev/null 2>&1 || true
+  sleep 1
+  adb exec-out screencap -p > "$1" 2>/dev/null || true
+}
+shot shot-smoke-home.png
 
 # نافذة إذن الإشعارات بتقعد فوق الشاشة الرئيسية وبتخفي نصها، فبنقفلها وبعدها نصوّر تاني
 dump() { adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1; adb pull /sdcard/ui.xml "$1" >/dev/null 2>&1; }
@@ -132,7 +141,7 @@ for round in 1 2 3; do
   adb shell input tap $T; sleep 4
 done
 sleep 3
-adb exec-out screencap -p > shot-smoke-home-clean.png 2>/dev/null || true
+shot shot-smoke-home-clean.png
 adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1; adb pull /sdcard/ui.xml ui-smoke-clean.xml >/dev/null 2>&1 || true
 adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1
 adb pull /sdcard/ui.xml ui-smoke.xml >/dev/null 2>&1 || true
@@ -198,6 +207,18 @@ fi
 echo "== ١) الصورة فيها محتوى فعلي؟"
 SHOT=shot-smoke-home-clean.png
 [ -f "$SHOT" ] || SHOT=shot-smoke-home.png
+# اللقطة «النضيفة» بتتصور بعد قفل نوافذ الإذن، ولو الشاشة نامت في اللحظة دي بتطلع سودا.
+# بنقارن باللقطة الأولى وناخد اللي فيها محتوى فعلي.
+if [ -f shot-smoke-home.png ] && [ "$SHOT" != "shot-smoke-home.png" ]; then
+  C1="$(python3 tools/png_colors.py shot-smoke-home-clean.png 2>/dev/null | sed -nE 's/.*COLORS=([0-9]+).*/\1/p')"
+  C2="$(python3 tools/png_colors.py shot-smoke-home.png 2>/dev/null | sed -nE 's/.*COLORS=([0-9]+).*/\1/p')"
+  case "${C1:-0}" in ''|*[!0-9]*) C1=0;; esac
+  case "${C2:-0}" in ''|*[!0-9]*) C2=0;; esac
+  if [ "$C1" -le 2 ] && [ "$C2" -gt "$C1" ]; then
+    echo "   (اللقطة النضيفة سودا/فاضية — بستخدم اللقطة الأولى)"
+    SHOT=shot-smoke-home.png
+  fi
+fi
 RAW="$(python3 tools/png_colors.py "$SHOT" 2>/dev/null | head -1)"
 COLORS="$(printf '%s' "$RAW" | sed -nE 's/.*COLORS=([0-9]+).*/\1/p')"
 AREA="$(printf '%s' "$RAW" | sed -nE 's/.*AREA=([0-9.]+).*/\1/p')"
