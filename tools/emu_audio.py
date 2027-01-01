@@ -76,8 +76,27 @@ def scroll_find(words, tries=6):
     return None
 
 # --- قراءة
+
+PKG = "com.aladdinadv.wird"
+
+def app_fg():
+    out = sh("adb shell dumpsys activity activities 2>/dev/null | grep -m1 topResumedActivity")
+    return PKG in out
+
+def launch(wait=40):
+    """يفتح التطبيق ويستنى لحد ما يبقى في المقدمة فعلًا.
+
+    بعد pm clear الإقلاع البارد بياخد ١٥–٢٠ ثانية، وخلالها الشاشة بتفضل شاشة
+    اللانشر — والحكم على أول فريم بيدي «مفيش تطبيق» وهو لسه بيحمّل.
+    """
+    sh(f"adb shell am start -W -n {PKG}/.MainActivity >/dev/null 2>&1")
+    for _ in range(wait // 2):
+        if app_fg(): return True
+        time.sleep(2)
+    return False
+
 sh("adb root >/dev/null 2>&1"); time.sleep(2)
-sh("adb shell monkey -p com.aladdinadv.wird -c android.intent.category.LAUNCHER 1 >/dev/null 2>&1"); time.sleep(10)
+print("== فتح التطبيق:", launch())
 dismiss_guide(); time.sleep(1)
 # التطبيق بيفتح على شاشة الإعدادات (أذونات وتنبيهات)، والرئيسية وراها. بنرجع بالـBACK
 # لحد ما نلاقي علامة من الرئيسية — من غير كده كل البحث بعد كده بيدوّر في الشاشة الغلط.
@@ -96,7 +115,13 @@ for _ in range(8):
         print(f"   (بغلق «{d['label']}»)")
         sh(f"adb shell input tap {d['cx']} {d['cy']}"); time.sleep(4)
     else:
-        sh("adb shell input keyevent KEYCODE_BACK"); time.sleep(3)
+        # مفيش زرار إغلاق: لو التطبيق خرج من المقدمة بنرجّعه، ومش بندوس BACK
+        # عشان الـBACK كان بيقفل التطبيق ويسيبنا على شاشة اللانشر
+        if not app_fg():
+            print("   (التطبيق خرج من المقدمة — بعد فتحه)")
+            launch()
+        else:
+            sh("adb shell input keyevent KEYCODE_BACK"); time.sleep(3)
 print("وصلت الرئيسية:", reached, "· نصوص:", " | ".join([n["label"] for n in nodes() if n["label"]][:8]))
 before = set(cache_files())
 print("ملفات الكاش قبل:", len(before))

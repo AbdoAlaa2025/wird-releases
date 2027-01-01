@@ -39,13 +39,33 @@ def find(ns, words):
         if n["label"] and len(n["label"]) <= 10 and any(n["label"].startswith(w) for w in words): return n
     return None
 
-pkg = "com.aladdinadv.wird"
+
+PKG = "com.aladdinadv.wird"
+
+def app_fg():
+    out = sh("adb shell dumpsys activity activities 2>/dev/null | grep -m1 topResumedActivity")
+    return PKG in out
+
+def launch(wait=40):
+    """يفتح التطبيق ويستنى لحد ما يبقى في المقدمة فعلًا.
+
+    بعد pm clear الإقلاع البارد بياخد ١٥–٢٠ ثانية، وخلالها الشاشة بتفضل شاشة
+    اللانشر — والحكم على أول فريم بيدي «مفيش تطبيق» وهو لسه بيحمّل.
+    """
+    sh(f"adb shell am start -W -n {PKG}/.MainActivity >/dev/null 2>&1")
+    for _ in range(wait // 2):
+        if app_fg(): return True
+        time.sleep(2)
+    return False
+
+pkg = PKG
 print("== pm clear")
 print(sh(f"adb shell pm clear {pkg}").strip())
 time.sleep(2)
-sh(f"adb shell am start -W -n {pkg}/.MainActivity 2>&1 | tail -3")
-time.sleep(8)
+print("== فتح التطبيق:", launch())
+time.sleep(3)
 ns0, l0 = snap("clean-first")
+time.sleep(6)
 ns1, l1 = snap("clean-first-2")
 
 # سلسلة الإغلاق: التطبيق بيعرض دايلوج إذن الإشعارات الأول («بعدين»)، وبعدين قائمة الأذونات («تم»)
@@ -61,6 +81,6 @@ snap("after-dismiss")
 
 print("== إعادة فتح التطبيق (من غير مسح بيانات)")
 sh(f"adb shell am force-stop {pkg}"); time.sleep(2)
-sh(f"adb shell am start -W -n {pkg}/.MainActivity 2>&1 | tail -3")
-time.sleep(8)
+print("== فتح:", launch())
+time.sleep(3)
 snap("second-launch")
