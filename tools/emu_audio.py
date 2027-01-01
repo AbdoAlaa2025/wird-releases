@@ -1,0 +1,98 @@
+#!/usr/bin/env python3
+"""اختبار صوت readingschool و kidsaudio من جوه التطبيق، بدليل على اسم الملف اللي اتفتح.
+
+الدليل: التطبيق بينسخ المقطع اللي بيشغّله في cache/school_v2/<اسم الملف>، فبنقرا
+المجلد ده بعد كل ضغطة — الاسم اللي بيظهر هو الملف اللي اتفتح فعلًا، مش مجرد «الصوت شغال».
+وبنسجّل كمان حالة المشغّل عند النظام ولوج الأخطاء.
+"""
+import os, re, subprocess, time
+
+OUT = os.environ.get("OUTDIR", ".")
+
+def sh(cmd, t=240):
+    return subprocess.run(cmd, shell=True, capture_output=True, text=True, timeout=t).stdout
+
+def nodes(tag=None):
+    sh("adb shell uiautomator dump /sdcard/p.xml")
+    xml = sh("adb shell cat /sdcard/p.xml")
+    if tag:
+        open(os.path.join(OUT, f"au-{tag}.xml"), "w").write(xml)
+    out = []
+    for m in re.finditer(r"<node[^>]*>", xml):
+        t = m.group(0)
+        tx = re.search(r'text="([^"]*)"', t)
+        b = re.search(r'bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"', t)
+        cl = re.search(r'clickable="([^"]*)"', t)
+        if not b: continue
+        x1, y1, x2, y2 = map(int, b.groups())
+        out.append({"label": (tx.group(1) if tx else "").strip(), "clickable": (cl.group(1) if cl else "false"),
+                    "cx": (x1+x2)//2, "cy": (y1+y2)//2})
+    return out
+
+def find(ns, words):
+    for n in ns:
+        if any(w in n["label"] for w in words): return n
+    return None
+
+def cache_files():
+    d = sh("adb shell ls -1 /data/data/com.aladdinadv.wird/cache/school_v2 2>/dev/null").split()
+    return d
+
+def player_state():
+    a = sh("adb shell dumpsys audio 2>/dev/null | grep -iE 'state:started|state:paused|players:' | head -6")
+    return " / ".join(l.strip() for l in a.splitlines() if l.strip())
+
+def errors():
+    a = sh("adb shell logcat -d -t 300 2>/dev/null | grep -iE 'MediaPlayer|ogg|SchoolAudio|readingschool' | grep -iE 'error|fail|exception' | tail -3")
+    return " | ".join(a.splitlines())
+
+def dismiss_guide():
+    for _ in range(6):
+        ns = nodes()
+        g = find(ns, ["تخطي", "تم", "إغلاق", "×", "Skip", "Got it", "التالي"])
+        if g and g["clickable"] == "true":
+            sh(f"adb shell input tap {g['cx']} {g['cy']}"); time.sleep(2)
+        else:
+            return
+
+def scroll_find(words, tries=6):
+    for i in range(tries):
+        ns = nodes()
+        n = find(ns, words)
+        if n: return n
+        sh("adb shell input swipe 540 1600 540 700 500"); time.sleep(2)
+    return None
+
+# --- قراءة
+sh("adb root >/dev/null 2>&1"); time.sleep(2)
+sh("adb shell monkey -p com.aladdinadv.wird -c android.intent.category.LAUNCHER 1 >/dev/null 2>&1"); time.sleep(10)
+dismiss_guide(); time.sleep(1)
+before = set(cache_files())
+print("ملفات الكاش قبل:", len(before))
+card = scroll_find(["مدرسة القراءة", "Reading school"])
+if not card:
+    print("AUDIO: FAIL (مش لاقي كارت مدرسة القراءة)"); raise SystemExit(1)
+sh(f"adb shell input tap {card['cx']} {card['cy']}"); time.sleep(5)
+dismiss_guide(); time.sleep(1)
+ns = nodes("school")
+print("نصوص شاشة المدرسة:", " | ".join([n["label"] for n in ns if n["label"]][:20]))
+tapped = 0
+for n in ns:
+    if tapped >= 5: break
+    lab = n["label"]
+    if lab and 1 <= len(lab) <= 3 and re.match(r'^[\u0621-\u064A]$', lab) and n["clickable"] == "true":
+        sh(f"adb shell input tap {n['cx']} {n['cy']}"); time.sleep(3)
+        new = [f for f in cache_files() if f not in before]
+        before.update(new)
+        print(f"[حرف {lab}] ملف اتفتح: {' | '.join(new) if new else 'مفيش'} · المشغّل: {player_state()} · أخطاء: {errors()}")
+        tapped += 1
+if tapped == 0:
+    # مفيش حروف قابلة للضغط بالشكل ده — نجرّب أول عنصر قابل للضغط في الشاشة
+    cl = [n for n in ns if n["clickable"] == "true" and n["label"]]
+    print("محاولة بديلة: عناصر قابلة للضغط:", [n["label"] for n in cl][:10])
+    for n in cl[:5]:
+        sh(f"adb shell input tap {n['cx']} {n['cy']}"); time.sleep(3)
+        new = [f for f in cache_files() if f not in before]; before.update(new)
+        print(f"[ضغط «{n['label']}»] ملف اتفتح: {' | '.join(new) if new else 'مفيش'} · المشغّل: {player_state()}")
+print("AUDIO-READING-DONE:", len(before))
+sh("adb exec-out screencap -p > au-school.png")
