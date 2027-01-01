@@ -8,7 +8,7 @@ PROOF_FILE=emu-proof.json
 write_proof() {  # $1 = PASS | NOT_VERIFIED | FAIL
   EMU_STATUS="$1" EMU_PKG="${PKG:-}" EMU_VERSION="${EMU_VERSION:-${GITHUB_REF_NAME:-}}" \
   EMU_VC="${VC:-}" EMU_COLORS="${COLORS:-0}" EMU_AREA="${AREA:-0}" EMU_TEXTS="${TEXTS:-0}" EMU_FG="${FG_OK:-0}" \
-  EMU_TEXT_MODE="${EMU_TEXT_MODE:-uiautomator}" \
+  EMU_TEXT_MODE="${EMU_TEXT_MODE:-uiautomator}" EMU_FP="${FP:-0}" EMU_FP_LIST="${FPLIST:-}" EMU_BAD="${BAD:-}" \
   EMU_RUN_ID="${GITHUB_RUN_ID:-}" EMU_REPO="${GITHUB_REPOSITORY:-}" \
   python3 - <<'PYPROOF'
 import datetime, hashlib, json, os
@@ -30,6 +30,9 @@ proof = {
     'area': float(env('EMU_AREA', '0')),
     'texts': int(env('EMU_TEXTS', '0')),
     'text_mode': env('EMU_TEXT_MODE', 'uiautomator'),
+    'fingerprint_markers': int(env('EMU_FP', '0')),
+    'fingerprint_found': env('EMU_FP_LIST'),
+    'error_texts': env('EMU_BAD'),
     'foreground': 'app' if env('EMU_FG') == '1' else 'not-app',
     'run_id': run_id,
     'run_url': ('https://github.com/%s/actions/runs/%s' % (env('EMU_REPO'), run_id)) if run_id else '',
@@ -257,6 +260,41 @@ else
   [ "$TEXTS" -ge 3 ] && [ "$DUMP_PKG" = "$PKG" ] && TEXT_OK=1
 fi
 
+# بوابة البصمة: «فيه ألوان وفيه نصوص» مش معناها «التطبيق على الشاشة». شاشة خطأ مليانة ألوان
+# ونصوص وبتعدّي. الشرط الجديد: لازم نلاقي **علامتين معروفتين من التطبيق نفسه** على الشاشة،
+# ومفيش أي نص خطأ/استثناء. لو أي واحد ناقص، النتيجة فشل مش نجاح.
+echo "== ٢ب) بصمة الشاشة ونصوص الخطأ"
+DUMP_FP="${DUMP:-ui-smoke.xml}"
+# العلامات: SMOKE_MARKERS من الـworkflow (مفصولة بفاصلة) لو موجودة، وإلا اسم التطبيق من الـAPK.
+# الأداة مشتركة بين تطبيقات كتير، فقائمة علامات تطبيق معيّن مش تنفع تكون الافتراضي للكل.
+if [ -n "${SMOKE_MARKERS:-}" ]; then
+  IFS=',' read -r -a MARKERS <<< "$SMOKE_MARKERS"
+  NEED_FP=2
+else
+  APP_LABEL="$(printf '%s' "$BADGING_FULL" | grep -oE "application-label:'[^']*'" | head -1 | sed -E "s/application-label:'([^']*)'/\1/")"
+  MARKERS=("${APP_LABEL:-}")
+  NEED_FP=1
+fi
+FP=0; FPLIST=""
+for m in "${MARKERS[@]}"; do
+  if grep -q "text=\"[^\"]*${m}" "$DUMP_FP" 2>/dev/null; then FP=$((FP+1)); FPLIST="${FPLIST}${m}، "; fi
+done
+BAD="$(grep -o 'text="[^"]*"' "$DUMP_FP" 2>/dev/null | grep -iE "isn't responding|not responding|has stopped|لا يستجيب|توقف التطبيق|force close|FATAL EXCEPTION|Unfortunately" | head -3 | tr '\n' ' ')"
+echo "   بصمة معروفة: $FP من $NEED_FP مطلوبة (${FPLIST:-لا شيء})"
+echo "   نصوص خطأ على الشاشة: ${BAD:-لا شيء}"
+if [ -n "$BAD" ]; then
+  echo "SMOKE-STATUS: ERROR-SCREEN"
+  echo "::error::شاشة التطبيق فيها نص خطأ/استثناء — ده مش نجاح مهما كانت الألوان"
+  write_proof FAIL
+  exit 1
+fi
+if [ "$FP" -lt "$NEED_FP" ]; then
+  echo "SMOKE-STATUS: NO-FINGERPRINT"
+  echo "::error::مفيش علامتين معروفتين من التطبيق على الشاشة — مش قادر أثبت إن دي شاشة التطبيق الحقيقية"
+  write_proof NOT_VERIFIED
+  exit 1
+fi
+
 echo "== ٣) الـactivity اللي في المقدمة بتاعة التطبيق؟"
 FG="$(adb shell dumpsys activity activities 2>/dev/null | tr -d '\r' | grep -m3 -E 'topResumedActivity|ResumedActivity' | head -3)"
 echo "   $FG"
@@ -267,7 +305,7 @@ echo "SMOKE-SHOT-COLORS: $COLORS"
 echo "SMOKE-SHOT-AREA: $AREA"
 echo "SMOKE-APP-TEXT: $TEXTS nodes (package ${DUMP_PKG:-none}) · mode ${TEXT_MODE:-uiautomator}"
 echo "SMOKE-FOREGROUND: $([ "$FG_OK" = 1 ] && echo app || echo not-app)"
-if [ "$SHOT_OK" = 1 ] && [ "$TEXT_OK" = 1 ] && [ "$FG_OK" = 1 ]; then
+if [ "$SHOT_OK" = 1 ] && [ "$TEXT_OK" = 1 ] && [ "$FG_OK" = 1 ] && [ "$FP" -ge "$NEED_FP" ] && [ -z "$BAD" ]; then
   echo "SMOKE: PASS ($PKG — صورة فيها $COLORS لون و$AREA مساحة غير الخلفية، $TEXTS نص من التطبيق، والـactivity بتاعته في المقدمة، ومفيش كراش)"
   write_proof PASS
 else
@@ -275,6 +313,7 @@ else
   [ "$SHOT_OK" = 1 ] || REASONS="$REASONS الصورة فاضية/بلا محتوى($COLORS لون · مساحة $AREA);"
   [ "$TEXT_OK" = 1 ] || REASONS="$REASONS نص التطبيق مش ظاهر($TEXTS);"
   [ "$FG_OK" = 1 ] || REASONS="$REASONS المقدمة مش التطبيق;"
+  [ "$FP" -ge "$NEED_FP" ] || REASONS="$REASONS بصمة الشاشة ناقصة($FP);"
   echo "SMOKE: NOT VERIFIED —$REASONS"
   write_proof NOT_VERIFIED
   adb logcat -d > logcat-smoke.txt 2>/dev/null || true

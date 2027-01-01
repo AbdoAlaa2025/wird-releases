@@ -111,6 +111,9 @@ jobs:
           WIDGETS: ${{ inputs.widgets }}
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           SMOKE_TAP_TEXT: ${{ inputs.tap_text }}
+          # علامات الشاشة اللي لازم تظهر قبل ما الدخان يعدّي: علامتين على الأقل من دول،
+          # وأي نص خطأ/استنثاء على الشاشة بيفشّل الفحص مهما كانت الألوان.
+          SMOKE_MARKERS: 'وِرد,الإعدادات,القراءة والحفظ,المسبحة,لنضبط التنبيهات,الموقع الدقيق,مواقيت الصلاة,الورد'
       - uses: actions/upload-artifact@v4
         if: always()
         with:
