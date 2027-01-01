@@ -196,6 +196,9 @@ for name in NAMES:
     added = False
     for page in range(10):
         ns = nodes(f"gallery-{name}-{page}")
+        if page == 0:
+            seen = [x["label"] for x in ns if x["label"]][:18]
+            print(f"   [شاشة المعرض] {' | '.join(seen)}")
         target = find(ns, [name])
         add = find(ns, ["إضافة للشاشة الرئيسية"])
         if target and add:
