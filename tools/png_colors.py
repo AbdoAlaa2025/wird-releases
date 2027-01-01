@@ -61,15 +61,24 @@ def decode(path):
                 line[x] = (line[x] + pr) & 255
         out += line
         prev = line
-    cols = set()
+    counts = {}
+    total = 0
     for y in range(0, h, 8):
         row = y * stride
         for x in range(0, w, 8):
             o = row + x * bpp
-            cols.add(bytes(out[o:o + bpp]))
-    return w, h, len(cols)
+            px = bytes(out[o:o + bpp])
+            counts[px] = counts.get(px, 0) + 1
+            total += 1
+    # الخلفية = اللون الأكتر تكرارًا. «مساحة غير الخلفية» بتمسك الشاشة اللي فيها هيدر
+    # وباقيها فاضي: عدّاد الألوان لوحده بيعدّيها، النسبة مش بتعدّيها.
+    bg = max(counts.items(), key=lambda kv: kv[1])[0] if counts else b'\x00'
+    non_bg = sum(c for px, c in counts.items() if max(abs(px[i] - bg[i]) for i in range(3)) > 8)
+    area = (non_bg / total) if total else 0.0
+    return w, h, len(counts), area
 
 
 if __name__ == '__main__':
-    w, h, n = decode(sys.argv[1])
-    print(n)
+    w, h, n, area = decode(sys.argv[1])
+    # سطر واحد بيتقرا بالـsed في emu_smoke.sh
+    print('COLORS=%d AREA=%.3f' % (n, area))

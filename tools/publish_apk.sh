@@ -235,14 +235,17 @@ if [ "${EMU_GATE:-1}" = "1" ]; then
   EMU_LOG="$tmp/emu-$RUN_ID.log"
   gh run view "$RUN_ID" --repo "$REPO" --log > "$EMU_LOG" 2>&1 || true
   grep -aE 'SMOKE-(SHOT-COLORS|APP-TEXT|FOREGROUND|CRASH):' "$EMU_LOG" | cut -f3- | tail -6 || true
-  PASS_LINE="$(grep -a 'SMOKE: PASS' "$EMU_LOG" | tail -1 | cut -f3-)"
-  if [ "${ST##*/}" != "success" ] || [ -z "$PASS_LINE" ]; then
-    echo "::error::فحص الإيميوليتر ما عدّاش ($ST) — الإصدار هيفضل draft ومش هينشر. اللوج: $EMU_LOG" >&2
-    exit 20
-  fi
-  echo "   $PASS_LINE"
   ART="$tmp/emu-art"; rm -rf "$ART"; mkdir -p "$ART"
   gh run download "$RUN_ID" --repo "$REPO" -D "$ART" >/dev/null 2>&1 || true
+  PROOF="$(find "$ART" -name 'emu-proof.json' | head -1)"
+  if [ "${ST##*/}" != "success" ] || [ -z "$PROOF" ]; then
+    echo "::error::فحص الإيميوليتر ما عدّاش أو مفيش إثبات ($ST) — الإصدار هيفضل draft ومش هينشر. اللوج: $EMU_LOG" >&2
+    exit 20
+  fi
+  # البوابة بتقارن البصمة ورقم النسخة في الإثبات بالـAPK اللي هننشره — مش بتقرا كلام في اللوج
+  if ! EMU_PROOF="$PROOF" bash "$(dirname "$0")/emu_gate.sh" "$APK" "$TAG" "$TAGVC"; then
+    echo "::error::بوابة المحاكي رفضت الإثبات — الإصدار هيفضل draft" >&2; exit 20
+  fi
   SHOT="$(ls "$ART"/*/shot-smoke-home-clean.png "$ART"/*/shot-smoke-home.png 2>/dev/null | head -1)"
   if [ -n "$SHOT" ]; then cp "$SHOT" "$tmp/emu-shot.png" 2>/dev/null || true; echo "   EMU_SHOT: ${SHOT}"; else echo "   (مفيش لقطة في الأرتفاكت — الفحص مش مقبول كإثبات بصري)"; fi
 else

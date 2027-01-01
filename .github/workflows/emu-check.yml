@@ -113,6 +113,7 @@ jobs:
         with:
           name: emu-check-${{ inputs.version }}
           path: |
+            emu-proof.json
             shot-*.png
             aw-before.txt
             aw-after-boot.txt
