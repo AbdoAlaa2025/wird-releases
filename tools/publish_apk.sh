@@ -209,7 +209,14 @@ gh release upload "$TAG" "$APK" "$tmp/test-proof.json" ${PATCHES_FILE:+"$tmp/$PA
 # فشل الفحص = الإصدار يفضل draft ومفيش لايف. وتاج السورس لسه ما اتعملش، فمفيش أثر يتنضف.
 EMU_MODE="${EMU_MODE:-smoke}"
 EMU_TIMEOUT_MIN="${EMU_TIMEOUT_MIN:-50}"
-if [ "${EMU_GATE:-1}" = "1" ]; then
+if [ "${EMU_GATE:-1}" = "1" ] && [ -n "${EMU_PROOF_FILE:-}" ] && [ -f "${EMU_PROOF_FILE:-}" ]; then
+  # إثبات جاهز لنفس الـAPK: البوابة بتربطه بالبصمة ورقم النسخة، فمفيش داعي لرن تاني
+  # (كل رن بياخد ١٠ دقايق، وتشغيله مرتين على نفس الملف مضيعة). البوابة نفسها لسه بتتنفذ هنا.
+  echo "— بوابة المحاكي: إثبات جاهز ($EMU_PROOF_FILE)"
+  if ! EMU_PROOF="$EMU_PROOF_FILE" bash "$(dirname "$0")/emu_gate.sh" "$APK" "$TAG" "$TAGVC"; then
+    echo "::error::بوابة المحاكي رفضت الإثبات الجاهز — الإصدار هيفضل draft" >&2; exit 20
+  fi
+elif [ "${EMU_GATE:-1}" = "1" ]; then
   echo "— فحص الإيميوليتر على المسودة ($EMU_MODE) قبل اللايف"
   BEFORE_RUN="$(gh run list --repo "$REPO" --workflow emu-check.yml --limit 1 --json databaseId --jq '.[0].databaseId' 2>/dev/null || true)"
   gh workflow run emu-check.yml --repo "$REPO" --ref main -f version="$TAG" -f mode="$EMU_MODE" -f tag="$TAG" \
