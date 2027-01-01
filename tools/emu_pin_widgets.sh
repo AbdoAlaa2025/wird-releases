@@ -87,7 +87,20 @@ dump
 if python3 tools/emu_pin_widgets.py find 'الودجت وإزاي تضيفها' >/dev/null 2>&1; then
   echo "   كارت الودجت ظاهر"
 else
-  tap_text 'الإعدادات' 12 || { dump; python3 tools/emu_pin_widgets.py texts | head -40; fail "مش لاقي الإعدادات"; }
+  # التاب ممكن يكون مقطوع عند حد الشاشة فمش بيتقرا بالاسم: بنجرب الاسم، وبعدين ندوس على مكان
+  # التاب الأخير (يمين) بإحداثيات الشاشة الحقيقية بدل ما الفحص يفشل من غير ما يجرّب.
+  if ! tap_text 'الإعدادات' 12; then
+    SZ="$(adb shell wm size 2>/dev/null | tr -d '\r' | sed -nE 's/.* ([0-9]+)x([0-9]+).*/\1 \2/p')"
+    W="$(echo "$SZ" | cut -d' ' -f1)"; H="$(echo "$SZ" | cut -d' ' -f2)"
+    W="${W:-1080}"; H="${H:-2400}"
+    echo "   «الإعدادات» مش في الشجرة — بدوس على مكان التاب الأخير ($((W*9/10)),$((H-40)))"
+    adb shell input tap $((W*9/10)) $((H-40)); sleep 3
+    if ! python3 tools/emu_pin_widgets.py find 'الودجت وإزاي تضيفها' >/dev/null 2>&1; then
+      adb shell input tap $((W*9/10)) $((H-70)); sleep 3
+    fi
+    python3 tools/emu_pin_widgets.py find 'الودجت وإزاي تضيفها' >/dev/null 2>&1 || {
+      dump; python3 tools/emu_pin_widgets.py texts | head -40; fail "مش لاقي الإعدادات حتى بالإحداثيات"; }
+  fi
   sleep 3
 fi
 tap_text 'الودجت وإزاي تضيفها' 14 || { dump; python3 tools/emu_pin_widgets.py texts | head -40; fail "مش لاقي كارت الودجت"; }
