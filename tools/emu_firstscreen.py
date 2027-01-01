@@ -29,10 +29,14 @@ def snap(tag):
     return out, labels
 
 def find(ns, words):
+    """مطابقة كاملة الأول، وبعدين للعناصر القصيرة بس.
+
+    المطابقة الجزئية على أي طول كانت بتلقط فقرة كاملة («يتم» فيها «تم»).
+    """
     for n in ns:
         if n["label"] in words: return n
     for n in ns:
-        if any(w in n["label"] for w in words): return n
+        if n["label"] and len(n["label"]) <= 10 and any(n["label"].startswith(w) for w in words): return n
     return None
 
 pkg = "com.aladdinadv.wird"

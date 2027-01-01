@@ -34,6 +34,18 @@ def find(ns, words):
         if any(w in n["label"] for w in words): return n
     return None
 
+def find_exact(ns, words):
+    """مطابقة كاملة للنص، وللأزرار القصيرة بس.
+
+    المطابقة الجزئية كانت بتلقط فقرة كاملة لأن كلمة «تم» موجودة جوه «يتم» — فالضغط
+    كان بيروح على نص مش زرار.
+    """
+    for n in ns:
+        if n["label"] in words: return n
+    for n in ns:
+        if n["label"] and len(n["label"]) <= 10 and any(n["label"].startswith(w) for w in words): return n
+    return None
+
 def cache_files():
     d = sh("adb shell ls -1 /data/data/com.aladdinadv.wird/cache/school_v2 2>/dev/null").split()
     return d
@@ -79,7 +91,7 @@ for _ in range(8):
     if find(ns0, HOME_MARKERS):
         reached = True
         break
-    d = find(ns0, CLOSERS)
+    d = find_exact(ns0, CLOSERS)
     if d:
         print(f"   (بغلق «{d['label']}»)")
         sh(f"adb shell input tap {d['cx']} {d['cy']}"); time.sleep(4)
