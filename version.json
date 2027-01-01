@@ -1,26 +1,26 @@
 {
- "version": "0.47.82",
- "build": "532",
- "apk_url": "https://github.com/AbdoAlaa2025/wird-releases/releases/download/v0.47.82-vc532/wird-532-signed.apk",
+ "version": "0.47.83",
+ "build": "533",
+ "apk_url": "https://github.com/AbdoAlaa2025/wird-releases/releases/download/v0.47.83-vc533/wird-533-signed.apk",
  "page_url": "",
- "size_mb": 162,
- "sha256": "06fc9830919bdea89d9cc48a998985e2c5b31d7c3c7a356d4d999a0f0fdeda5a",
- "versionCode": 532,
- "versionName": "0.47.82",
- "apkUrl": "https://github.com/AbdoAlaa2025/wird-releases/releases/download/v0.47.82-vc532/wird-532-signed.apk",
- "apk": "https://github.com/AbdoAlaa2025/wird-releases/releases/download/v0.47.82-vc532/wird-532-signed.apk",
- "size": 170340828,
- "publishedAt": "2027-01-01T10:42:19+02:00",
+ "size_mb": 161,
+ "sha256": "876895f9f699f3db02d0198ed3890aae5a836374abd00623d39ddf6a7d007af8",
+ "versionCode": 533,
+ "versionName": "0.47.83",
+ "apkUrl": "https://github.com/AbdoAlaa2025/wird-releases/releases/download/v0.47.83-vc533/wird-533-signed.apk",
+ "apk": "https://github.com/AbdoAlaa2025/wird-releases/releases/download/v0.47.83-vc533/wird-533-signed.apk",
+ "size": 168383533,
+ "publishedAt": "2027-01-01T12:40:46+02:00",
  "notes_ar": "تحديث جديد من وِرد.",
  "patches": [
   {
-   "name": "wird-531-to-532.delta",
-   "url": "https://github.com/AbdoAlaa2025/wird-releases/releases/download/v0.47.82-vc532/wird-531-to-532.delta",
-   "size": 20539269,
-   "sha256": "c8fc1465c3585281e21ba3cca50603e9739513f7842458e8fe293749c3d79e1a",
-   "to_sha256": "06fc9830919bdea89d9cc48a998985e2c5b31d7c3c7a356d4d999a0f0fdeda5a",
-   "fromVersionCode": 531,
-   "baseSha256": "dfe0fb352fe6d604aef6f4fd49152757411d2fd814daab382a12d4468a5f262f"
+   "name": "wird-532-to-533.delta",
+   "url": "https://github.com/AbdoAlaa2025/wird-releases/releases/download/v0.47.83-vc533/wird-532-to-533.delta",
+   "size": 14378287,
+   "sha256": "62407ab1b8def9ca0019557a6d0d49f82ccb99b5ff57e860c49806a5eb17f9be",
+   "to_sha256": "876895f9f699f3db02d0198ed3890aae5a836374abd00623d39ddf6a7d007af8",
+   "fromVersionCode": 532,
+   "baseSha256": "06fc9830919bdea89d9cc48a998985e2c5b31d7c3c7a356d4d999a0f0fdeda5a"
   }
  ]
 }
