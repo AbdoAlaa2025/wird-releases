@@ -80,6 +80,8 @@ fi
 echo "TESTS: PASS ($1 tests)" | tee -a $L
 step "TESTS: PASS ($1 tests)"
 step "assemble"
+# The build state in one fixed line (s3.sh prints the same form); the signing guard reads this exact wording.
+echo "MINIFY: off (s2.sh always assembles with -PnoMinify)" | tee -a $L
 ./gradlew :app:assembleRelease -PnoMinify --no-daemon --console=plain -g /tmp/.gradle -x lintVitalAnalyzeRelease >>$L 2>&1
 step "assemble_rc=$?"
 A=/tmp/w/app/build/outputs/apk/release/app-release-unsigned.apk
