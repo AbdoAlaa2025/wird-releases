@@ -50,6 +50,9 @@ adb wait-for-device
 # «الصورة فاضية» على شاشة سليمة. stayon بيخلي الشاشة مولّعة طول الفحص.
 adb shell svc power stayon true >/dev/null 2>&1 || true
 adb shell settings put global hide_error_dialogs 1 >/dev/null 2>&1
+# دايلوج «Viewing full screen» بتاع أندرويد بيتصور بدل شاشة التطبيق وبيعدّي البوابة
+# (٦٨ لون بس، والتطبيق في المقدمة). بنقفله من أصله قبل أي فحص.
+adb shell settings put secure immersive_mode_confirmations confirmed >/dev/null 2>&1 || true
 adb shell input keyevent KEYCODE_WAKEUP >/dev/null 2>&1 || true
 adb shell wm dismiss-keyguard >/dev/null 2>&1 || true
 
@@ -222,6 +225,21 @@ if [ -f shot-smoke-home.png ] && [ "$SHOT" != "shot-smoke-home.png" ]; then
     SHOT=shot-smoke-home.png
   fi
 fi
+# أول فريم بعد التعديل/الفتح ممكن يطلع أسود أو فاضي. بدل الحكم على أول لقطة، بنصوّر
+# لحد ٦ مرات وناخد أعلى عدد ألوان — ده اللي بيمنع «شاشة فاضية» على شاشة سليمة.
+BEST="$SHOT"; BESTC="$(python3 tools/png_colors.py "$SHOT" 2>/dev/null | sed -nE 's/.*COLORS=([0-9]+).*/\1/p')"
+case "${BESTC:-0}" in ''|*[!0-9]*) BESTC=0;; esac
+for attempt in 1 2 3 4 5 6; do
+  [ "$BESTC" -ge 400 ] && break
+  shot "shot-smoke-retry-$attempt.png"
+  C="$(python3 tools/png_colors.py "shot-smoke-retry-$attempt.png" 2>/dev/null | sed -nE 's/.*COLORS=([0-9]+).*/\1/p')"
+  case "${C:-0}" in ''|*[!0-9]*) C=0;; esac
+  echo "   محاولة تصوير $attempt: $C لون"
+  if [ "$C" -gt "$BESTC" ]; then BEST="shot-smoke-retry-$attempt.png"; BESTC="$C"; fi
+  sleep 3
+done
+SHOT="$BEST"
+echo "   أفضل إطار: $SHOT ($BESTC لون)"
 RAW="$(python3 tools/png_colors.py "$SHOT" 2>/dev/null | head -1)"
 COLORS="$(printf '%s' "$RAW" | sed -nE 's/.*COLORS=([0-9]+).*/\1/p')"
 AREA="$(printf '%s' "$RAW" | sed -nE 's/.*AREA=([0-9.]+).*/\1/p')"
@@ -234,7 +252,7 @@ echo "   ألوان فريدة: $COLORS · مساحة غير الخلفية: $AR
 # العدّاد لوحده مؤشر ضعيف على تصميم مسطّح (شاشة سليمة بتطلع ١٧٦ لون). المساحة **أرضية فقط**
 # ضد الشاشة الفاضية — مش حكم على التصميم: تصميم كروت بيضا على خلفية فاتحة بيطلع ٠٫٠٨ وهو سليم.
 SHOT_OK=0
-if [ "$COLORS" -ge 60 ] && python3 -c "import sys; sys.exit(0 if float('$AREA') >= 0.05 else 1)"; then
+if [ "$COLORS" -ge 400 ] && python3 -c "import sys; sys.exit(0 if float('$AREA') >= 0.05 else 1)"; then
   SHOT_OK=1
 fi
 
