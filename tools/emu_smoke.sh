@@ -26,6 +26,8 @@ PKG="$(printf '%s' "$BADGING" | sed -nE "s/^package: name='([^']+)'.*/\1/p")"
 echo "SMOKE-PKG: $PKG"
 
 adb install -r app.apk || fail "التركيب فشل"
+# إذن الإشعارات (أندرويد 13+): منحة صريحة أحسن من نقر النافذة، والنافذة كانت بتقعد فوق الشاشة الرئيسية
+adb shell pm grant "$PKG" android.permission.POST_NOTIFICATIONS >/dev/null 2>&1 || true
 adb logcat -c >/dev/null 2>&1 || true
 
 echo "== فتح التطبيق"
@@ -85,8 +87,15 @@ echo "== هل التطبيق شغال؟"
 RUNNING="$(adb shell pidof "$PKG" 2>/dev/null | tr -d '\r')"
 echo "SMOKE-PID: ${RUNNING:-none}"
 
-echo "== كراش في اللوج؟"
-CRASH="$(adb logcat -d 2>/dev/null | grep -E "FATAL EXCEPTION|AndroidRuntime.*$PKG|Process: $PKG" | head -20)"
+echo "== كراش في اللوج؟ (عملية التطبيق بس)"
+CRASH=""
+if [ -n "$RUNNING" ]; then
+  CRASH="$(adb logcat -d --pid="$RUNNING" 2>/dev/null | grep -A25 -E 'FATAL EXCEPTION' | head -30)"
+fi
+if [ -z "$CRASH" ]; then
+  # احتياطي: لو العملية ماتت، بنشوف هل اللوج بيقول إن هي اللي وقعت
+  CRASH="$(adb logcat -d 2>/dev/null | grep -A25 -E "Process: $PKG" | grep -E "FATAL|Exception|Process: $PKG" | head -20)"
+fi
 if [ -n "$CRASH" ]; then
   echo "$CRASH"
   adb logcat -d > logcat-smoke.txt 2>/dev/null || true
