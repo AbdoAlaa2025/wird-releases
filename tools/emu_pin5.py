@@ -204,12 +204,18 @@ for name in NAMES:
         add = find(ns, ["إضافة للشاشة الرئيسية"])
         if target and add:
             tap(add, f"إضافة «{name}»")
-            time.sleep(3)
-            ns2 = nodes(f"confirm-{name}")
-            c = find(ns2, CONFIRM)
+            # نافذة تأكيد اللانشر بتظهر بعد ثانية أو اتنين، وبنستناها بدل ما نحكم بعد ٣ ثواني مرة واحدة
+            c = None
+            for _ in range(8):
+                time.sleep(2)
+                ns2 = nodes(f"confirm-{name}")
+                c = find(ns2, CONFIRM)
+                if c: break
             if c:
                 tap(c, "تأكيد النظام")
                 time.sleep(4)
+            else:
+                print(f"   [{name}] مفيش نافذة تأكيد ظهرت")
             b = bound()
             print(f"   [{name}] مربوط بعد: {b} (كان {before})")
             added = b > before
