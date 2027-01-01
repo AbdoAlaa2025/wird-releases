@@ -178,10 +178,11 @@ if not find(nodes(), ["الودجت وإزاي تضيفها"]):
         sh("adb shell input swipe 540 1700 540 700 400"); time.sleep(2)
     time.sleep(2); clear_popups()
 
+# مطابقة كاملة للنص: «الودجت» وحدها كانت بتلقط كروت تانية (الخط، الوصول السهل)
 card = None
-for i in range(6):
+for i in range(8):
     ns = nodes()
-    card = find(ns, ["الودجت وإزاي تضيفها", "الودجت"])
+    card = _exact(ns, ["الودجت وإزاي تضيفها"])
     if card: break
     sh("adb shell input swipe 540 1700 540 700 400"); time.sleep(2)
 if not card:
