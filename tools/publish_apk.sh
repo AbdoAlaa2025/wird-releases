@@ -159,6 +159,9 @@ VC="$(python3 -c 'import json,sys;print(json.load(open(sys.argv[1]))["versionCod
 # الحارس: الرقم جوه الـAPK لازم يطابق الرقم اللي في التاج. من غيره ممكن يتنشر ملف قديم تحت رقم جديد،
 # والمستخدم يشوف «الحزمة خاطئة» أو نسخة مكتوب عليها رقم مش بتاعها.
 TAGVC="$(printf '%s' "$TAG" | sed -nE 's/.*-vc([0-9]+)$/\1/p')"
+# النسخة بدون زينة التاج: الإثبات بيكتب «0.47.82» والتاج «v0.47.82-vc532»، والبوابة بتقارن الاتنين
+# فكانت بترفض إثبات سليم. رقم النسخة (vc) ليه مقارنة لوحده.
+TAGVER="$(printf '%s' "$TAG" | sed -E 's/^v//; s/-vc[0-9]+$//')"
 if [ -n "$TAGVC" ] && [ "$VC" != "$TAGVC" ]; then
   echo "::error::الحارس: الـAPK جواه versionCode=$VC والتاج $TAG بيقول vc$TAGVC — مش هينشر" >&2; exit 11
 fi
@@ -213,7 +216,7 @@ if [ "${EMU_GATE:-1}" = "1" ] && [ -n "${EMU_PROOF_FILE:-}" ] && [ -f "${EMU_PRO
   # إثبات جاهز لنفس الـAPK: البوابة بتربطه بالبصمة ورقم النسخة، فمفيش داعي لرن تاني
   # (كل رن بياخد ١٠ دقايق، وتشغيله مرتين على نفس الملف مضيعة). البوابة نفسها لسه بتتنفذ هنا.
   echo "— بوابة المحاكي: إثبات جاهز ($EMU_PROOF_FILE)"
-  if ! EMU_PROOF="$EMU_PROOF_FILE" bash "$(dirname "$0")/emu_gate.sh" "$APK" "$TAG" "$TAGVC"; then
+  if ! EMU_PROOF="$EMU_PROOF_FILE" bash "$(dirname "$0")/emu_gate.sh" "$APK" "$TAGVER" "$TAGVC"; then
     echo "::error::بوابة المحاكي رفضت الإثبات الجاهز — الإصدار هيفضل draft" >&2; exit 20
   fi
 elif [ "${EMU_GATE:-1}" = "1" ]; then
@@ -250,7 +253,7 @@ elif [ "${EMU_GATE:-1}" = "1" ]; then
     exit 20
   fi
   # البوابة بتقارن البصمة ورقم النسخة في الإثبات بالـAPK اللي هننشره — مش بتقرا كلام في اللوج
-  if ! EMU_PROOF="$PROOF" bash "$(dirname "$0")/emu_gate.sh" "$APK" "$TAG" "$TAGVC"; then
+  if ! EMU_PROOF="$PROOF" bash "$(dirname "$0")/emu_gate.sh" "$APK" "$TAGVER" "$TAGVC"; then
     echo "::error::بوابة المحاكي رفضت الإثبات — الإصدار هيفضل draft" >&2; exit 20
   fi
   SHOT="$(ls "$ART"/*/shot-smoke-home-clean.png "$ART"/*/shot-smoke-home.png 2>/dev/null | head -1)"
