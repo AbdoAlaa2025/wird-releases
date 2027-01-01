@@ -53,7 +53,6 @@ jobs:
       - name: نزّل الـAPK بالأصل
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          SMOKE_TAP_TEXT: ${{ inputs.tap_text }}
           ASSET_ID: ${{ inputs.asset_id }}
         run: |
           set -euo pipefail
@@ -98,6 +97,7 @@ jobs:
           EXPECTED_VC: ${{ inputs.version }}
           WIDGETS: ${{ inputs.widgets }}
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          SMOKE_TAP_TEXT: ${{ inputs.tap_text }}
       - uses: actions/upload-artifact@v4
         if: always()
         with:
