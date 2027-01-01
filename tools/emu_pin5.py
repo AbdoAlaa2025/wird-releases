@@ -57,6 +57,39 @@ def bound():
     out = sh("adb shell dumpsys appwidget 2>/dev/null | grep -o 'widgets.size=[0-9]*'")
     return sum(int(m) for m in re.findall(r'widgets\.size=(\d+)', out))
 
+
+# --- تنقّل مبني على الشاشة الفعلية (navdiag 53147425183) ---
+# الترتيب الحقيقي بعد أول فتح: دايلوج إذن الإشعارات («بعدين») ← قائمة الأذونات («تم»، آخر صفحة)
+# ← الرئيسية وعليها **جولة إرشاد 33 خطوة** («1 / 33» + «اقفل كل الإرشادات»). لازم نقفل الجولة
+# الأول، وإلا الجولة بتغطي شبكة الرئيسية وكل بحث بعد كده بيرجع فاضي.
+HOME = ["فتح المواقيت", "اختر مدينتك", "المسبحة", "القراءة والحفظ", "المكتبة", "متابعتي"]
+CLOSERS = ["اقفل كل الإرشادات", "بعدين", "تخطي", "حسنًا", "لاحقًا", "قفل", "تم"]
+
+def reach_home(limit=12):
+    for i in range(limit):
+        ns = nodes()
+        tour = find_exact(ns, ["اقفل كل الإرشادات"])
+        if tour:
+            tap(tour, "قفل جولة الإرشاد"); time.sleep(2); continue
+        d = find_exact(ns, CLOSERS)
+        if d:
+            tap(d, "قفل نافذة"); time.sleep(2); continue
+        if find(ns, HOME):
+            return True
+        # «تم» في آخر صفحة الأذونات — بنسكرول وندوّر
+        found = False
+        for _ in range(3):
+            sh("adb shell input swipe 540 1700 540 700 400"); time.sleep(2)
+            ns2 = nodes()
+            d2 = find_exact(ns2, CLOSERS)
+            if d2:
+                tap(d2, "قفل بعد السكرول"); time.sleep(2); found = True; break
+        if found: continue
+        if not fg():
+            launch(); continue
+        sh("adb shell input swipe 540 1700 540 700 400"); time.sleep(2)
+    return bool(find(nodes(), HOME))
+
 def pin_log():
     out = sh(f"adb shell logcat -d -s WidgetPin 2>/dev/null | tail -20")
     return out
@@ -90,8 +123,7 @@ def to_home():
     return bool(find(nodes(), ["القراءة والحفظ", "المسبحة", "المكتبة"]))
 
 print("== فتح التطبيق:", launch())
-clear_popups()
-if not to_home():
+if not reach_home():
     print("PIN: FAIL (مش وصلت للرئيسية)")
     raise SystemExit(1)
 print("== في الرئيسية")

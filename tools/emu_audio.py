@@ -58,6 +58,39 @@ def errors():
     a = sh("adb shell logcat -d -t 300 2>/dev/null | grep -iE 'MediaPlayer|ogg|SchoolAudio|readingschool' | grep -iE 'error|fail|exception' | tail -3")
     return " | ".join(a.splitlines())
 
+
+# --- تنقّل مبني على الشاشة الفعلية (navdiag 53147425183) ---
+# الترتيب الحقيقي بعد أول فتح: دايلوج إذن الإشعارات («بعدين») ← قائمة الأذونات («تم»، آخر صفحة)
+# ← الرئيسية وعليها **جولة إرشاد 33 خطوة** («1 / 33» + «اقفل كل الإرشادات»). لازم نقفل الجولة
+# الأول، وإلا الجولة بتغطي شبكة الرئيسية وكل بحث بعد كده بيرجع فاضي.
+HOME = ["فتح المواقيت", "اختر مدينتك", "المسبحة", "القراءة والحفظ", "المكتبة", "متابعتي"]
+CLOSERS = ["اقفل كل الإرشادات", "بعدين", "تخطي", "حسنًا", "لاحقًا", "قفل", "تم"]
+
+def reach_home(limit=12):
+    for i in range(limit):
+        ns = nodes()
+        tour = find_exact(ns, ["اقفل كل الإرشادات"])
+        if tour:
+            tap(tour, "قفل جولة الإرشاد"); time.sleep(2); continue
+        d = find_exact(ns, CLOSERS)
+        if d:
+            tap(d, "قفل نافذة"); time.sleep(2); continue
+        if find(ns, HOME):
+            return True
+        # «تم» في آخر صفحة الأذونات — بنسكرول وندوّر
+        found = False
+        for _ in range(3):
+            sh("adb shell input swipe 540 1700 540 700 400"); time.sleep(2)
+            ns2 = nodes()
+            d2 = find_exact(ns2, CLOSERS)
+            if d2:
+                tap(d2, "قفل بعد السكرول"); time.sleep(2); found = True; break
+        if found: continue
+        if not fg():
+            launch(); continue
+        sh("adb shell input swipe 540 1700 540 700 400"); time.sleep(2)
+    return bool(find(nodes(), HOME))
+
 def dismiss_guide():
     for _ in range(6):
         ns = nodes()
@@ -109,32 +142,7 @@ dismiss_guide(); time.sleep(1)
 # لحد ما نلاقي علامة من الرئيسية — من غير كده كل البحث بعد كده بيدوّر في الشاشة الغلط.
 # علامات موجودة على شبكة الرئيسية بس — «مواقيت الصلاة» بتظهر كمان جوه نص دايلوج الأذونات،
 # فاستخدامها كعلامة خلّى الفحص يفتكر إنه وصل الرئيسية وهو لسه على الدايلوج.
-HOME_MARKERS = ["القراءة والحفظ", "المسبحة", "المكتبة", "متابعتي"]
-CLOSERS = ["بعدين", "اسمح", "تم", "حسنًا", "لاحقًا", "تخطي"]
-reached = False
-for _ in range(8):
-    ns0 = nodes()
-    if find(ns0, HOME_MARKERS):
-        reached = True
-        break
-    d = find_exact(ns0, CLOSERS)
-    if not d:
-        # قائمة الأذونات طويلة وزرار «تم» في آخرها — بنسكرول وندوّر تاني
-        for _ in range(3):
-            sh("adb shell input swipe 540 1700 540 700 400"); time.sleep(2)
-            d = find_exact(nodes(), CLOSERS)
-            if d: break
-    if d:
-        print(f"   (بغلق «{d['label']}»)")
-        sh(f"adb shell input tap {d['cx']} {d['cy']}"); time.sleep(4)
-    else:
-        # مفيش زرار إغلاق: لو التطبيق خرج من المقدمة بنرجّعه، ومش بندوس BACK
-        # عشان الـBACK كان بيقفل التطبيق ويسيبنا على شاشة اللانشر
-        if not app_fg():
-            print("   (التطبيق خرج من المقدمة — بعد فتحه)")
-            launch()
-        else:
-            sh("adb shell input keyevent KEYCODE_BACK"); time.sleep(3)
+reached = reach_home()
 print("وصلت الرئيسية:", reached, "· نصوص:", " | ".join([n["label"] for n in nodes() if n["label"]][:8]))
 before = set(cache_files())
 print("ملفات الكاش قبل:", len(before))
