@@ -114,8 +114,8 @@ fi
 echo "== ١) الصورة فيها محتوى فعلي؟"
 SHOT=shot-smoke-home-clean.png
 [ -f "$SHOT" ] || SHOT=shot-smoke-home.png
-COLORS=""
-if command -v identify >/dev/null 2>&1; then
+COLORS="$(python3 tools/png_colors.py "$SHOT" 2>/dev/null | head -1)"
+if [ -z "$COLORS" ] && command -v identify >/dev/null 2>&1; then
   COLORS="$(identify -format '%k' "$SHOT" 2>/dev/null | head -1)"
 fi
 case "$COLORS" in ''|*[!0-9]*) COLORS=0;; esac
