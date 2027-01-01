@@ -69,15 +69,22 @@ sh("adb shell monkey -p com.aladdinadv.wird -c android.intent.category.LAUNCHER 
 dismiss_guide(); time.sleep(1)
 # التطبيق بيفتح على شاشة الإعدادات (أذونات وتنبيهات)، والرئيسية وراها. بنرجع بالـBACK
 # لحد ما نلاقي علامة من الرئيسية — من غير كده كل البحث بعد كده بيدوّر في الشاشة الغلط.
-HOME_MARKERS = ["القراءة والحفظ", "المسبحة", "المكتبة", "متابعتي", "مواقيت الصلاة"]
+# علامات موجودة على شبكة الرئيسية بس — «مواقيت الصلاة» بتظهر كمان جوه نص دايلوج الأذونات،
+# فاستخدامها كعلامة خلّى الفحص يفتكر إنه وصل الرئيسية وهو لسه على الدايلوج.
+HOME_MARKERS = ["القراءة والحفظ", "المسبحة", "المكتبة", "متابعتي"]
+CLOSERS = ["بعدين", "اسمح", "تم", "حسنًا", "لاحقًا", "تخطي"]
 reached = False
-for _ in range(5):
+for _ in range(8):
     ns0 = nodes()
     if find(ns0, HOME_MARKERS):
         reached = True
         break
-    dismiss_guide()
-    sh("adb shell input keyevent KEYCODE_BACK"); time.sleep(3)
+    d = find(ns0, CLOSERS)
+    if d:
+        print(f"   (بغلق «{d['label']}»)")
+        sh(f"adb shell input tap {d['cx']} {d['cy']}"); time.sleep(4)
+    else:
+        sh("adb shell input keyevent KEYCODE_BACK"); time.sleep(3)
 print("وصلت الرئيسية:", reached, "· نصوص:", " | ".join([n["label"] for n in nodes() if n["label"]][:8]))
 before = set(cache_files())
 print("ملفات الكاش قبل:", len(before))

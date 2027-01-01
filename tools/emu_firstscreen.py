@@ -44,14 +44,16 @@ time.sleep(8)
 ns0, l0 = snap("clean-first")
 ns1, l1 = snap("clean-first-2")
 
-# اقفل قائمة الأذونات بالزرار بتاعها (مش بالرجوع)
-d = find(ns1, ["تم", "حسنًا", "Done", "OK"])
-if d:
-    print(f"== بضغط «{d['label']}» عند ({d['cx']},{d['cy']})")
+# سلسلة الإغلاق: التطبيق بيعرض دايلوج إذن الإشعارات الأول («بعدين»)، وبعدين قائمة الأذونات («تم»)
+for step in range(1, 5):
+    ns, labels = snap(f"step{step}")
+    d = find(ns, ["بعدين", "اسمح", "تم", "حسنًا", "لاحقًا", "تخطي"])
+    if not d:
+        print(f"== مفيش زرار للإغلاق في الخطوة {step}")
+        break
+    print(f"== خطوة {step}: بضغط «{d['label']}»")
     sh(f"adb shell input tap {d['cx']} {d['cy']}"); time.sleep(5)
-    snap("after-dismiss")
-else:
-    print("== مفيش زرار قفل ظاهر")
+snap("after-dismiss")
 
 print("== إعادة فتح التطبيق (من غير مسح بيانات)")
 sh(f"adb shell am force-stop {pkg}"); time.sleep(2)
