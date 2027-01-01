@@ -6,8 +6,13 @@ on:
   workflow_dispatch:
     inputs:
       asset_id:
-        description: "release asset id of the signed APK"
-        required: true
+        description: "release asset id of the signed APK (فاضي لو هتستخدم apk_url)"
+        required: false
+        default: ""
+      apk_url:
+        description: "رابط عام مباشر لأي APK (لفحص تطبيق مش بتاع وِرد) — بيغني عن asset_id"
+        required: false
+        default: ""
       version:
         description: "version label for the artifact names"
         required: true
@@ -47,7 +52,11 @@ jobs:
           ASSET_ID: ${{ inputs.asset_id }}
         run: |
           set -euo pipefail
-          gh api -H "Accept: application/octet-stream" "repos/$GITHUB_REPOSITORY/releases/assets/$ASSET_ID" > app.apk
+          if [ -n "${{ inputs.apk_url }}" ]; then
+            curl -fsSL "${{ inputs.apk_url }}" -o app.apk
+          else
+            gh api -H "Accept: application/octet-stream" "repos/$GITHUB_REPOSITORY/releases/assets/$ASSET_ID" > app.apk
+          fi
           ls -l app.apk
           unzip -tq app.apk >/dev/null && echo "zip ok"
           echo "sha256: $(sha256sum app.apk | cut -d' ' -f1)"
@@ -75,7 +84,7 @@ jobs:
           profile: pixel_6
           disable-animations: false
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
-          script: bash tools/${{ inputs.mode == 'widgets' && 'emu_widgets_only.sh' || (inputs.mode == 'bind' && 'emu_bind_verse.sh' || (inputs.mode == 'upgrade' && 'emu_upgrade_data.sh' || (inputs.mode == 'update' && 'emu_update_from_app.sh' || (inputs.mode == 'migrate' && 'emu_migrate_only.sh' || (inputs.mode == 'pin' && 'emu_pin_widgets.sh' || (inputs.mode == 'oldwidget' && 'emu_old_widget_upgrade.sh' || (inputs.mode == 'four' && 'emu_four_widgets.sh' || 'emu_check.sh'))))))) }}
+          script: bash tools/${{ inputs.mode == 'widgets' && 'emu_widgets_only.sh' || (inputs.mode == 'bind' && 'emu_bind_verse.sh' || (inputs.mode == 'upgrade' && 'emu_upgrade_data.sh' || (inputs.mode == 'update' && 'emu_update_from_app.sh' || (inputs.mode == 'migrate' && 'emu_migrate_only.sh' || (inputs.mode == 'smoke' && 'emu_smoke.sh' || (inputs.mode == 'pin' && 'emu_pin_widgets.sh' || (inputs.mode == 'oldwidget' && 'emu_old_widget_upgrade.sh' || (inputs.mode == 'four' && 'emu_four_widgets.sh' || 'emu_check.sh')))))))) }}
         env:
           EXPECTED_VC: ${{ inputs.version }}
           WIDGETS: ${{ inputs.widgets }}
