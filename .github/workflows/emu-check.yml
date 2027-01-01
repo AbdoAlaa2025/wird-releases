@@ -63,7 +63,17 @@ jobs:
           if [ -n "${{ inputs.tag }}" ]; then
             # المسودة قبل اللايف: الـasset بيتنزّل بتوكن الريبو نفسه، مش بلينك عام.
             TAG_ID="${{ inputs.tag }}"
-            ID="$(gh api "repos/$GITHUB_REPOSITORY/releases/tags/$TAG_ID" --jq '[.assets[] | select(.name|endswith(".apk"))] | .[0].id')"
+            # `releases/tags/{tag}` بترجّع 404 للمسودات (draft) — والمسودة هي الحالة الطبيعية
+            # وقت البوابة قبل اللايف. فلو الـtag مالوش نتيجة، بندوّر في قايمة الإصدارات
+            # (اللي بترجّع المسودات) وناخد الـid منها. من غير ده كل نشر بيتوقف عند البوابة.
+            ID="$(gh api "repos/$GITHUB_REPOSITORY/releases/tags/$TAG_ID" --jq '[.assets[] | select(.name|endswith(".apk"))] | .[0].id' 2>/dev/null || true)"
+            if [ -z "$ID" ] || [ "$ID" = "null" ]; then
+              RID="$(gh api "repos/$GITHUB_REPOSITORY/releases?per_page=100" --jq "[.[] | select(.tag_name==\"$TAG_ID\")][0].id" 2>/dev/null || true)"
+              if [ -n "$RID" ] && [ "$RID" != "null" ]; then
+                echo "   (مسودة — لقيتها بالـid: $RID)"
+                ID="$(gh api "repos/$GITHUB_REPOSITORY/releases/$RID" --jq '[.assets[] | select(.name|endswith(".apk"))] | .[0].id')"
+              fi
+            fi
             [ -n "$ID" ] && [ "$ID" != "null" ] || { echo "::error::مفيش APK على الإصدار $TAG_ID"; exit 1; }
             gh api -H "Accept: application/octet-stream" "repos/$GITHUB_REPOSITORY/releases/assets/$ID" > app.apk
           elif [ -n "${{ inputs.apk_url }}" ]; then
