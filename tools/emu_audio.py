@@ -67,6 +67,18 @@ def scroll_find(words, tries=6):
 sh("adb root >/dev/null 2>&1"); time.sleep(2)
 sh("adb shell monkey -p com.aladdinadv.wird -c android.intent.category.LAUNCHER 1 >/dev/null 2>&1"); time.sleep(10)
 dismiss_guide(); time.sleep(1)
+# التطبيق بيفتح على شاشة الإعدادات (أذونات وتنبيهات)، والرئيسية وراها. بنرجع بالـBACK
+# لحد ما نلاقي علامة من الرئيسية — من غير كده كل البحث بعد كده بيدوّر في الشاشة الغلط.
+HOME_MARKERS = ["القراءة والحفظ", "المسبحة", "المكتبة", "متابعتي", "مواقيت الصلاة"]
+reached = False
+for _ in range(5):
+    ns0 = nodes()
+    if find(ns0, HOME_MARKERS):
+        reached = True
+        break
+    dismiss_guide()
+    sh("adb shell input keyevent KEYCODE_BACK"); time.sleep(3)
+print("وصلت الرئيسية:", reached, "· نصوص:", " | ".join([n["label"] for n in nodes() if n["label"]][:8]))
 before = set(cache_files())
 print("ملفات الكاش قبل:", len(before))
 # «مدرسة القراءة» جوه مجموعة «القراءة والحفظ» على الشاشة الرئيسية، مش كارت مباشر
