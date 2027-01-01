@@ -1,0 +1,60 @@
+#!/usr/bin/env python3
+"""إيه أول شاشة بتظهر في التطبيق من حالة نضيفة (pm clear)؟
+
+بيصور ويسجّل نصوص الشاشة في ثلاث لحظات: بعد الفتح، بعد قفل قائمة الأذونات، وبعد
+إعادة فتح التطبيق تاني — عشان نفرّق بين «شاشة بداية» و«قائمة تظهر مرة واحدة».
+"""
+import os, re, subprocess, time
+
+OUT = os.environ.get("OUTDIR", ".")
+
+def sh(cmd, t=240):
+    return subprocess.run(cmd, shell=True, capture_output=True, text=True, timeout=t).stdout
+
+def snap(tag):
+    sh("adb shell uiautomator dump /sdcard/p.xml")
+    xml = sh("adb shell cat /sdcard/p.xml")
+    open(os.path.join(OUT, f"fs-{tag}.xml"), "w").write(xml)
+    sh(f"adb exec-out screencap -p > fs-{tag}.png")
+    out = []
+    for m in re.finditer(r"<node[^>]*>", xml):
+        t = m.group(0)
+        tx = re.search(r'text="([^"]*)"', t)
+        b = re.search(r'bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"', t)
+        if not b: continue
+        x1, y1, x2, y2 = map(int, b.groups())
+        out.append({"label": (tx.group(1) if tx else "").strip(), "cx": (x1+x2)//2, "cy": (y1+y2)//2})
+    labels = [n["label"] for n in out if n["label"]]
+    print(f"[{tag}] {len(labels)} نص: " + " | ".join(labels[:18]))
+    return out, labels
+
+def find(ns, words):
+    for n in ns:
+        if n["label"] in words: return n
+    for n in ns:
+        if any(w in n["label"] for w in words): return n
+    return None
+
+pkg = "com.aladdinadv.wird"
+print("== pm clear")
+print(sh(f"adb shell pm clear {pkg}").strip())
+time.sleep(2)
+sh(f"adb shell am start -W -n {pkg}/.MainActivity 2>&1 | tail -3")
+time.sleep(8)
+ns0, l0 = snap("clean-first")
+ns1, l1 = snap("clean-first-2")
+
+# اقفل قائمة الأذونات بالزرار بتاعها (مش بالرجوع)
+d = find(ns1, ["تم", "حسنًا", "Done", "OK"])
+if d:
+    print(f"== بضغط «{d['label']}» عند ({d['cx']},{d['cy']})")
+    sh(f"adb shell input tap {d['cx']} {d['cy']}"); time.sleep(5)
+    snap("after-dismiss")
+else:
+    print("== مفيش زرار قفل ظاهر")
+
+print("== إعادة فتح التطبيق (من غير مسح بيانات)")
+sh(f"adb shell am force-stop {pkg}"); time.sleep(2)
+sh(f"adb shell am start -W -n {pkg}/.MainActivity 2>&1 | tail -3")
+time.sleep(8)
+snap("second-launch")
