@@ -177,8 +177,25 @@ python3 "$HERE/user_text_gate.py" --notes "$NOTES_FILE" || {
 
 echo "— الرفع"
 # Draft first, then the assets, then publish: there is never a moment where the release is public without its proof.
+# ولو النشر فشل والإصدار لسه draft، الـdraft بيتشال: draft مؤقت بيفضل قمامة على الريبو ومحدش بيمسحها.
+# مش بنمسح غير اللي السكربت ده عمله في التشغيل ده، ومش بنمسح حاجة اتفتحت للناس.
+CREATED_RELEASE=0
+cleanup_failed_release() {
+  local rc=$? d
+  if [ "$rc" -ne 0 ] && [ "${CREATED_RELEASE:-0}" = "1" ]; then
+    d="$(gh release view "$TAG" --repo "$REPO" --json isDraft -q .isDraft 2>/dev/null || echo unknown)"
+    if [ "$d" = "true" ]; then
+      echo "   تنظيف: الـdraft $TAG اتشال بعد فشل النشر" >&2
+      gh release delete "$TAG" --repo "$REPO" --yes --cleanup-tag >/dev/null 2>&1 || true
+    else
+      echo "   تنظيف: الإصدار مش draft (isDraft=$d) — مش بمسحه" >&2
+    fi
+  fi
+}
+trap cleanup_failed_release EXIT
 if ! gh release view "$TAG" --repo "$REPO" >/dev/null 2>&1; then
   gh release create "$TAG" --repo "$REPO" --draft --title "$TAG" --notes-file "$NOTES_FILE"
+  CREATED_RELEASE=1
 else
   gh release edit "$TAG" --repo "$REPO" --notes-file "$NOTES_FILE"
 fi
