@@ -69,8 +69,18 @@ sh("adb shell monkey -p com.aladdinadv.wird -c android.intent.category.LAUNCHER 
 dismiss_guide(); time.sleep(1)
 before = set(cache_files())
 print("ملفات الكاش قبل:", len(before))
+# «مدرسة القراءة» جوه مجموعة «القراءة والحفظ» على الشاشة الرئيسية، مش كارت مباشر
+grp = scroll_find(["القراءة والحفظ", "Reading and memorising"])
+if grp:
+    sh(f"adb shell input tap {grp['cx']} {grp['cy']}"); time.sleep(5)
+    dismiss_guide(); time.sleep(1)
+    print("فتحت مجموعة القراءة والحفظ")
+else:
+    print("مفيش مجموعة «القراءة والحفظ» — هدوّر على الكارت مباشرة")
 card = scroll_find(["مدرسة القراءة", "Reading school"])
 if not card:
+    ns = nodes("homefail")
+    print("نصوص الشاشة اللي وقفت عندها:", " | ".join([n["label"] for n in ns if n["label"]][:25]))
     print("AUDIO: FAIL (مش لاقي كارت مدرسة القراءة)"); raise SystemExit(1)
 sh(f"adb shell input tap {card['cx']} {card['cy']}"); time.sleep(5)
 dismiss_guide(); time.sleep(1)
