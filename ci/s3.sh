@@ -155,8 +155,11 @@ if curl -sf -H "Authorization: token $T" -o /dev/null https://api.github.com/rep
     https://api.github.com/repos/AbdoAlaa2025/update-notify-proof/releases)
   UP=$(echo "$REL" | python3 -c 'import sys,json;print(json.load(sys.stdin).get("upload_url","").split("{")[0])')
   echo "EMU upload url: $UP" >>$L
-  curl -sS -X POST -H "Authorization: token $T" -H 'Content-Type: application/vnd.android.package-archive' \
-    --data-binary @"$A" "$UP?name=app-debug.apk" -o /tmp/emu_up.json -w "emu upload %{http_code}\n" | tee -a $L
+  # الرفع: بنقرا كود الـHTTP بدل ما نصدّق إن curl رجع، وبنقف لو مش 201 قبل ما نعتبره اترفع
+  UPCODE="$(curl -sS -X POST -H "Authorization: token $T" -H 'Content-Type: application/vnd.android.package-archive' \
+    --data-binary @"$A" "$UP?name=app-debug.apk" -o /tmp/emu_up.json -w '%{http_code}')"
+  echo "emu upload http=$UPCODE" | tee -a $L
+  if [ "$UPCODE" != "201" ]; then echo "UPLOAD: FAIL http=$UPCODE" | tee -a $L; step "emu_upload_failed"; exit 1; fi
   step "emu_apk=$TAG"
   exit 0
 fi

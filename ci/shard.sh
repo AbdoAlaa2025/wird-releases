@@ -190,7 +190,9 @@ echo "ADS_RC=$ADS_RC" >> $R/ads.txt 2>/dev/null
   local TAG="diag-$(date -u +%Y%m%d-%H%M)"
   local REL; REL=$(api -X POST -d "{\"tag_name\":\"$TAG\",\"name\":\"$TAG\",\"body\":\"diag\",\"prerelease\":true}" "https://api.github.com/repos/$REPO/releases")
   local UP; UP=$(echo "$REL" | python3 -c 'import sys,json;print(json.load(sys.stdin).get("upload_url","").split("{")[0])' 2>/dev/null)
-  [ -n "$UP" ] && curl -sS -X POST -H "Authorization: token $T" -H 'Content-Type: application/zip' --data-binary @/tmp/report.zip "$UP?name=report.zip" -o /tmp/a.json -w "diag report %{http_code}\n" | tee -a $L
+  UPCODE="$(curl -sS -X POST -H "Authorization: token $T" -H 'Content-Type: application/zip' --data-binary @/tmp/report.zip "$UP?name=report.zip" -o /tmp/a.json -w '%{http_code}')"
+  echo "report.zip http=$UPCODE" | tee -a $L
+  if [ "$UPCODE" != "201" ]; then echo "UPLOAD: FAIL http=$UPCODE" | tee -a $L; exit 1; fi
 }
 
 if [ "$MODE" = "prime" ]; then
@@ -366,5 +368,7 @@ grep -A8 " FAILED$" $L > $R/failures.txt 2>/dev/null
 TAG="shard-$SHARD-$(date -u +%Y%m%d-%H%M)"
 REL=$(api -X POST -d "{\"tag_name\":\"$TAG\",\"name\":\"$TAG\",\"body\":\"shard $SHARD\",\"prerelease\":true}" "https://api.github.com/repos/$REPO/releases")
 UP=$(echo "$REL" | python3 -c 'import sys,json;print(json.load(sys.stdin).get("upload_url","").split("{")[0])')
-[ -n "$UP" ] && curl -sS -X POST -H "Authorization: token $T" -H 'Content-Type: application/zip' --data-binary @/tmp/report.zip "$UP?name=report.zip" -o /tmp/a.json -w "report %{http_code}\n" | tee -a $L
+UPCODE="$(curl -sS -X POST -H "Authorization: token $T" -H 'Content-Type: application/zip' --data-binary @/tmp/report.zip "$UP?name=report.zip" -o /tmp/a.json -w '%{http_code}')"
+echo "report.zip http=$UPCODE" | tee -a $L
+if [ "$UPCODE" != "201" ]; then echo "UPLOAD: FAIL http=$UPCODE" | tee -a $L; exit 1; fi
 step "done"; exit $RC

@@ -2,6 +2,7 @@
 # WIRD build on a throwaway VM. Every step is written to build-state.txt and pushed to the
 # releases repo, so the state survives the browser session dropping (the VM does not).
 set -u
+set -o pipefail
 L=/tmp/b.log
 : > $L
 step() {
@@ -78,7 +79,24 @@ if [ -f "$A" ]; then
   TAG="tmp-apk-$(date -u +%H%M)"
   REL=$(curl -sS -X POST -H "Authorization: token $T" -H 'Accept: application/vnd.github+json' -d "{\"tag_name\":\"$TAG\",\"name\":\"$TAG\",\"body\":\"unsigned\",\"prerelease\":true}" https://api.github.com/repos/AbdoAlaa2025/wird-releases/releases)
   UP=$(echo "$REL" | python3 -c 'import sys,json;print(json.load(sys.stdin)["upload_url"].split("{")[0])')
-  curl -sS -X POST -H "Authorization: token $T" -H 'Content-Type: application/octet-stream' --data-binary @"$A" "$UP?name=wird-512-unsigned.apk" -o /tmp/a.json -w "upload %{http_code}\n" | tee -a $L
+  # الرفع مش بينجح بمجرد إن curl رجع: كود الخروج بتاعه بيضيع في الـpipe، والـHTTP code ممكن يكون 4xx/5xx.
+  # بنقرا الكود، وبعدها بنتأكد إن الأصل موجود على الإصدار وحجمه مطابق للملف اللي رفعناه، قبل أي «uploaded».
+  UPCODE="$(curl -sS -X POST -H "Authorization: token $T" -H 'Content-Type: application/octet-stream' --data-binary @"$A" "$UP?name=wird-512-unsigned.apk" -o /tmp/a.json -w '%{http_code}')"
+  echo "upload http=$UPCODE" | tee -a $L
+  ASIZE="$(stat -c%s "$A")"
+  RSIZE="$(curl -sS -H "Authorization: token $T" -H 'Accept: application/vnd.github+json' \
+           "https://api.github.com/repos/AbdoAlaa2025/wird-releases/releases/tags/$TAG" 2>/dev/null \
+           | python3 -c 'import sys,json
+try: d=json.load(sys.stdin)
+except Exception: print(""); raise SystemExit
+a=[x for x in d.get("assets",[]) if x["name"]=="wird-512-unsigned.apk"]
+print(a[0]["size"] if a else "")' 2>/dev/null || true)"
+  if [ "$UPCODE" != "201" ] || [ "$RSIZE" != "$ASIZE" ]; then
+    echo "UPLOAD: FAIL http=$UPCODE remote=${RSIZE:-none} local=$ASIZE" | tee -a $L
+    step "upload FAILED $TAG"
+    exit 1
+  fi
+  echo "UPLOAD: OK $RSIZE bytes" | tee -a $L
   step "uploaded $TAG"
 else
   step "no apk"
