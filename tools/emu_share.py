@@ -1,0 +1,85 @@
+#!/usr/bin/env python3
+"""536: كارت الدعوة على المحاكي — الشيبس، والرابط المتعبّى، والـintent اللي بيطلع من «شارك»."""
+import os, re, subprocess, time
+
+OUT = os.environ.get("OUTDIR", ".")
+FIRST = "جرّب وِرد، هتلاقي الأذان في وقته والمصحف في جيبك."
+
+def sh(cmd, t=180):
+    return subprocess.run(cmd, shell=True, capture_output=True, text=True, timeout=t).stdout
+
+def nodes(tag=None):
+    sh("adb shell uiautomator dump /sdcard/p.xml")
+    xml = sh("adb shell cat /sdcard/p.xml")
+    if tag:
+        open(os.path.join(OUT, f"sh-{tag}.xml"), "w").write(xml)
+    out = []
+    for m in re.finditer(r"<node[^>]*>", xml):
+        t = m.group(0)
+        tx = re.search(r'text="([^"]*)"', t)
+        b = re.search(r'bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"', t)
+        if not b: continue
+        x1, y1, x2, y2 = map(int, b.groups())
+        out.append({"label": (tx.group(1) if tx else "").strip(), "cx": (x1 + x2) // 2, "cy": (y1 + y2) // 2})
+    return out
+
+def find(ns, words):
+    for n in ns:
+        if any(w.lower() in n["label"].lower() for w in words): return n
+    return None
+
+def labels(ns):
+    return [n["label"] for n in ns if n["label"]]
+
+def tap(n, wait=3):
+    sh(f"adb shell input tap {n['cx']} {n['cy']}"); time.sleep(wait)
+
+# 1) نوصل لشاشة الكروت من جوه التطبيق (مش بـam start)
+reached = False
+for attempt in range(10):
+    ns = nodes(f"step{attempt}")
+    hit = find(ns, ["جهّز كارت", "كارت تهنئة", "الكروت", "دعوة بكود"])
+    if hit:
+        print("OPEN:", hit["label"]); tap(hit, 5); reached = True; break
+    # لو مفيش، ندور جوه قايمة «المزيد» أو ننزل لتحت
+    more = find(ns, ["المزيد", "More"])
+    if more: tap(more, 4); continue
+    sh("adb shell input swipe 540 1800 540 700 500"); time.sleep(2)
+print("REACHED:", reached)
+ns = nodes("cards")
+print("شاشة الكروت:", " | ".join(labels(ns)[:20]))
+
+# 2) تاب «دعوة بكود»
+inv = find(ns, ["دعوة بكود", "QR invite"])
+if inv:
+    tap(inv, 4); ns = nodes("invite")
+print("تاب الدعوة:", " | ".join(labels(ns)[:26]))
+
+# 3) الـ١٥ جملة والرابط
+longar = [l for l in labels(ns) if len(l) > 25 and re.search(r"[\u0600-\u06FF]", l)]
+print("CHIPS-LONG:", len(longar))
+print("FIRST-CHIP:", FIRST in " | ".join(labels(ns)))
+print("LINK-SHOWN:", [l for l in labels(ns) if "http" in l or "github" in l][:2])
+sh("adb exec-out screencap -p > share-screen.png")
+
+# 4) «شارك»
+btn = find(ns, ["شارك", "Share"])
+if not btn:
+    print("::error::مفيش زرار «شارك» على الشاشة"); raise SystemExit(1)
+tap(btn, 6)
+sh("adb exec-out screencap -p > share-chooser.png")
+ns2 = nodes("chooser")
+print("اللي اتفتح بعد «شارك»:", " | ".join(labels(ns2)[:16]))
+
+# 5) نبعت للرسائل عشان النص يبان بعينه في خانة الكتابة
+tgt = find(ns2, ["Messages", "الرسائل", "Gmail", "Keep", "Notes", "Bluetooth", "Nearby"])
+if tgt:
+    print("TARGET:", tgt["label"]); tap(tgt, 8)
+    sh("adb exec-out screencap -p > share-target.png")
+    ns3 = nodes("target")
+    txt = " | ".join(labels(ns3))
+    print("النص وصل؟", FIRST in txt)
+    print("اللي في الشاشة اللي بعدها:", txt[:400])
+else:
+    print("::warning::مفيش تطبيق هدف ظاهر في قايمة الشير")
+print("SHARE-DONE")
