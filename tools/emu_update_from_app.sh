@@ -133,6 +133,9 @@ fi
 echo "UPDATE-FROM-APP: PASS $BEFORE -> $AFTER"
 
 # 530: شاشة الترحيل. بعد الترقية لازم تظهر مرة واحدة، وفيها الخطوتين، وزر يفتح معرض الودجت.
+# 539: بس لما الترقية تيجي من نسخة قبل ٥٣٠. الترقية من ٥٣٤ لـ٥٣٩ عدّت ٥٣٠ من زمان، فالشاشة مش المفروض تظهر،
+# والفحص كان بيفشل رن ناجح بسبب كده (الترقية نفسها كانت PASS).
+if [ "${BEFORE:-0}" -lt 530 ] 2>/dev/null; then
 echo "== شاشة الترحيل بعد الترقية (530)"
 adb shell monkey -p $PKG -c android.intent.category.LAUNCHER 1 >/dev/null 2>&1 || adb shell am start -n $PKG/.MainActivity >/dev/null 2>&1
 SHOWN=0
@@ -154,6 +157,9 @@ for i in $(seq 1 40); do
   sleep 3
 done
 [ "$SHOWN" = "1" ] || { adb exec-out screencap -p > shot-migrate-missing.png 2>/dev/null; grep -o 'text="[^"]*"' ui-mig-40.xml 2>/dev/null | grep -v 'text=""' | head -30; fail "شاشة الترحيل ما ظهرتش بعد الترقية"; }
+else
+  echo "== شاشة الترحيل: مش متوقعة (الترقية من ${BEFORE:-?} ≥ 530)"
+fi
 
 echo "== الشاشة الرئيسية بعد الترقية (مفيش ودجت فاضي بيفضل)"
 adb shell input keyevent KEYCODE_HOME >/dev/null 2>&1; sleep 4
