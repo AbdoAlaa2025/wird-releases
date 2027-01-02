@@ -97,8 +97,11 @@ if len(seg) > 1:
     if m: wid = m.group(1)
 print("appWidgetId:", wid or "مش موجود")
 if wid:
-    sh(f"adb shell am start -n com.aladdinadv.wird/.widget.photo.PhotoWidgetConfigActivity --ei appwidget_id {wid}")
-    time.sleep(5)
+    # التطبيق بيتقفل الأول: شاشة التنبيهات بتفضل مفتوحة بعد أول تشغيل وبتغطي على أي حاجة بعدها.
+    sh("adb shell am force-stop com.aladdinadv.wird"); time.sleep(2)
+    out = sh(f"adb shell am start -W -n com.aladdinadv.wird/.widget.photo.PhotoWidgetConfigActivity --ei appwidget_id {wid}")
+    print("AM-START:", out.replace(chr(10), " | ")[:400])
+    time.sleep(6)
     sh("adb exec-out screencap -p > looks-screen.png")
     ns3 = nodes("screen")
     print("شاشة الشكل:", " | ".join([n["label"] for n in ns3 if n["label"]][:20]))

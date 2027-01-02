@@ -173,6 +173,8 @@ jobs:
             pn-*.png
             pn-*.xml
             nd-*.xml
+            looks-*.png
+            lk-*.xml
             nd-*.png
             pl-*.xml
             w2-*.xml
