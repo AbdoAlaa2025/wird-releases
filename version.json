@@ -1,26 +1,16 @@
 {
- "version": "0.47.84",
- "build": "534",
- "apk_url": "https://github.com/AbdoAlaa2025/wird-releases/releases/download/v0.47.84-vc534/wird-534-signed.apk",
+ "version": "0.47.89",
+ "build": "539",
+ "apk_url": "https://github.com/AbdoAlaa2025/wird-releases/releases/download/v0.47.89-vc539/wird-539-signed.apk",
  "page_url": "",
  "size_mb": 123,
- "sha256": "4c94f6b064bb17e7d82f6fd35bd61a9033b804d418521f44522dba807baa0430",
- "versionCode": 534,
- "versionName": "0.47.84",
- "apkUrl": "https://github.com/AbdoAlaa2025/wird-releases/releases/download/v0.47.84-vc534/wird-534-signed.apk",
- "apk": "https://github.com/AbdoAlaa2025/wird-releases/releases/download/v0.47.84-vc534/wird-534-signed.apk",
- "size": 128942313,
- "publishedAt": "2027-01-01T20:21:39+02:00",
+ "sha256": "8f792b27bbc86db73edbe3323767352856ff68a610ea582ab9e12ca52568bff8",
+ "versionCode": 539,
+ "versionName": "0.47.89",
+ "apkUrl": "https://github.com/AbdoAlaa2025/wird-releases/releases/download/v0.47.89-vc539/wird-539-signed.apk",
+ "apk": "https://github.com/AbdoAlaa2025/wird-releases/releases/download/v0.47.89-vc539/wird-539-signed.apk",
+ "size": 129148404,
+ "publishedAt": "2027-01-02T17:56:03+02:00",
  "notes_ar": "تحديث جديد من وِرد.",
- "patches": [
-  {
-   "name": "wird-533-to-534.delta",
-   "url": "https://github.com/AbdoAlaa2025/wird-releases/releases/download/v0.47.84-vc534/wird-533-to-534.delta",
-   "size": 8785435,
-   "sha256": "740e0fc406e83fa10cf8f706de1226c5e51ba7c9560fef7d42a76f5e7ba65604",
-   "to_sha256": "4c94f6b064bb17e7d82f6fd35bd61a9033b804d418521f44522dba807baa0430",
-   "fromVersionCode": 533,
-   "baseSha256": "876895f9f699f3db02d0198ed3890aae5a836374abd00623d39ddf6a7d007af8"
-  }
- ]
+ "patches": []
 }
