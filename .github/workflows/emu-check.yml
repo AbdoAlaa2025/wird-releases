@@ -106,6 +106,39 @@ jobs:
           gh api -H "Accept: application/octet-stream" "repos/$GITHUB_REPOSITORY/releases/assets/$PREV_ID" > prev.apk
           ls -l prev.apk
           echo "prev sha256: $(sha256sum prev.apk | cut -d' ' -f1)"
+      - name: اختار سكربت المود
+        id: pick
+        run: |
+          case "${{ inputs.mode }}" in
+            widgets) s=emu_widgets_only.sh;;
+            bind) s=emu_bind_verse.sh;;
+            upgrade) s=emu_upgrade_data.sh;;
+            update) s=emu_update_from_app.sh;;
+            migrate) s=emu_migrate_only.sh;;
+            smoke) s=emu_smoke.sh;;
+            pin) s=emu_pin_widgets.sh;;
+            oldwidget) s=emu_old_widget_upgrade.sh;;
+            four) s=emu_four_widgets.sh;;
+            glass) s=emu_glass_shot.sh;;
+            wreboot) s=emu_widget_reboot.sh;;
+            wpicker) s=emu_wpicker.sh;;
+            awinfo) s=emu_awinfo.sh;;
+            wdiag) s=emu_wdiag.sh;;
+            wpicker3) s=emu_wpicker3.sh;;
+            wfit) s=emu_wfit.sh;;
+            wfit2) s=emu_wfit2.sh;;
+            place5) s=emu_place5.sh;;
+            drag5) s=emu_drag5.sh;;
+            audio) s=emu_audio.sh;;
+            firstscreen) s=emu_firstscreen.sh;;
+            pin5) s=emu_pin5.sh;;
+            navdiag) s=emu_navdiag.sh;;
+            looks) s=emu_looks.sh;;
+            share) s=emu_share.sh;;
+            *) s=emu_check.sh;;
+          esac
+          echo "script=tools/$s" >> $GITHUB_OUTPUT
+          echo "المود: ${{ inputs.mode }} -> tools/$s"
       - name: KVM
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
@@ -120,7 +153,7 @@ jobs:
           profile: pixel_6
           disable-animations: false
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
-          script: bash tools/${{ inputs.mode == 'widgets' && 'emu_widgets_only.sh' || (inputs.mode == 'bind' && 'emu_bind_verse.sh' || (inputs.mode == 'upgrade' && 'emu_upgrade_data.sh' || (inputs.mode == 'update' && 'emu_update_from_app.sh' || (inputs.mode == 'migrate' && 'emu_migrate_only.sh' || (inputs.mode == 'smoke' && 'emu_smoke.sh' || (inputs.mode == 'pin' && 'emu_pin_widgets.sh' || (inputs.mode == 'oldwidget' && 'emu_old_widget_upgrade.sh' || (inputs.mode == 'four' && 'emu_four_widgets.sh' || (inputs.mode == 'glass' && 'emu_glass_shot.sh' || (inputs.mode == 'wreboot' && 'emu_widget_reboot.sh' || (inputs.mode == 'wpicker' && 'emu_wpicker.sh' || (inputs.mode == 'awinfo' && 'emu_awinfo.sh' || (inputs.mode == 'wdiag' && 'emu_wdiag.sh' || (inputs.mode == 'wpicker3' && 'emu_wpicker3.sh' || (inputs.mode == 'wfit' && 'emu_wfit.sh' || (inputs.mode == 'wfit2' && 'emu_wfit2.sh' || (inputs.mode == 'place5' && 'emu_place5.sh' || (inputs.mode == 'drag5' && 'emu_drag5.sh' || (inputs.mode == 'audio' && 'emu_audio.sh' || (inputs.mode == 'firstscreen' && 'emu_firstscreen.sh' || (inputs.mode == 'pin5' && 'emu_pin5.sh' || (inputs.mode == 'navdiag' && 'emu_navdiag.sh' || (inputs.mode == 'looks' && 'emu_looks.sh' || (inputs.mode == 'share' && 'emu_share.sh' || 'emu_check.sh')))))))))))))))))))))))) }}
+          script: bash ${{ steps.pick.outputs.script }}
         env:
           EXPECTED_VC: ${{ inputs.version }}
           # رقم النسخة اللي بيتكتب في emu-proof.json: من غير السطر ده السكربت بياخد اسم الفرع
