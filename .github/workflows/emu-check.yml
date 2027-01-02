@@ -135,7 +135,7 @@ jobs:
             navdiag) s=emu_navdiag.sh;;
             looks) s=emu_looks.sh;;
             share) s=emu_share.sh;;
-      wdiag2) s=emu_wdiag2.sh;;
+            wdiag2) s=emu_wdiag2.sh;;
             *) s=emu_check.sh;;
           esac
           echo "script=tools/$s" >> $GITHUB_OUTPUT
