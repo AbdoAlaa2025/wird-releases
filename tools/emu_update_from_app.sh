@@ -131,6 +131,15 @@ if [ "$AFTER" = "$BEFORE" ]; then
   exit 1
 fi
 echo "UPDATE-FROM-APP: PASS $BEFORE -> $AFTER"
+# 540: طريقة التنزيل (باتش صغير ولا ملف كامل) لازم تتسجّل، مش تتخمّن من الوقت.
+adb logcat -d -v brief > logcat-update.txt 2>/dev/null || true
+METHOD="$(grep -a 'UPDATE-METHOD' logcat-update.txt | tail -1)"
+echo "UPDATE-METHOD-LINE: ${METHOD:-مفيش}"
+case "$METHOD" in
+  *"UPDATE-METHOD: PATCH"*) echo "UPDATE-METHOD: PATCH";;
+  *"UPDATE-METHOD: FULL"*) echo "UPDATE-METHOD: FULL";;
+  *) echo "::warning::التطبيق مسجّلش طريقة التنزيل (نسخة قديمة من غير السطر)";;
+esac
 
 # 530: شاشة الترحيل. بعد الترقية لازم تظهر مرة واحدة، وفيها الخطوتين، وزر يفتح معرض الودجت.
 # 539: بس لما الترقية تيجي من نسخة قبل ٥٣٠. الترقية من ٥٣٤ لـ٥٣٩ عدّت ٥٣٠ من زمان، فالشاشة مش المفروض تظهر،
