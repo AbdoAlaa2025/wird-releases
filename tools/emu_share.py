@@ -34,6 +34,24 @@ def labels(ns):
 def tap(n, wait=3):
     sh(f"adb shell input tap {n['cx']} {n['cy']}"); time.sleep(wait)
 
+# 0) شاشة أول تشغيل: قائمة صلاحيات + «اختيار المدينة يدويًا». لازم نخلصها الأول وإلا هنفضل واقفين عليها.
+ns = nodes("start")
+print("شاشة البداية:", " | ".join(labels(ns)[:12]))
+city = find(ns, ["اختيار المدينة يدويًا", "اختيار المدينة", "choose your city"])
+if city:
+    tap(city, 4)
+    nsC = nodes("cities")
+    print("قايمة المدن:", " | ".join(labels(nsC)[:10]))
+    c = find(nsC, ["القاهرة", "Cairo"])
+    if c: tap(c, 4); print("CITY: القاهرة")
+    else: print("CITY: مش لاقي القاهرة")
+    ns = nodes("aftercity")
+done = find(ns, ["تم", "Done", "حفظ", "ابدأ"])
+if done:
+    tap(done, 6); print("DONE:", done["label"])
+else:
+    sh("adb shell input keyevent KEYCODE_BACK"); time.sleep(4)
+
 # 1) نوصل لشاشة الكروت من جوه التطبيق (مش بـam start)
 reached = False
 for attempt in range(10):
@@ -45,6 +63,7 @@ for attempt in range(10):
     more = find(ns, ["المزيد", "More"])
     if more: tap(more, 4); continue
     sh("adb shell input swipe 540 1800 540 700 500"); time.sleep(2)
+    if attempt == 1: print("HOME-ALL:", " | ".join(labels(nodes("home"))[:30]))
 print("REACHED:", reached)
 ns = nodes("cards")
 print("شاشة الكروت:", " | ".join(labels(ns)[:20]))
