@@ -59,6 +59,8 @@ def drag(x1, y1, x2, y2):
     sh(f"adb shell input motionevent UP {x2} {y2}")
 
 # المدينة: الودجت مش بيرسم مواقيت من غير مدينة مختارة. بنختار القاهرة من شاشة التطبيق نفسها.
+# 536: المدينة: بنحط إحداثيات القاهرة في المحاكي الأول، فالبرنامج يقدر يحدّدها بنفسه لو الشاشة بتسأل.
+sh("adb emu geo fix 31.2357 30.0444")
 sh("adb shell pm grant com.aladdinadv.wird android.permission.ACCESS_FINE_LOCATION")
 sh("adb shell pm grant com.aladdinadv.wird android.permission.ACCESS_COARSE_LOCATION")
 sh("adb shell am force-stop com.aladdinadv.wird"); time.sleep(2)
@@ -109,22 +111,25 @@ sh("adb exec-out screencap -p > looks-home.png")
 ns2 = nodes("home")
 print("نصوص الشاشة الرئيسية:", " | ".join([n["label"] for n in ns2 if n["label"]][:14]))
 
-dump = sh("adb shell dumpsys appwidget")
-seg = dump.split("PhPrayerLooksWidgetReceiver")
-wid = ""
-if len(seg) > 1:
-    m = re.search(r"id=(\d+)", seg[1][:4000])
-    if m: wid = m.group(1)
-print("appWidgetId:", wid or "مش موجود")
-if wid:
-    # التطبيق بيتقفل الأول: شاشة التنبيهات بتفضل مفتوحة بعد أول تشغيل وبتغطي على أي حاجة بعدها.
-    sh("adb shell am force-stop com.aladdinadv.wird"); time.sleep(2)
-    out = sh(f"adb shell am start -W -n com.aladdinadv.wird/.widget.photo.PhotoWidgetConfigActivity --ei appwidget_id {wid}")
-    print("AM-START:", out.replace(chr(10), " | ")[:400])
-    time.sleep(6)
-    sh("adb exec-out screencap -p > looks-screen.png")
-    print("FOCUS:", sh("adb shell dumpsys window 2>/dev/null | grep -m1 mCurrentFocus").strip())
-    ns3 = nodes("screen")
-    print("شاشة الشكل:", " | ".join([n["label"] for n in ns3 if n["label"]][:20]))
+# 536: الودجت بقى فيه android:configure، فاللانشر بيفتح شاشة الشكل بنفسه بعد الإضافة — من غير am start.
+time.sleep(6)
+sh("adb exec-out screencap -p > looks-config.png")
+nsC = nodes("config")
+labels = [n["label"] for n in nsC if n["label"]]
+print("شاشة الشكل:", " | ".join(labels[:24]))
+opened = any(("شكل" in l) or ("الشكل" in l) or ("مواقيت" in l) for l in labels)
+print("CONFIG-OPENED:", opened)
+if opened:
+    # نحفظ ونرجع للشاشة الرئيسية عشان اللقطة التانية تبان فيها الودجت بالشكل المختار
+    save = find(nsC, ["حفظ", "تم", "موافق", "Save", "OK", "Done"])
+    if save:
+        sh(f"adb shell input tap {save['cx']} {save['cy']}"); time.sleep(5)
+        print("SAVE: ", save["label"])
+    else:
+        print("SAVE: مفيش زرار حفظ ظاهر")
+    sh("adb shell input keyevent KEYCODE_HOME"); time.sleep(4)
+    sh("adb exec-out screencap -p > looks-home.png")
+    ns3 = nodes("home2")
+    print("الشاشة الرئيسية بعد الحفظ:", " | ".join([n["label"] for n in ns3 if n["label"]][:14]))
 sh("adb shell wm density reset")
 print("LOOKS-DONE")
