@@ -33,7 +33,15 @@ adb shell dumpsys appwidget 2>/dev/null | grep -o "$PKG/[A-Za-z0-9_.]*" | sort -
 echo "   providers: $(wc -l < aw-providers.txt)"
 
 echo "== تحطيط ويدجت على الشاشة الرئيسية (سحب من اللانشر)"
-WIDGETS="${WIDGETS:-وِرد: مواقيت الصلاة}" OUTDIR=. python3 tools/emu_place_widgets.py || echo "::warning::مسار التحطيط رجّع فشل — شوف shot-6-*"
+# 538: عدّاد providers مش دليل — لو الودجت ما اتحطّتش على الشاشة، مفيش إثبات خالص.
+if ! WIDGETS="${WIDGETS:-وِرد: مواقيت الصلاة}" OUTDIR=. python3 tools/emu_place_widgets.py; then
+  fail "مسار التحطيط فشل — الودجت مش على الشاشة الرئيسية، شوف shot-6-*"
+fi
+adb shell uiautomator dump /sdcard/h.xml >/dev/null 2>&1 || true
+if ! adb shell cat /sdcard/h.xml 2>/dev/null | grep -q 'وِرد'; then
+  fail "الشاشة الرئيسية مفيهاش نص «وِرد» بعد التحطيط — الودجت مش ظاهر"
+fi
+echo "HOME-HAS-WIDGET: نعم"
 
 adb shell input keyevent KEYCODE_HOME >/dev/null 2>&1; sleep 3
 adb shell dumpsys appwidget > aw-before.txt 2>&1
