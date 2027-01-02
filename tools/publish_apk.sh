@@ -119,6 +119,19 @@ python3 "$HERE/signing_guard.py" --apk "$APK" --registry "$tmp/fp.json" \
 PATCHES_FILE=""
 if [ -n "${DELTA_FROM:-}" ]; then
   echo "— باتش التحديث التفاضلي من $DELTA_FROM"
+  # 539: حساب الباتش على ١٢٩ م.ب بياخد أكتر من دقيقة، والنشر اتقطع مرتين بسببه.
+  # PATCH_CACHE بمجلد فيه delta.bin و delta.json (من رن سابق لنفس النسختين) بيوفّر إعادة الحساب،
+  # والتحقق اللي بعد كده لسه بيتنفذ: الباتش لازم يرجّع نفس sha للـAPK الجديد.
+  if [ -n "${PATCH_CACHE:-}" ] && [ -f "${PATCH_CACHE}/delta.bin" ] && [ -f "${PATCH_CACHE}/delta.json" ]; then
+    echo "   إعادة استخدام باتش محسوب: $PATCH_CACHE"
+    cp "${PATCH_CACHE}/delta.bin" "$tmp/delta.bin"
+    cp "${PATCH_CACHE}/delta.json" "$tmp/delta.json"
+    prev="$tmp/prev.apk"
+    gh release download "$DELTA_FROM" --repo "$REPO" --pattern '*.apk' --dir "$tmp/prev" --clobber >/dev/null 2>&1 || true
+    prev="$(ls "$tmp/prev"/*.apk 2>/dev/null | head -1)"
+    [ -n "$prev" ] || { echo "::error::مش قادر أنزّل APK القديم لحساب baseSha256" >&2; exit 1; }
+    cat "$tmp/delta.json"; echo
+  else
   prev="$tmp/prev.apk"
   gh release download "$DELTA_FROM" --repo "$REPO" --pattern '*.apk' --dir "$tmp/prev" --clobber >/dev/null 2>&1 \
     || { echo "::error::مش قادر أنزّل APK بتاع $DELTA_FROM" >&2; exit 1; }
@@ -144,6 +157,7 @@ json.dump([{"name":name,"url":"https://github.com/%s/releases/download/%s/%s"%(r
 PY
   cat "$tmp/patches.json"; echo
   PATCHES_FILE="$tmp/patches.json"
+  fi
 fi
 
 echo "— تجهيز version.json (التطبيق بيقراه من releases/latest/download/version.json)"
