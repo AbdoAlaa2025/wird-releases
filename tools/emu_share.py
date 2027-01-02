@@ -24,8 +24,14 @@ def nodes(tag=None):
     return out
 
 def find(ns, words):
-    for n in ns:
-        if any(w.lower() in n["label"].lower() for w in words): return n
+    # المطابقة الحرفية الأول: «تم» كلمة قصيرة كانت بتطابق جوه «يتم» في جملة طويلة.
+    for w in words:
+        for n in ns:
+            if n["label"].strip() == w: return n
+    for w in words:
+        if len(w) < 6: continue
+        for n in ns:
+            if w.lower() in n["label"].lower(): return n
     return None
 
 def labels(ns):
@@ -36,21 +42,28 @@ def tap(n, wait=3):
 
 # 0) شاشة أول تشغيل: قائمة صلاحيات + «اختيار المدينة يدويًا». لازم نخلصها الأول وإلا هنفضل واقفين عليها.
 ns = nodes("start")
-print("شاشة البداية:", " | ".join(labels(ns)[:12]))
-city = find(ns, ["اختيار المدينة يدويًا", "اختيار المدينة", "choose your city"])
-if city:
-    tap(city, 4)
+print("شاشة البداية:", " | ".join(labels(ns)[:14]))
+if find(ns, ["اختيار المدينة يدويًا"]):
+    city = find(ns, ["اختيار المدينة يدويًا"])
+    tap(city, 5)
     nsC = nodes("cities")
     print("قايمة المدن:", " | ".join(labels(nsC)[:10]))
     c = find(nsC, ["القاهرة", "Cairo"])
-    if c: tap(c, 4); print("CITY: القاهرة")
+    if c: tap(c, 5); print("CITY: القاهرة")
     else: print("CITY: مش لاقي القاهرة")
-    ns = nodes("aftercity")
-done = find(ns, ["تم", "Done", "حفظ", "ابدأ"])
-if done:
-    tap(done, 6); print("DONE:", done["label"])
 else:
-    sh("adb shell input keyevent KEYCODE_BACK"); time.sleep(4)
+    print("CITY: الشاشة مش فيها زرار المدينة")
+# «تم» في آخر الشاشة: نلف لتحت الأول وبعدين نطابق الكلمة لوحدها بالظبط
+for k in range(4):
+    ns = nodes(f"check{k}")
+    done = find(ns, ["تم", "Done", "ابدأ"])
+    if done:
+        tap(done, 6); print("DONE:", done["label"]); break
+    sh("adb shell input swipe 540 1700 540 800 400"); time.sleep(2)
+else:
+    print("DONE: مفيش زرار «تم»")
+ns = nodes("aftercheck")
+print("بعد الشيك ليست:", " | ".join(labels(ns)[:14]))
 
 # 1) نوصل لشاشة الكروت من جوه التطبيق (مش بـam start)
 reached = False
