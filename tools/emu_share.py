@@ -64,6 +64,12 @@ else:
     print("DONE: مفيش زرار «تم»")
 ns = nodes("aftercheck")
 print("بعد الشيك ليست:", " | ".join(labels(ns)[:14]))
+# جولة الإرشادات بتغطي الشاشة الرئيسية (نجمة/التالي/تخطي). بنقفلها كلها الأول.
+for k in range(3):
+    sk = find(ns, ["اقفل كل الإرشادات", "تخطي", "Skip"])
+    if not sk: break
+    tap(sk, 5); print("TOUR:", sk["label"]); ns = nodes(f"tour{k}")
+print("HOME0-ALL:", " | ".join(labels(ns)[:40]))
 
 # 1) نوصل لشاشة الكروت من جوه التطبيق (مش بـam start)
 reached = False
