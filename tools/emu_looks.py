@@ -58,6 +58,26 @@ def drag(x1, y1, x2, y2):
     time.sleep(0.6)
     sh(f"adb shell input motionevent UP {x2} {y2}")
 
+# المدينة: الودجت مش بيرسم مواقيت من غير مدينة مختارة. بنختار القاهرة من شاشة التطبيق نفسها.
+sh("adb shell pm grant com.aladdinadv.wird android.permission.ACCESS_FINE_LOCATION")
+sh("adb shell pm grant com.aladdinadv.wird android.permission.ACCESS_COARSE_LOCATION")
+sh("adb shell am force-stop com.aladdinadv.wird"); time.sleep(2)
+sh("adb shell monkey -p com.aladdinadv.wird -c android.intent.category.LAUNCHER 1"); time.sleep(10)
+ns0 = nodes("start")
+pick = find(ns0, ["اختيار المدينة", "choose your city", "المدينة يدويًا"])
+if pick:
+    sh(f"adb shell input tap {pick['cx']} {pick['cy']}"); time.sleep(4)
+    ns1 = nodes("cities")
+    c = find(ns1, ["القاهرة", "Cairo"])
+    if c:
+        sh(f"adb shell input tap {c['cx']} {c['cy']}"); time.sleep(4)
+        print("CITY: القاهرة اتاختارت")
+    else:
+        print("CITY: مش لاقي القاهرة ·", [n["label"] for n in ns1 if n["label"]][:12])
+else:
+    print("CITY: مش لاقي زرار اختيار المدينة ·", [n["label"] for n in ns0 if n["label"]][:12])
+sh("adb shell am force-stop com.aladdinadv.wird"); time.sleep(2)
+
 sh("adb shell wm density 200"); time.sleep(2)
 sh("adb shell am force-stop com.google.android.apps.nexuslauncher")
 sh("adb shell pm clear com.google.android.apps.nexuslauncher"); time.sleep(4)
@@ -103,6 +123,7 @@ if wid:
     print("AM-START:", out.replace(chr(10), " | ")[:400])
     time.sleep(6)
     sh("adb exec-out screencap -p > looks-screen.png")
+    print("FOCUS:", sh("adb shell dumpsys window 2>/dev/null | grep -m1 mCurrentFocus").strip())
     ns3 = nodes("screen")
     print("شاشة الشكل:", " | ".join([n["label"] for n in ns3 if n["label"]][:20]))
 sh("adb shell wm density reset")
